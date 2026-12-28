@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>ATMOS 3D EARTH — Live Satellite Weather Tracker</title>
+<meta name="description" content="Interactive 3D satellite Earth weather tracker with rooftop-level zoom, 3D elevation terrain, optional 3D buildings, live RainViewer & NEXRAD radar loops, Open-Meteo telemetry, and perspective-synced 3D weather animations." />
+<meta property="og:title" content="ATMOS 3D EARTH — Live Satellite Weather Tracker" />
+<meta property="og:description" content="Explore real satellite imagery down to rooftop level with live weather FX, Doppler radar loops, and 3D terrain." />
+<meta property="og:type" content="website" />
+<meta name="theme-color" content="#070d18" />
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%230b1b33' stroke='%2338bdf8' stroke-width='3'/%3E%3Cpath d='M10 32c8-12 36-12 44 0-8 12-36 12-44 0z' fill='%230ea5e9' opacity='0.35'/%3E%3Ccircle cx='32' cy='32' r='10' fill='%2338bdf8'/%3E%3Cpath d='M22 20c4-4 14-4 20 0' stroke='%23e0f2fe' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+<style>
+  :root {
+    --bg: #050911;
+    --panel: rgba(9, 15, 28, 0.74);
+    --border: rgba(148, 184, 232, 0.16);
+    --border-bright: rgba(56, 189, 248, 0.45);
+    --text: #edf4ff;
+    --muted: #93a7c4;
+    --accent: #38bdf8;
+    --warn: #fbbf24;
+    --ok: #34d399;
+    --danger: #f87171;
+    --shadow: 0 14px 40px rgba(0, 0, 0, 0.48);
+    --radius: 14px;
+    --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text); font-family: var(--font);
+    -webkit-font-smoothing: antialiased; user-select: none;
+  }
+
+  #map-container, #map-fallback-canvas, #globe-container, #globe-fallback-canvas, #fx-canvas {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+  }
+  #map-container { z-index: 1; background: #040812; }
+  #map-fallback-canvas { z-index: 1; display: none; cursor: grab; background: #061326; }
+  #map-fallback-canvas:active { cursor: grabbing; }
+  #globe-container, #globe-fallback-canvas {
+    z-index: 2;
+    background: radial-gradient(circle at 50% 42%, #0c1931 0%, #040811 65%, #020408 100%);
+    opacity: 0; pointer-events: none; transition: opacity 0.4s ease;
+  }
+  #globe-container.active, #globe-fallback-canvas.active { opacity: 1; pointer-events: auto; }
+  #globe-fallback-canvas { cursor: grab; display: none; }
+  #globe-fallback-canvas.active { display: block; }
+  #fx-canvas { z-index: 3; pointer-events: none; }
+  #flash-overlay {
+    position: fixed; inset: 0; z-index: 4; pointer-events: none;
+    background: rgba(210, 232, 255, 0); transition: background 0.08s ease-out;
+  }
+
+  .maplibregl-ctrl-bottom-right { bottom: 44px !important; right: 10px !important; }
+  .maplibregl-ctrl-attrib {
+    background: rgba(5, 10, 20, 0.58) !important; color: #9bb0cb !important;
+    font-size: 10px !important; border-radius: 6px !important; backdrop-filter: blur(8px);
+  }
+  .maplibregl-ctrl-attrib a { color: #9fd8ff !important; }
+  .maplibregl-ctrl-group {
+    background: var(--panel) !important; border: 1px solid var(--border) !important;
+    border-radius: 10px !important; backdrop-filter: blur(12px); overflow: hidden;
+  }
+  .maplibregl-ctrl-group button { filter: invert(1) hue-rotate(180deg) brightness(0.92); }
+
+  .house-marker { position: relative; width: 24px; height: 24px; pointer-events: none; }
+  .house-marker .pulse {
+    position: absolute; inset: 0; border-radius: 50%;
+    border: 2px solid var(--accent); animation: pulseRing 2.1s infinite ease-out;
+  }
+  .house-marker .dot {
+    position: absolute; left: 7px; top: 7px; width: 10px; height: 10px;
+    border-radius: 50%; background: var(--accent);
+    box-shadow: 0 0 12px var(--accent), 0 0 0 2px #fff;
+  }
+  @keyframes pulseRing {
+    0% { transform: scale(0.6); opacity: 1; }
+    100% { transform: scale(2.8); opacity: 0; }
+  }
+
+  .glass {
+    background: var(--panel); border: 1px solid var(--border);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    box-shadow: var(--shadow); border-radius: var(--radius);
+  }
+
+  #hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+  #hud .interactive { pointer-events: auto; }
+
+  .top-left {
+    position: fixed; top: 14px; left: 14px; display: flex; flex-direction: column; gap: 8px;
+    width: min(392px, calc(100vw - 28px)); z-index: 20;
+  }
+  .brand-row { display: flex; align-items: center; gap: 8px; padding: 8px 12px; }
+  .brand-logo {
+    width: 28px; height: 28px; border-radius: 9px;
+    background: linear-gradient(135deg, #0ea5e9, #1d4ed8);
+    display: grid; place-items: center; flex-shrink: 0;
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
+  }
+  .brand-title { font-weight: 700; font-size: 13px; letter-spacing: 0.08em; }
+  .brand-sub { font-size: 10px; color: var(--muted); letter-spacing: 0.03em; }
+  .status-pill {
+    margin-left: auto; display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 8px; border-radius: 999px;
+    background: rgba(52, 211, 153, 0.14); border: 1px solid rgba(52, 211, 153, 0.35);
+    color: var(--ok); font-size: 10px; font-weight: 600; font-family: var(--mono); letter-spacing: 0.05em;
+  }
+  .status-pill.sim {
+    background: rgba(251, 191, 36, 0.14); border-color: rgba(251, 191, 36, 0.35); color: var(--warn);
+  }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
+
+  .search-wrap { position: relative; }
+  .search-bar { display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 12px; }
+  .search-bar input {
+    flex: 1; min-width: 0; background: transparent; border: none; outline: none;
+    color: var(--text); font-size: 13px; font-family: var(--font); user-select: text;
+  }
+  .search-bar input::placeholder { color: #8296b4; }
+
+  .icon-btn, .pill-btn {
+    appearance: none; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.05);
+    color: var(--text); border-radius: 9px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    font-family: var(--font); font-size: 11px; font-weight: 600;
+    transition: all 0.16s ease; padding: 6px 9px; white-space: nowrap;
+  }
+  .icon-btn { width: 30px; height: 30px; padding: 0; }
+  .icon-btn:hover, .pill-btn:hover { background: rgba(56, 189, 248, 0.16); border-color: var(--border-bright); color: #fff; }
+  .icon-btn.active, .pill-btn.active {
+    background: rgba(56, 189, 248, 0.24); border-color: var(--accent); color: #e0f2fe;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.22);
+  }
+
+  .search-results {
+    position: absolute; top: calc(100% + 6px); left: 0; right: 0; max-height: 260px;
+    overflow-y: auto; padding: 4px; display: none; z-index: 50;
+  }
+  .search-results.open { display: block; }
+  .result-item { padding: 9px 11px; border-radius: 9px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+  .result-item:hover { background: rgba(56, 189, 248, 0.16); }
+  .result-name { font-size: 12.5px; font-weight: 600; color: var(--text); }
+  .result-sub { font-size: 10.5px; color: var(--muted); }
+
+  .mode-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .mode-row .pill-btn { padding: 6px 10px; background: var(--panel); backdrop-filter: blur(12px); }
+
+  .top-right {
+    position: fixed; top: 14px; right: 14px; display: flex; flex-direction: column;
+    align-items: flex-end; gap: 8px; z-index: 20; max-width: min(330px, calc(100vw - 28px));
+  }
+  .weather-card { width: 300px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+  .wx-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .wx-loc-wrap { min-width: 0; }
+  .wx-loc { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wx-cond { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+  .wx-temp-box { display: flex; align-items: flex-start; gap: 4px; flex-shrink: 0; }
+  .wx-temp { font-size: 32px; font-weight: 700; font-family: var(--mono); line-height: 1; letter-spacing: -0.03em; }
+  .unit-toggle {
+    cursor: pointer; font-size: 11px; font-family: var(--mono); color: var(--accent);
+    padding: 2px 5px; border-radius: 6px; border: 1px solid rgba(56, 189, 248, 0.3);
+    background: rgba(56, 189, 248, 0.08); margin-top: 2px;
+  }
+  .wx-metrics {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    padding-top: 8px; border-top: 1px solid rgba(148, 184, 232, 0.14);
+  }
+  .metric { display: flex; flex-direction: column; gap: 2px; }
+  .metric-label { font-size: 9.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .metric-val { font-size: 11.5px; font-weight: 600; font-family: var(--mono); color: #eef5ff; }
+  .wx-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+
+  .drawer {
+    position: fixed; top: 14px; right: 14px; width: min(330px, calc(100vw - 28px));
+    max-height: calc(100vh - 82px); overflow-y: auto; padding: 13px 14px;
+    display: flex; flex-direction: column; gap: 13px; z-index: 30;
+    transform: translateX(calc(100% + 26px)); opacity: 0; pointer-events: none;
+    transition: transform 0.24s cubic-bezier(.22,.61,.36,1), opacity 0.2s ease;
+  }
+  .drawer.open { transform: translateX(0); opacity: 1; pointer-events: auto; }
+  .drawer-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  .drawer-title { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #d8e9ff; }
+  .section { display: flex; flex-direction: column; gap: 7px; }
+  .section-label {
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--muted); display: flex; align-items: center; justify-content: space-between;
+  }
+  .seg-row { display: flex; gap: 5px; flex-wrap: wrap; }
+  .seg-row .pill-btn { flex: 1 1 auto; justify-content: center; padding: 6px 8px; }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #dce9fc; gap: 8px; }
+  .switch {
+    position: relative; width: 36px; height: 20px; background: rgba(255,255,255,0.12);
+    border: 1px solid var(--border); border-radius: 999px; cursor: pointer; flex-shrink: 0;
+    transition: background 0.16s ease, border-color 0.16s ease;
+  }
+  .switch::after {
+    content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
+    border-radius: 50%; background: #dbeafe; transition: transform 0.16s ease;
+  }
+  .switch.on { background: rgba(56, 189, 248, 0.55); border-color: var(--accent); }
+  .switch.on::after { transform: translateX(16px); background: #fff; }
+  .slider-row { display: flex; flex-direction: column; gap: 3px; }
+  .slider-row input[type=range] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+  .diag-grid {
+    display: grid; grid-template-columns: auto 1fr; gap: 3px 10px;
+    font-family: var(--mono); font-size: 10.5px; padding: 8px 10px;
+    border-radius: 10px; background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(148,184,232,0.12);
+  }
+  .diag-k { color: var(--muted); }
+  .diag-v { text-align: right; color: var(--ok); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .diag-v.warn { color: var(--warn); }
+  .diag-v.err { color: var(--danger); }
+
+  .forecast-strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+  .fc-hour {
+    flex: 0 0 54px; padding: 7px 5px; border-radius: 10px;
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(148,184,232,0.12);
+    text-align: center; display: flex; flex-direction: column; gap: 3px; font-size: 10px;
+  }
+  .fc-hour .t { font-family: var(--mono); font-weight: 600; font-size: 12px; }
+  .fc-hour .p { color: #7dd3fc; font-family: var(--mono); font-size: 9.5px; }
+  .fc-daily { display: flex; flex-direction: column; gap: 5px; }
+  .fc-day {
+    display: grid; grid-template-columns: 44px 26px 1fr 64px; align-items: center; gap: 6px;
+    padding: 5px 8px; border-radius: 9px; background: rgba(255,255,255,0.04); font-size: 11px;
+  }
+  .fc-bar-bg { height: 5px; border-radius: 99px; background: rgba(255,255,255,0.1); position: relative; overflow: hidden; }
+  .fc-bar-fill { position: absolute; top: 0; bottom: 0; border-radius: 99px; background: linear-gradient(90deg, #38bdf8, #fbbf24); }
+  .fc-temps { text-align: right; font-family: var(--mono); font-size: 10.5px; }
+
+  #radar-bar {
+    position: fixed; left: 50%; bottom: 42px; transform: translateX(-50%);
+    display: none; align-items: center; gap: 10px; padding: 8px 14px;
+    width: min(470px, calc(100vw - 28px)); z-index: 22;
+  }
+  #radar-bar.open { display: flex; }
+  #radar-scrubber { flex: 1; accent-color: var(--accent); cursor: pointer; }
+  .radar-time { font-family: var(--mono); font-size: 11px; color: #e0f2fe; min-width: 72px; text-align: right; }
+
+  .bottom-bar {
+    position: fixed; left: 14px; right: 14px; bottom: 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    pointer-events: none; z-index: 15;
+  }
+  .telemetry {
+    display: inline-flex; align-items: center; gap: 10px; padding: 5px 11px;
+    font-family: var(--mono); font-size: 10.5px; color: #cfe0f6; border-radius: 999px; pointer-events: auto;
+  }
+  .globe-hint {
+    position: fixed; bottom: 50px; left: 50%; transform: translateX(-50%);
+    padding: 6px 14px; border-radius: 999px; font-size: 11.5px; color: #e0f2fe;
+    display: none; z-index: 18; pointer-events: none;
+  }
+  .globe-hint.show { display: block; }
+
+  #error-banner {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+    display: none; align-items: center; gap: 10px; padding: 8px 12px;
+    border-color: rgba(251, 191, 36, 0.55); background: rgba(24, 18, 8, 0.88);
+    font-size: 11.5px; color: #fef3c7; z-index: 90; max-width: min(560px, calc(100vw - 28px));
+  }
+  #error-banner.show { display: flex; }
+
+  #toast {
+    position: fixed; top: 56px; left: 50%; transform: translate(-50%, -14px);
+    padding: 8px 14px; border-radius: 999px; font-size: 12px; font-weight: 500;
+    opacity: 0; pointer-events: none; z-index: 100;
+    transition: opacity 0.22s ease, transform 0.22s ease; border-color: rgba(56, 189, 248, 0.45);
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  body.zen .top-left, body.zen .weather-card, body.zen .drawer, body.zen #radar-bar, body.zen .bottom-bar {
+    opacity: 0; pointer-events: none;
+  }
+  body.zen .zen-restore { opacity: 1 !important; pointer-events: auto !important; }
+  .zen-restore { position: fixed; top: 14px; right: 14px; z-index: 40; opacity: 0; pointer-events: none; }
+
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-thumb { background: rgba(148, 184, 232, 0.3); border-radius: 99px; }
+
+  @media (max-width: 720px) {
+    .top-right { top: auto; bottom: 46px; left: 14px; right: 14px; align-items: stretch; max-width: none; }
+    .weather-card { width: 100%; padding: 9px 12px; gap: 7px; }
+    .wx-temp { font-size: 26px; }
+    .wx-metrics { gap: 4px; }
+    .bottom-bar { bottom: 8px; }
+    .telemetry .hide-sm { display: none; }
+    #radar-bar { bottom: 162px; }
+    .globe-hint { bottom: 168px; font-size: 10.5px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="map-container"></div>
+<canvas id="map-fallback-canvas"></canvas>
+<div id="globe-container"></div>
+<canvas id="globe-fallback-canvas"></canvas>
+<canvas id="fx-canvas"></canvas>
+<div id="flash-overlay"></div>
+
+<div id="hud">
+  <div class="glass interactive" id="error-banner">
+    <span id="error-banner-text">Fallback mode active.</span>
+    <button class="icon-btn" id="error-banner-close" style="width:22px;height:22px;" title="Dismiss">&times;</button>
+  </div>
+
+  <!-- TOP LEFT -->
+  <div class="top-left interactive">
+    <div class="glass brand-row">
+      <div class="brand-logo" aria-hidden="true">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">
+          <circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">ATMOS 3D EARTH</div>
+        <div class="brand-sub">Satellite &bull; Radar &bull; Live 3D Weather</div>
+      </div>
+      <div class="status-pill" id="live-status"><span class="status-dot"></span><span id="live-status-text">SYNC</span></div>
+    </div>
+
+    <div class="search-wrap">
+      <div class="glass search-bar">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#93a7c4" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="search-input" type="text" placeholder="Search street address, city, or lat, lon..." autocomplete="off" spellcheck="false" />
+        <button class="icon-btn" id="btn-search-go" title="Search">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-gps" title="Use my GPS location">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7" opacity="0.5"/></svg>
+        </button>
+      </div>
+      <div class="glass search-results" id="search-results"></div>
+    </div>
+
+    <div class="mode-row">
+      <button class="pill-btn active" id="btn-view-map">Satellite 3D</button>
+      <button class="pill-btn" id="btn-view-globe">Orbital Globe</button>
+      <button class="pill-btn" id="btn-radar-quick">Radar: Off</button>
+      <button class="pill-btn" id="btn-sync-center" title="Fetch live weather for current view center">Sync Center</button>
+    </div>
+  </div>
+
+  <!-- TOP RIGHT -->
+  <div class="top-right interactive">
+    <div class="glass weather-card" id="weather-card">
+      <div class="wx-top">
+        <div class="wx-loc-wrap">
+          <div class="wx-loc" id="wx-loc">United States</div>
+          <div class="wx-cond"><span id="wx-icon">⛅</span><span id="wx-desc">Connecting to Open-Meteo...</span></div>
+        </div>
+        <div class="wx-temp-box">
+          <div class="wx-temp" id="wx-temp">--&deg;</div>
+          <button class="unit-toggle" id="btn-unit" title="Switch °F / °C">F</button>
+        </div>
+      </div>
+
+      <div class="wx-metrics">
+        <div class="metric"><span class="metric-label">Feels</span><span class="metric-val" id="m-feels">--</span></div>
+        <div class="metric"><span class="metric-label">Wind</span><span class="metric-val" id="m-wind">--</span></div>
+        <div class="metric"><span class="metric-label">Humid</span><span class="metric-val" id="m-humid">--</span></div>
+        <div class="metric"><span class="metric-label">Press</span><span class="metric-val" id="m-press">--</span></div>
+      </div>
+
+      <div class="wx-actions">
+        <button class="pill-btn" id="btn-audio" title="Toggle ambient weather audio">
+          <svg id="audio-svg" width="13" height="
