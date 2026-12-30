@@ -488,7 +488,7 @@
 <canvas id="globe-fallback-canvas"></canvas>
 <canvas id="fx-canvas"></canvas>
 <div id="flash-overlay"></div>
-<button class="icon-btn mapwx-map-control" id="btn-drawer" type="button" aria-label="Open Map and Weather panel" title="Map &amp; WX controls"><img src="assets/atmos-filter-logo.webp" alt="" /></button>
+<button class="icon-btn mapwx-map-control" id="btn-drawer" type="button" aria-label="Open all ATMOS controls" title="ATMOS Controls"><img src="assets/atmos-filter-logo.webp" alt="" /></button>
 
 <div id="hud">
   <div class="glass interactive" id="error-banner">
@@ -525,14 +525,7 @@
       <div class="glass search-results" id="search-results"></div>
     </div>
 
-    <div class="mode-row">
-      <button class="pill-btn active" id="btn-view-map">Satellite 3D</button>
-      <button class="pill-btn" id="btn-view-globe">Orbital Globe</button>
-      <button class="pill-btn active" id="btn-cams-quick">Cams: Sync</button>
-      <button class="pill-btn" id="btn-cams-panel" title="Open Camera Control &amp; Info Panel">Cam Panel</button>
-      <button class="pill-btn" id="btn-radar-quick">Radar: Off</button>
-      <button class="pill-btn" id="btn-sync-center" title="Fetch live weather for current view center">Sync Center</button>
-    </div>
+    <!-- Map, camera, radar, and view controls live in the filter-logo control panel. -->
   </div>
 
   <!-- TOP RIGHT -->
@@ -614,16 +607,28 @@
     </div>
   </section>
 
-  <!-- CONTROL DRAWER (Categorized: Map & WX | Cameras) -->
+  <!-- MASTER CONTROL DRAWER (opened by the filter logo, with separate Map & WX and Cameras panels) -->
   <aside class="glass drawer interactive" id="drawer" aria-label="Controls and info panel">
     <div class="drawer-header">
       <div class="drawer-title" id="drawer-title">Map &amp; WX</div>
       <button class="icon-btn" id="btn-drawer-close" title="Close panel">&times;</button>
     </div>
+    <div class="drawer-tabs" role="tablist" aria-label="Control categories">
+      <button class="drawer-tab active" id="btn-map-panel-tab" type="button" role="tab" aria-selected="true">Map &amp; WX</button>
+      <button class="drawer-tab" id="btn-cams-panel" type="button" role="tab" aria-selected="false">Cameras</button>
+    </div>
 
     <div class="drawer-body">
       <!-- CATEGORY 1: MAP & WEATHER -->
       <div class="drawer-pane" id="dpane-map" role="region" aria-label="Map and weather controls">
+        <div class="section">
+          <div class="section-label"><span>View Mode</span></div>
+          <div class="seg-row">
+            <button class="pill-btn active" id="btn-view-map">Satellite 3D</button>
+            <button class="pill-btn" id="btn-view-globe">Orbital Globe</button>
+            <button class="pill-btn" id="btn-sync-center" title="Fetch live weather for current view center">Sync Center</button>
+          </div>
+        </div>
         <div class="section">
           <div class="section-label"><span>GPU Quality Preset</span><span id="fps-readout" style="font-family:var(--mono);color:var(--accent);">-- fps</span></div>
           <div class="seg-row">
@@ -713,6 +718,12 @@
 
       <!-- CATEGORY 2: CAMERAS CONTROL & INFO PANEL -->
       <div class="drawer-pane" id="dpane-cams" role="region" aria-label="Camera controls and information" hidden>
+        <div class="section">
+          <div class="section-label"><span>Camera Quick Controls</span></div>
+          <div class="seg-row">
+            <button class="pill-btn active" id="btn-cams-quick">Cams: Sync</button>
+          </div>
+        </div>
         <div class="section">
           <div class="section-label"><span>Camera View Presets</span></div>
           <div class="seg-row">
@@ -1262,11 +1273,17 @@
     const pm = $('dpane-map'), pc = $('dpane-cams');
     if (pm) pm.hidden = target !== 'map';
     if (pc) pc.hidden = target !== 'cams';
-    const mapButton = $('btn-drawer'), camButton = $('btn-cams-panel');
-    if (mapButton) mapButton.classList.toggle('active', target === 'map' && $('drawer').classList.contains('open'));
-    if (camButton) camButton.classList.toggle('active', target === 'cams' && $('drawer').classList.contains('open'));
+    const mapTab = $('btn-map-panel-tab'), camTab = $('btn-cams-panel');
+    if (mapTab) {
+      mapTab.classList.toggle('active', target === 'map');
+      mapTab.setAttribute('aria-selected', String(target === 'map'));
+    }
+    if (camTab) {
+      camTab.classList.toggle('active', target === 'cams');
+      camTab.setAttribute('aria-selected', String(target === 'cams'));
+    }
     const title = $('drawer-title');
-    if (title) title.textContent = target === 'cams' ? 'Camera Control & Info' : 'Map & WX';
+    if (title) title.textContent = target === 'cams' ? 'Camera Controls & Info' : 'Map & WX Controls';
     if (target === 'cams') {
       updateCamStats();
       renderActiveCamInfo();
@@ -2500,13 +2517,10 @@
       updateCameraMapLayers();
     };
     $('btn-cams-panel').addEventListener('click', () => {
-      if ($('drawer').classList.contains('open') && state.drawerTab === 'cams') {
-        $('drawer').classList.remove('open');
-        $('btn-cams-panel').classList.remove('active');
-        $('btn-drawer').classList.remove('active');
-      } else {
-        openDrawerTo('cams');
-      }
+      setDrawerTab('cams');
+    });
+    $('btn-map-panel-tab').addEventListener('click', () => {
+      setDrawerTab('map');
     });
     $('btn-cam-resync').addEventListener('click', () => loadUcsdCameras(true));
 
@@ -2663,8 +2677,9 @@
 
     const drawer = $('drawer'), btnDrawer = $('btn-drawer');
     const syncDr = () => {
-      btnDrawer.classList.toggle('active', drawer.classList.contains('open') && state.drawerTab === 'map');
-      $('btn-cams-panel').classList.toggle('active', drawer.classList.contains('open') && state.drawerTab === 'cams');
+      btnDrawer.classList.toggle('active', drawer.classList.contains('open'));
+      $('btn-map-panel-tab').classList.toggle('active', state.drawerTab === 'map');
+      $('btn-cams-panel').classList.toggle('active', state.drawerTab === 'cams');
     };
     btnDrawer.addEventListener('click', () => {
       if (drawer.classList.contains('open') && state.drawerTab === 'map') {
