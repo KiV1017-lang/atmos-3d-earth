@@ -1487,7 +1487,7 @@
       win.addEventListener('pointerdown', () => { win.style.zIndex = String(++toolWindowZ); });
       win.addEventListener('pointerup', () => saveToolWindowState(key));
       win.querySelector('[data-win-close]').addEventListener('click', () => closeToolWindow(key));
-      win.querySelector('[data-win-min]').addEventListener('click', () => { win.classList.remove('open','maximized'); if (key === 'cams') $('cam-viewer').classList.remove('open'); saveToolWindowState(key); });
+      win.querySelector('[data-win-min]').addEventListener('click', () => { win.classList.remove('open','maximized'); if (key === 'cams') $('cam-viewer').classList.remove('open','expanded'); saveToolWindowState(key); });
       win.querySelector('[data-win-max]').addEventListener('click', () => { win.classList.toggle('maximized'); win.classList.add('open'); win.style.zIndex = String(++toolWindowZ); saveToolWindowState(key); });
       const header = win.querySelector('.tool-window-header');
       let drag = null;
@@ -1519,7 +1519,7 @@
   function closeToolWindow(key) {
     const win = toolWindows[key]; if (!win) return;
     win.classList.remove('open','maximized');
-    if (key === 'cams') $('cam-viewer').classList.remove('open');
+    if (key === 'cams') $('cam-viewer').classList.remove('open','expanded');
     document.querySelectorAll('.dock-tool').forEach((button) => button.classList.remove('active'));
     saveToolWindowState(key);
   }
