@@ -2387,7 +2387,7 @@
     put('wx-dew',Number.isFinite(c.dew_point_2m)?fmtTemp(c.dew_point_2m)+'°':'--');
     if(d&&d.sunrise&&d.sunset&&d.sunrise[0]&&d.sunset[0]){const fmt=v=>new Date(v).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});put('wx-sun',fmt(d.sunrise[0])+' / '+fmt(d.sunset[0]));}else put('wx-sun','--');
     put('wx-detail-updated',state.isLive?'LIVE DATA':'SIMULATED');
-    const vals=w.hourly&&w.hourly.temperature_2m?w.hourly.temperature_2m.slice(0,48):[],chart=$('wx-temp-chart');
+    const start=w.hourly&&w.hourly.time?Math.max(0,w.hourly.time.findIndex(t=>new Date(t).getTime()>=Date.now()-30*60000)):0,vals=w.hourly&&w.hourly.temperature_2m?w.hourly.temperature_2m.slice(start,start+48):[],chart=$('wx-temp-chart');
     if(chart&&vals.length){const mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals),span=Math.max(1,mx-mn);chart.innerHTML=vals.map((v,i)=>'<div class="wx-chart-bar" title="'+i+'h: '+fmtTemp(v)+'°" style="height:'+Math.max(8,((v-mn)/span)*54+8)+'px"></div>').join('');}
   }
 
