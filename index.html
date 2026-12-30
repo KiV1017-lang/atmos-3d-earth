@@ -136,6 +136,17 @@
   .mapwx-map-control:hover { box-shadow: 0 0 24px rgba(0,153,255,0.58); }
   .mapwx-map-control.dragging { cursor: grabbing; transform: scale(1.04); box-shadow: 0 0 28px rgba(0,153,255,0.72); }
   .mapwx-map-control.active { border-color: #7dd3fc; box-shadow: 0 0 24px rgba(56,189,248,0.62); }
+  .tool-launcher-menu { position:fixed; z-index:31; display:flex; flex-direction:column; gap:6px; padding:7px; border:1px solid rgba(56,189,248,.38); border-radius:16px; background:rgba(5,12,26,.94); box-shadow:0 12px 34px rgba(0,0,0,.48); backdrop-filter:blur(14px); }
+  .tool-launcher-menu[hidden] { display:none !important; }
+  .tool-launcher-item { appearance:none; border:1px solid rgba(148,184,232,.2); border-radius:11px; min-width:104px; display:flex; align-items:center; gap:9px; padding:7px 9px; color:var(--text); background:rgba(255,255,255,.045); cursor:pointer; font:600 11px var(--font); text-align:left; }
+  .tool-launcher-item span { display:grid; place-items:center; width:28px; height:28px; border-radius:8px; background:rgba(56,189,248,.14); color:#bae6fd; font-size:17px; }
+  .tool-launcher-item small { font:600 11px var(--font); }
+  .tool-launcher-item:hover,.tool-launcher-item.active { background:rgba(56,189,248,.2); border-color:var(--accent); }
+  .drawer-tabs { display:none !important; }
+  .drawer-pane { display:flex; flex-direction:column; gap:13px; }
+  .drawer-pane[hidden] { display:none !important; }
+  @media (max-width:600px) { .tool-launcher-item { min-width:96px; padding:6px 7px; } .drawer { top:10px; right:10px; width:min(356px,calc(100vw - 20px)); max-height:calc(100vh - 20px); } }
+
   .icon-btn:hover, .pill-btn:hover { background: rgba(56, 189, 248, 0.18); border-color: var(--border-bright); color: #fff; }
   .icon-btn.active, .pill-btn.active {
     background: rgba(56, 189, 248, 0.26); border-color: var(--accent); color: #e0f2fe;
@@ -488,7 +499,17 @@
 <canvas id="globe-fallback-canvas"></canvas>
 <canvas id="fx-canvas"></canvas>
 <div id="flash-overlay"></div>
-<button class="icon-btn mapwx-map-control" id="btn-drawer" type="button" aria-label="Open all ATMOS controls" title="ATMOS Controls"><img src="assets/atmos-filter-logo.webp" alt="" /></button>
+<button class="icon-btn mapwx-map-control" id="btn-drawer" type="button" aria-label="Open ATMOS tool launcher" title="ATMOS Tools"><img src="assets/atmos-filter-logo.webp" alt="" /></button>
+  <nav class="tool-launcher-menu interactive" id="tool-launcher-menu" aria-label="ATMOS tools" hidden>
+    <button class="tool-launcher-item" data-tool-panel="map" title="Map & Navigation"><span>⌖</span><small>Map</small></button>
+    <button class="tool-launcher-item" data-tool-panel="earth" title="3D Earth & Satellite"><span>🌐</span><small>Earth</small></button>
+    <button class="tool-launcher-item" data-tool-panel="weather" title="Weather"><span>☁</span><small>Weather</small></button>
+    <button class="tool-launcher-item" data-tool-panel="radar" title="Radar"><span>◉</span><small>Radar</small></button>
+    <button class="tool-launcher-item" data-tool-panel="effects" title="Weather Effects"><span>☂</span><small>Effects</small></button>
+    <button class="tool-launcher-item" data-tool-panel="cams" title="Cameras"><span>▣</span><small>Cameras</small></button>
+    <button class="tool-launcher-item" data-tool-panel="performance" title="Performance & Diagnostics"><span>⚙</span><small>Performance</small></button>
+    <button class="tool-launcher-item" data-tool-panel="interface" title="Sound & Interface"><span>♫</span><small>Interface</small></button>
+  </nav>
 
 <div id="hud">
   <div class="glass interactive" id="error-banner">
@@ -1268,28 +1289,56 @@
     buffer: 'ALERTCalifornia Buffer Layer'
   };
 
+  const TOOL_PANEL_TITLES = { map:'Map & Navigation', earth:'3D Earth & Satellite', weather:'Weather', radar:'Radar', effects:'Weather Effects', cams:'Cameras', performance:'Performance & Diagnostics', interface:'Sound & Interface' };
   function setDrawerTab(tab) {
-    const target = tab === 'cams' ? 'cams' : 'map';
+    const target = TOOL_PANEL_TITLES[tab] ? tab : 'map';
     state.drawerTab = target;
-    const pm = $('dpane-map'), pc = $('dpane-cams');
-    if (pm) pm.hidden = target !== 'map';
-    if (pc) pc.hidden = target !== 'cams';
-    const mapTab = $('btn-map-panel-tab'), camTab = $('btn-cams-panel');
-    if (mapTab) {
-      mapTab.classList.toggle('active', target === 'map');
-      mapTab.setAttribute('aria-selected', String(target === 'map'));
-    }
-    if (camTab) {
-      camTab.classList.toggle('active', target === 'cams');
-      camTab.setAttribute('aria-selected', String(target === 'cams'));
-    }
+    document.querySelectorAll('.drawer-pane[data-tool-pane]').forEach((pane) => { pane.hidden = pane.dataset.toolPane !== target; });
+    document.querySelectorAll('[data-tool-panel]').forEach((button) => button.classList.toggle('active', button.dataset.toolPanel === target));
     const title = $('drawer-title');
-    if (title) title.textContent = target === 'cams' ? 'Camera Controls & Info' : 'Map & WX Controls';
-    if (target === 'cams') {
-      updateCamStats();
-      renderActiveCamInfo();
-      renderNearbyCameras();
+    if (title) title.textContent = TOOL_PANEL_TITLES[target];
+    if (target === 'cams') { updateCamStats(); renderActiveCamInfo(); renderNearbyCameras(); }
+  }
+
+  function buildToolPanels() {
+    const body = document.querySelector('#drawer .drawer-body');
+    const oldMap = $('dpane-map'), oldCams = $('dpane-cams');
+    if (!body || !oldMap || !oldCams) return;
+    const panels = {};
+    Object.keys(TOOL_PANEL_TITLES).forEach((key) => {
+      const pane = document.createElement('div');
+      pane.className = 'drawer-pane'; pane.id = 'tool-pane-' + key;
+      pane.dataset.toolPane = key; pane.setAttribute('role','region');
+      pane.setAttribute('aria-label',TOOL_PANEL_TITLES[key]); pane.hidden = key !== 'map';
+      panels[key] = pane; body.appendChild(pane);
+    });
+    const mapSections = Array.from(oldMap.querySelectorAll(':scope > .section'));
+    const camSections = Array.from(oldCams.querySelectorAll(':scope > .section'));
+    const classify = (section) => {
+      const heading = (section.querySelector('.section-label')?.innerText || '').toLowerCase();
+      if (heading.includes('view mode') || heading.includes('satellite layers')) return 'earth';
+      if (heading.includes('gpu quality') || heading.includes('diagnostics')) return 'performance';
+      if (heading.includes('basemap')) return 'map';
+      if (heading.includes('doppler radar')) return 'radar';
+      if (heading.includes('weather animation')) return 'effects';
+      if (heading.includes('forecast')) return 'weather';
+      return 'map';
+    };
+    mapSections.forEach((section) => panels[classify(section)].appendChild(section));
+    camSections.forEach((section) => panels.cams.appendChild(section));
+    const search = document.querySelector('.top-left .search-wrap');
+    if (search) {
+      const section = document.createElement('div'); section.className='section';
+      section.innerHTML='<div class="section-label"><span>Find a Place or Camera</span></div>';
+      section.appendChild(search); panels.map.prepend(section);
     }
+    const wxActions = document.querySelector('#weather-card .wx-actions');
+    if (wxActions) {
+      const section = document.createElement('div'); section.className='section';
+      section.innerHTML='<div class="section-label"><span>Sound & Interface</span></div>';
+      section.appendChild(wxActions); panels.interface.appendChild(section);
+    }
+    oldMap.remove(); oldCams.remove();
   }
 
   function openDrawerTo(tab) {
@@ -2517,12 +2566,6 @@
       state.camsOn = on; $('sw-cams').classList.toggle('on', on); $('sw-cams').setAttribute('aria-checked', String(on));
       updateCameraMapLayers();
     };
-    $('btn-cams-panel').addEventListener('click', () => {
-      setDrawerTab('cams');
-    });
-    $('btn-map-panel-tab').addEventListener('click', () => {
-      setDrawerTab('map');
-    });
     $('btn-cam-resync').addEventListener('click', () => loadUcsdCameras(true));
 
     $('btn-cams-quick').addEventListener('click', () => toggleCamsAll(!state.camsOn));
@@ -2654,6 +2697,7 @@
       mapWxButton.style.left = left + 'px'; mapWxButton.style.top = top + 'px';
       mapWxButton.style.right = 'auto'; mapWxButton.style.bottom = 'auto';
       mapWxButton.classList.add('dragging');
+      if (typeof positionToolMenu === 'function') positionToolMenu();
     });
     const finishMapWxDrag = (e) => {
       if (!mapWxDrag || (e && e.pointerId !== mapWxDrag.id)) return;
@@ -2676,21 +2720,39 @@
       }
     });
 
-    const drawer = $('drawer'), btnDrawer = $('btn-drawer');
+    const drawer = $('drawer'), btnDrawer = $('btn-drawer'), toolMenu = $('tool-launcher-menu');
+    const positionToolMenu = () => {
+      if (!toolMenu || toolMenu.hidden) return;
+      const r = btnDrawer.getBoundingClientRect();
+      const menuWidth = 126, menuHeight = 8 * 43 + 14;
+      const left = r.left > menuWidth + 18 ? r.left - menuWidth - 8 : Math.min(window.innerWidth - menuWidth - 8, r.right + 8);
+      const top = Math.max(8, Math.min(window.innerHeight - menuHeight - 8, r.top + r.height/2 - menuHeight/2));
+      toolMenu.style.left = left + 'px'; toolMenu.style.top = top + 'px';
+    };
     const syncDr = () => {
-      btnDrawer.classList.toggle('active', drawer.classList.contains('open'));
-      $('btn-map-panel-tab').classList.toggle('active', state.drawerTab === 'map');
-      $('btn-cams-panel').classList.toggle('active', state.drawerTab === 'cams');
+      btnDrawer.classList.toggle('active', !toolMenu.hidden || drawer.classList.contains('open'));
+      document.querySelectorAll('[data-tool-panel]').forEach((button) => button.classList.toggle('active', drawer.classList.contains('open') && button.dataset.toolPanel === state.drawerTab));
     };
     btnDrawer.addEventListener('click', () => {
-      if (drawer.classList.contains('open') && state.drawerTab === 'map') {
-        drawer.classList.remove('open');
-        syncDr();
-      } else {
-        openDrawerTo('map');
+      if (mapWxSuppressClick) return;
+      toolMenu.hidden = !toolMenu.hidden;
+      if (!toolMenu.hidden) positionToolMenu();
+      syncDr();
+    });
+    toolMenu.querySelectorAll('[data-tool-panel]').forEach((button) => button.addEventListener('click', () => {
+      openDrawerTo(button.dataset.toolPanel);
+      toolMenu.hidden = true; syncDr();
+    }));
+    $('btn-drawer-close').addEventListener('click', () => { drawer.classList.remove('open'); syncDr(); });
+    window.addEventListener('resize', positionToolMenu);
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#tool-launcher-menu') && !e.target.closest('#btn-drawer') && !toolMenu.hidden) {
+        toolMenu.hidden = true; syncDr();
       }
     });
-    $('btn-drawer-close').addEventListener('click', () => { drawer.classList.remove('open'); syncDr(); });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !toolMenu.hidden) { toolMenu.hidden = true; syncDr(); }
+    });
     $('btn-zen').addEventListener('click', () => document.body.classList.add('zen'));
     $('btn-zen-exit').addEventListener('click', () => document.body.classList.remove('zen'));
     $('btn-audio').addEventListener('click', toggleAudio);
@@ -2738,7 +2800,7 @@
   }
 
   async function boot() {
-    resizeFx(); seedParticles(); bindEvents(); requestAnimationFrame(renderFx);
+    resizeFx(); seedParticles(); buildToolPanels(); bindEvents(); requestAnimationFrame(renderFx);
     fetchWeather(state.lat, state.lon, state.locationName);
     loadUcsdCameras();
 
