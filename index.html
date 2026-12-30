@@ -2184,17 +2184,51 @@
   }
   function updateSatelliteMap(){if(!mapReady||!map||!map.getSource(SATELLITE_MAP_SOURCE))return;const p=selectedSatellite&&selectedSatellite._position,features=[];if(p)features.push({type:'Feature',properties:{name:selectedSatellite.OBJECT_NAME||'Satellite'},geometry:{type:'Point',coordinates:[p.longitude,p.latitude]}});map.getSource(SATELLITE_MAP_SOURCE).setData({type:'FeatureCollection',features});}
   function satelliteGlobeVector(lat,lon,radius){const phi=(lon+180)*Math.PI/180,theta=(90-lat)*Math.PI/180;return new THREE.Vector3(-radius*Math.cos(phi)*Math.sin(theta),radius*Math.cos(theta),radius*Math.sin(phi)*Math.sin(theta));}
+  function disposeSatelliteGlobeObject(root){
+    if(!root)return;
+    root.traverse(object=>{
+      if(object.geometry&&typeof object.geometry.dispose==='function')object.geometry.dispose();
+      if(object.material){const materials=Array.isArray(object.material)?object.material:[object.material];materials.forEach(material=>{if(material&&typeof material.dispose==='function')material.dispose();});}
+    });
+    if(root.parent)root.parent.remove(root);
+  }
   function updateSatelliteGlobe(){
     if(!window.THREE||!gEarth)return;
-    const lib=window.__atmosSatelliteModule,now=new Date();satellitesOnGlobe.forEach(sat=>{if(sat===selectedSatellite&&sat._position)return;if(!lib||!sat._satrec)return;try{const pv=lib.propagate(sat._satrec,now);if(!pv||!pv.position||!pv.velocity)return;const geo=lib.eciToGeodetic(pv.position,lib.gstime(now));const latitude=geo.latitude*180/Math.PI,longitude=geo.longitude*180/Math.PI,height=Number(geo.height),speed=Math.hypot(pv.velocity.x,pv.velocity.y,pv.velocity.z);if(Number.isFinite(latitude)&&Number.isFinite(longitude)&&Number.isFinite(height)&&Number.isFinite(speed))sat._position={latitude,longitude,height,speed,at:Date.now()};}catch(error){}});
-    if(gSatelliteMarker){gEarth.remove(gSatelliteMarker);gSatelliteMarker.geometry.dispose();gSatelliteMarker.material.dispose();gSatelliteMarker=null;}
-    if(gSatelliteTrack){gEarth.remove(gSatelliteTrack);gSatelliteTrack.geometry.dispose();gSatelliteTrack.material.dispose();gSatelliteTrack=null;}
+    const lib=window.__atmosSatelliteModule,now=new Date();
+    satellitesOnGlobe.forEach(sat=>{
+      if(sat===selectedSatellite&&sat._position)return;
+      if(!lib||!sat._satrec)return;
+      try{
+        const pv=lib.propagate(sat._satrec,now);
+        if(!pv||!pv.position||!pv.velocity)return;
+        const geo=lib.eciToGeodetic(pv.position,lib.gstime(now));
+        const latitude=geo.latitude*180/Math.PI,longitude=geo.longitude*180/Math.PI,height=Number(geo.height),speed=Math.hypot(pv.velocity.x,pv.velocity.y,pv.velocity.z);
+        if(Number.isFinite(latitude)&&Number.isFinite(longitude)&&Number.isFinite(height)&&Number.isFinite(speed))sat._position={latitude,longitude,height,speed,at:Date.now()};
+      }catch(error){}
+    });
+    disposeSatelliteGlobeObject(gSatelliteMarker);gSatelliteMarker=null;
+    disposeSatelliteGlobeObject(gSatelliteTrack);gSatelliteTrack=null;
     const palette=[0xe9d5ff,0x67e8f9,0xfbbf24,0x86efac,0xfda4af,0xa5b4fc,0xf0abfc,0xffffff];
-    const visible=[...satellitesOnGlobe];if(selectedSatellite&&selectedSatellite._position&&!visible.some(s=>String(s.NORAD_CAT_ID)===String(selectedSatellite.NORAD_CAT_ID)))visible.unshift(selectedSatellite);
-    const group=new THREE.Group(),trackVertices=[];
-    visible.forEach((sat,index)=>{const p=sat._position;if(!p)return;const color=palette[index%palette.length];const marker=new THREE.Mesh(new THREE.SphereGeometry(0.019,12,12),new THREE.MeshBasicMaterial({color}));marker.position.copy(satelliteGlobeVector(p.latitude,p.longitude,1.027));group.add(marker);for(const line of satelliteGroundTrack(sat))for(let i=1;i<line.length;i++)trackVertices.push(...satelliteGlobeVector(line[i-1][1],line[i-1][0],1.012).toArray(),...satelliteGlobeVector(line[i][1],line[i][0],1.012).toArray());});
+    const visible=[...satellitesOnGlobe];
+    if(selectedSatellite&&selectedSatellite._position&&!visible.some(s=>String(s.NORAD_CAT_ID)===String(selectedSatellite.NORAD_CAT_ID)))visible.unshift(selectedSatellite);
+    const group=new THREE.Group(),trackGroup=new THREE.Group();
+    visible.forEach((sat,index)=>{
+      const p=sat._position;if(!p)return;
+      const color=palette[index%palette.length];
+      const marker=new THREE.Mesh(new THREE.SphereGeometry(0.019,12,12),new THREE.MeshBasicMaterial({color}));
+      marker.position.copy(satelliteGlobeVector(p.latitude,p.longitude,1.027));group.add(marker);
+      const trackVertices=[];
+      for(const line of satelliteGroundTrack(sat)){
+        for(let i=1;i<line.length;i++)trackVertices.push(...satelliteGlobeVector(line[i-1][1],line[i-1][0],1.012).toArray(),...satelliteGlobeVector(line[i][1],line[i][0],1.012).toArray());
+      }
+      if(trackVertices.length){
+        const geometry=new THREE.BufferGeometry();
+        geometry.setAttribute('position',new THREE.Float32BufferAttribute(trackVertices,3));
+        trackGroup.add(new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color,transparent:true,opacity:0.78})));
+      }
+    });
     if(group.children.length){gSatelliteMarker=group;gEarth.add(group);}
-    if(trackVertices.length){const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(trackVertices,3));gSatelliteTrack=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color:0xc084fc,transparent:true,opacity:0.78}));gEarth.add(gSatelliteTrack);}
+    if(trackGroup.children.length){gSatelliteTrack=trackGroup;gEarth.add(trackGroup);}
   }
   async function toggleSatelliteOnGlobe(item){
     const id=String(item.NORAD_CAT_ID);const existing=satellitesOnGlobe.findIndex(s=>String(s.NORAD_CAT_ID)===id);
