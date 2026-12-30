@@ -895,8 +895,8 @@
   const isTouchSmall = window.innerWidth <= 760 || ('ontouchstart' in window && window.innerWidth <= 900);
   let savedQuality = 'balanced';
   try {
-    savedQuality = localStorage.getItem('atmos3d_quality') || (isTouchSmall ? 'eco' : 'balanced');
-    if (!QUALITY_PRESETS[savedQuality]) savedQuality = 'balanced';
+    savedQuality = localStorage.getItem('atmos3d_quality') || 'eco';
+    if (!QUALITY_PRESETS[savedQuality]) savedQuality = 'eco';
   } catch (e) {}
 
   const state = {
@@ -2157,9 +2157,12 @@
     $('globe-container').classList.remove('active'); gfCanvas.classList.add('active');
     setDiag('globe', '2D Fallback', 'warn'); drawFallbackGlobe();
   }
-  function animateGlobe() {
+  let lastGlobeRender = 0;
+  function animateGlobe(now = 0) {
     if (state.view !== 'globe' || globeFallback || !gRenderer) { globeRaf = null; return; }
     globeRaf = requestAnimationFrame(animateGlobe);
+    if (document.hidden || now - lastGlobeRender < 33) return;
+    lastGlobeRender = now;
     if (!gDrag) gTargetRotY += 0.0005;
     gRotY += (gTargetRotY - gRotY) * 0.08; gRotX += (gTargetRotX - gRotX) * 0.08; gCamZ += (gTargetCamZ - gCamZ) * 0.09;
     gEarth.rotation.y = gRotY; gEarth.rotation.x = gRotX; gClouds.rotation.y = gRotY * 1.12 + 0.3; gClouds.rotation.x = gRotX; gCamera.position.z = gCamZ;
@@ -2368,9 +2371,11 @@
     for (let i = 0; i < Math.round(45 * m); i++) streaks.push({ x: Math.random(), y: Math.random(), len: 80 + Math.random() * 180, sp: 0.5 + Math.random() * 0.9, a: 0.08 + Math.random() * 0.18 });
   }
 
-  let frames = 0, lastFps = performance.now(), lastFrame = performance.now();
+  let frames = 0, lastFps = performance.now(), lastFrame = performance.now(), lastFxRender = 0;
   function renderFx(now) {
     requestAnimationFrame(renderFx);
+    if (document.hidden || now - lastFxRender < 33) return;
+    lastFxRender = now;
     const dt = Math.min(0.05, (now - lastFrame) / 1000); lastFrame = now;
     if (++frames && now - lastFps >= 1000) { $('fps-readout').textContent = `${frames} fps`; frames = 0; lastFps = now; }
     fxCtx.clearRect(0, 0, fxW, fxH);
