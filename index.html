@@ -1572,7 +1572,7 @@
   }
 
 
-  const ATMOS_TOOL_INVENTORY = [["MAPS & NAVIGATION","map",[["Map","⌖","map"],["3D Earth","🌐","earth"],["Satellite View","▧","earth"],["Map Layers","▤","earth"],["Navigation","➤","map"],["Locations","⌖","map"],["Routes","⇢","routes"],["Compass","✥","map"],["Full Screen","⛶","interface"]]],["WEATHER CENTER","weather",[["Weather","☁","weather"],["Radar","◉","radar"],["Storms","ϟ","effects"],["Wind","≋","wxdetails"],["Temperature","°","wxdetails"],["Clouds","☁","wxdetails"],["Rainfall","☂","wxdetails"],["Snow","❄","wxdetails"],["UV Index","☀","wxdetails"],["Weather Alerts","⚠","alerts"],["Forecast","▥","forecast"],["Saved Cities","⌂","weather"]]],["CAMERAS & OBSERVATION","cams",[["Live Cameras","▣","cams"],["Camera View","▣","cams"],["Camera Grid","▦",null],["Camera Sources","⌁","cams"],["Observation","◎","cams"],["Camera Search","⌕","cams"]]],["AVIATION & FLIGHT TRACKING","aviation",[["Aircraft","✈","aviation"],["Departures","↗",null],["Arrivals","↘",null],["Flight Radar","◉","aviation"],["Airports","▦","aviation"],["Flight Paths","⌁",null]]],["SPACE & ASTRONOMY","space",[["Space Tracker","✦","space"],["Sky Viewer","✧",null],["Satellites","⌁",null],["Moon","☾",null],["Sun","☼",null],["Planets","◎",null],["ISS Tracker","⌖","space"],["Space Images","▧",null],["Astronomy Events","✧","space"]]],["NATURAL EVENTS & ENVIRONMENT","environment",[["Wildfires","♨","wildfires"],["Satellite Fire Detections","◉","firms"],["Earthquakes","〰","earthquakes"],["Ocean Conditions","≈",null],["Tsunami Alerts","⚠",null],["Volcanoes","♨",null],["Environment","♧",null],["Climate","◒",null],["Air Quality","◌","airquality"],["Severe Events","⚠",null]]],["DATA & INFORMATION","data",[["Live Data","◉",null],["Charts","▥","wxdetails"],["Data Sources","⌘","performance"],["Downloads","⇩",null],["History","◷",null],["Reports","▤",null],["Research","⌕",null],["Notifications","♢",null],["Saved Items","☆",null]]],["SYSTEM & CUSTOMIZATION","system",[["Settings","⚙","interface"],["Interface","▦","interface"],["Performance","◌","performance"],["Layouts","▤","interface"],["Themes","◐","interface"],["Move Icons","✥","interface"],["Display","▣","interface"],["Shortcuts","⌘","interface"],["About","ⓘ","interface"]]]];
+  const ATMOS_TOOL_INVENTORY = [["MAPS & NAVIGATION","map",[["Map","⌖","map"],["3D Earth","🌐","earth"],["Satellite View","▧","earth"],["Map Layers","▤","earth"],["Navigation","➤","map"],["Locations","⌖","map"],["Routes","⇢","routes"],["Compass","✥","map"],["Full Screen","⛶","interface"]]],["WEATHER CENTER","weather",[["Weather","☁","weather"],["Radar","◉","radar"],["Storms","ϟ","effects"],["Wind","≋","wxdetails"],["Temperature","°","wxdetails"],["Clouds","☁","wxdetails"],["Rainfall","☂","wxdetails"],["Snow","❄","wxdetails"],["UV Index","☀","wxdetails"],["Weather Alerts","⚠","alerts"],["Forecast","▥","forecast"],["Saved Cities","⌂","weather"]]],["CAMERAS & OBSERVATION","cams",[["Live Cameras","▣","cams"],["Camera View","▣","cams"],["Camera Grid","▦",null],["Camera Sources","⌁","cams"],["Observation","◎","cams"],["Camera Search","⌕","cams"]]],["AVIATION & FLIGHT TRACKING","aviation",[["Aircraft","✈","aviation"],["Departures","↗",null],["Arrivals","↘",null],["Flight Radar","◉","aviation"],["Airports","▦","aviation"],["Flight Paths","⌁",null]]],["SPACE & ASTRONOMY","space",[["Space Tracker","✦","space"],["Sky Viewer","✧",null],["Satellites","⌁","space"],["Moon","☾",null],["Sun","☼",null],["Planets","◎",null],["ISS Tracker","⌖","space"],["Space Images","▧",null],["Astronomy Events","✧","space"]]],["NATURAL EVENTS & ENVIRONMENT","environment",[["Wildfires","♨","wildfires"],["Satellite Fire Detections","◉","firms"],["Earthquakes","〰","earthquakes"],["Ocean Conditions","≈",null],["Tsunami Alerts","⚠",null],["Volcanoes","♨",null],["Environment","♧",null],["Climate","◒",null],["Air Quality","◌","airquality"],["Severe Events","⚠",null]]],["DATA & INFORMATION","data",[["Live Data","◉",null],["Charts","▥","wxdetails"],["Data Sources","⌘","performance"],["Downloads","⇩",null],["History","◷",null],["Reports","▤",null],["Research","⌕",null],["Notifications","♢",null],["Saved Items","☆",null]]],["SYSTEM & CUSTOMIZATION","system",[["Settings","⚙","interface"],["Interface","▦","interface"],["Performance","◌","performance"],["Layouts","▤","interface"],["Themes","◐","interface"],["Move Icons","✥","interface"],["Display","▣","interface"],["Shortcuts","⌘","interface"],["About","ⓘ","interface"]]]];
   const TOOL_WINDOW_TITLES = {space:'Space & Astronomy',aviation:'Aviation & Flight Tracking',routes:'Routes & Navigation',airquality:'Air Quality', wildfires:'Wildfire Tracking',firms:'NASA Satellite Fire Detections',earthquakes:'Earthquakes',map:'Map & Navigation',earth:'3D Earth & Satellite',weather:'Current Weather',forecast:'Forecast',wxdetails:'Weather Details & Charts',alerts:'Weather Alerts',radar:'Radar',effects:'Weather Effects',cams:'Cameras & Observation',performance:'Performance & Diagnostics',interface:'Interface & Customization'};
   const toolWindows = {};
   let toolWindowZ = 50;
@@ -1590,7 +1590,7 @@
     'Aircraft':'Open a live external aircraft-tracking map. In-app ADS-B tracking is not yet connected because the public feeds block direct browser access.',
     'Flight Radar':'Open a live external aircraft-tracking map. Flight positions are provided by the external tracker, not by ATMOS.',
     'Airports':'Search worldwide airports by name, city, IATA or ICAO code and plot selected airports on the map.',
-    'ISS Tracker':'Track the International Space Station with current position, altitude, orbital speed, visibility and a live map marker.','Space Tracker':'Open the space workspace for live ISS position, upcoming rocket launches and spaceflight events.','Astronomy Events':'Browse upcoming spaceflight events and launch schedule entries from Launch Library 2.',
+    'ISS Tracker':'Track the International Space Station with current position, altitude, orbital speed, visibility and a live map marker.','Space Tracker':'Open the space workspace for live ISS position, upcoming rocket launches and spaceflight events.','Astronomy Events':'Browse upcoming spaceflight events and launch schedule entries from Launch Library 2.','Satellites':'Search selected CelesTrak satellite groups and calculate predicted ground positions with SGP4.',
     'Compass':'Use map bearing and north-reset controls.',
     'Full Screen':'Adjust the interface and display layout.',
     'Weather':'Current conditions and location-based weather data.',
@@ -1634,7 +1634,7 @@
     earthquakes:'USGS real-time GeoJSON feeds',
     wildfires:'NIFC / WFIGS incident and perimeter services',
     firms:'NASA FIRMS; requires your private MAP_KEY',
-    airquality:'Open-Meteo Air Quality API', aviation:'FreeAirportDB airport reference API; external ADS-B map for live aircraft', space:'Where the ISS at? ISS position API; The Space Devs Launch Library 2 for launch and event schedules', routes:'Photon geocoding and OSRM public routing demo; OpenStreetMap data',
+    airquality:'Open-Meteo Air Quality API', aviation:'FreeAirportDB airport reference API; external ADS-B map for live aircraft', space:'Where the ISS at? ISS position API; The Space Devs Launch Library 2; CelesTrak OMM orbital catalog; satellite.js SGP4', routes:'Photon geocoding and OSRM public routing demo; OpenStreetMap data',
     performance:'Browser and application diagnostics',
     interface:'Local interface and layout controls'
   };
@@ -1715,7 +1715,7 @@
       win.addEventListener('pointerdown', () => { win.style.zIndex = String(++toolWindowZ); });
       win.addEventListener('pointerup', () => saveToolWindowState(key));
       win.querySelector('[data-win-close]').addEventListener('click', () => closeToolWindow(key));
-      win.querySelector('[data-win-min]').addEventListener('click', () => { win.classList.remove('open','maximized'); if (key === 'cams') $('cam-viewer').classList.remove('open','expanded'); if (key === 'space') stopIssRefresh(); saveToolWindowState(key); });
+      win.querySelector('[data-win-min]').addEventListener('click', () => { win.classList.remove('open','maximized'); if (key === 'cams') $('cam-viewer').classList.remove('open','expanded'); if (key === 'space') { stopIssRefresh(); stopSatellitePositionRefresh(); } saveToolWindowState(key); });
       win.querySelector('[data-win-max]').addEventListener('click', () => { win.classList.toggle('maximized'); win.classList.add('open'); win.style.zIndex = String(++toolWindowZ); saveToolWindowState(key); });
       const header = win.querySelector('.tool-window-header');
       let drag = null;
@@ -1747,7 +1747,7 @@
     if (key === 'cams') { updateCamStats(); renderActiveCamInfo(); renderNearbyCameras(); }
     if (key === 'performance') renderSystemHealth();
     if (key === 'airquality' && (!airQualityLastSuccess || Date.now()-airQualityLastSuccess>900000)) fetchAirQuality();
-    if (key === 'space') { fetchIssPosition(); startIssRefresh(); fetchSpaceflightFeeds(); }
+    if (key === 'space') { fetchIssPosition(); startIssRefresh(); fetchSpaceflightFeeds(); loadSatelliteCatalog(); startSatellitePositionRefresh(); }
     if (key === 'earthquakes' && (!earthquakeLastSuccess || Date.now()-earthquakeLastSuccess>180000)) fetchEarthquakes();
     if (key === 'wildfires' && (!wildfireLastSuccess || Date.now()-wildfireLastSuccess>180000)) fetchWildfires();
     if (key === 'firms' && (!firmsLastSuccess || Date.now()-firmsLastSuccess>180000)) fetchFirmsDetections();
@@ -2094,6 +2094,138 @@
     renderSpaceFeed('space-event-list',spaceEvents,'event',spaceEventError,spaceEventSuccess);
     spaceFeedRequest=false;
   }
+  let satelliteModulePromise=null,satelliteCatalog=[],satelliteCatalogGroup='',satelliteCatalogLoadedAt=0,satelliteCatalogError='',selectedSatellite=null,satelliteRefreshTimer=null;
+  const SATELLITE_CACHE_PREFIX='atmos3d_satellite_omm_v1_';
+  const SATELLITE_GROUPS={stations:'Space stations',weather:'Weather satellites',noaa:'NOAA satellites','gps-ops':'GPS operational'};
+  const SATELLITE_MAP_SOURCE='atmos-satellite-selected';
+  function loadSatelliteModule(){
+    if(!satelliteModulePromise)satelliteModulePromise=import('https://cdn.jsdelivr.net/npm/satellite.js@7.2.0/+esm').then(lib=>{window.__atmosSatelliteModule=lib;return lib;}).catch(error=>{satelliteModulePromise=null;throw error;});
+    return satelliteModulePromise;
+  }
+  function satelliteStatusText(){
+    const el=$('satellite-status');if(!el)return;
+    if(satelliteCatalogError&&!satelliteCatalog.length)el.textContent='OFFLINE · '+satelliteCatalogError;
+    else if(!satelliteCatalog.length)el.textContent='Choose a catalog group and load its orbital data.';
+    else{
+      const age=Date.now()-satelliteCatalogLoadedAt;
+      const epoch=selectedSatellite&&selectedSatellite.EPOCH?Date.parse(selectedSatellite.EPOCH):0;
+      const stale=age>7200000||(epoch&&Date.now()-epoch>3*86400000);
+      el.textContent=(satelliteCatalogError?'STALE · '+satelliteCatalogError:(stale?'STALE ORBITAL DATA':'CATALOG READY'))+' · '+satelliteCatalog.length.toLocaleString()+' objects · Retrieved '+new Date(satelliteCatalogLoadedAt).toLocaleString();
+    }
+  }
+  function renderSatelliteCatalog(){
+    const host=$('satellite-results');if(!host)return;
+    const query=String($('satellite-search')?.value||'').trim().toLowerCase();
+    const matches=satelliteCatalog.filter(item=>String(item.OBJECT_NAME||'').toLowerCase().includes(query)||String(item.NORAD_CAT_ID||'').includes(query)||String(item.OBJECT_ID||'').toLowerCase().includes(query));
+    host.innerHTML='';
+    const count=document.createElement('div');count.className='cam-info-sub';count.textContent=matches.length.toLocaleString()+' matches · showing up to 60';host.appendChild(count);
+    matches.slice(0,60).forEach(item=>{
+      const button=document.createElement('button');button.type='button';button.className='pill-btn';button.style.display='flex';button.style.width='100%';button.style.justifyContent='space-between';button.style.margin='4px 0';button.style.textAlign='left';
+      const name=document.createElement('span');name.textContent=item.OBJECT_NAME||'Unnamed object';
+      const id=document.createElement('small');id.textContent='NORAD '+(item.NORAD_CAT_ID??'—');
+      button.appendChild(name);button.appendChild(id);
+      button.addEventListener('click',()=>selectSatellite(item));
+      host.appendChild(button);
+    });
+    if(!matches.length){const empty=document.createElement('div');empty.className='cam-info-card empty';empty.textContent='No satellites match this search in the loaded group.';host.appendChild(empty);}
+  }
+  function renderSelectedSatellite(){
+    const sat=selectedSatellite;
+    const set=(id,value)=>{const el=$(id);if(el)el.textContent=value===null||value===undefined||value===''?'—':String(value);};
+    if(!sat){set('satellite-selected-name','No satellite selected');set('satellite-selected-id','Select a satellite from the catalog.');set('satellite-position-status','POSITION NOT CALCULATED');set('satellite-latitude','—');set('satellite-longitude','—');set('satellite-altitude','—');set('satellite-speed','—');set('satellite-inclination','—');set('satellite-period','—');set('satellite-epoch','—');return;}
+    set('satellite-selected-name',sat.OBJECT_NAME||'Unnamed object');
+    set('satellite-selected-id','NORAD '+(sat.NORAD_CAT_ID??'—')+' · '+(sat.OBJECT_ID||'International designator unavailable'));
+    set('satellite-inclination',Number.isFinite(Number(sat.INCLINATION))?Number(sat.INCLINATION).toFixed(2)+'°':'—');
+    set('satellite-period',Number(sat.MEAN_MOTION)>0?(1440/Number(sat.MEAN_MOTION)).toFixed(1)+' min':'—');
+    set('satellite-epoch',sat.EPOCH||'—');
+    set('satellite-latitude','—');set('satellite-longitude','—');set('satellite-altitude','—');set('satellite-speed','—');set('satellite-position-status','CALCULATING ORBIT…');
+    updateSelectedSatellitePosition();
+  }
+  async function selectSatellite(item){
+    selectedSatellite=item;
+    updateSatelliteMap();
+    renderSelectedSatellite();
+    try{const lib=await loadSatelliteModule();if(selectedSatellite!==item)return;item._satrec=lib.json2satrec(item);updateSelectedSatellitePosition();}
+    catch(error){setSatellitePositionError('Orbital calculation library unavailable: '+String(error&&error.message||error).slice(0,90));}
+    renderSatelliteCatalog();
+  }
+  function setSatellitePositionError(message){const el=$('satellite-position-status');if(el)el.textContent='POSITION ERROR · '+message;}
+  function updateSelectedSatellitePosition(){
+    if(!selectedSatellite||!selectedSatellite._satrec)return;
+    const lib=window.__atmosSatelliteModule;
+    if(!lib)return;
+    try{
+      const now=new Date(),state=lib.propagate(selectedSatellite._satrec,now);
+      if(!state||!state.position||!state.velocity)throw new Error('SGP4 propagation failed (code '+selectedSatellite._satrec.error+').');
+      const gmst=lib.gstime(now),geo=lib.eciToGeodetic(state.position,gmst);
+      const lat=geo.latitude*180/Math.PI,lon=geo.longitude*180/Math.PI,height=Number(geo.height);
+      const speed=Math.sqrt(state.velocity.x**2+state.velocity.y**2+state.velocity.z**2);
+      if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180||!Number.isFinite(height)||!Number.isFinite(speed))throw new Error('Invalid propagated coordinates.');
+      selectedSatellite._position={latitude:lat,longitude:lon,height,speed,at:Date.now()};
+      const set=(id,value)=>{const el=$(id);if(el)el.textContent=value===null||value===undefined?'—':String(value);};
+      set('satellite-latitude',lat.toFixed(3)+'°');set('satellite-longitude',lon.toFixed(3)+'°');set('satellite-altitude',height.toFixed(1)+' km');set('satellite-speed',speed.toFixed(2)+' km/s');
+      set('satellite-position-status','PREDICTED POSITION · Updated '+now.toLocaleTimeString());
+      updateSatelliteMap();
+    }catch(error){setSatellitePositionError(String(error&&error.message||error).slice(0,130));}
+  }
+  function ensureSatelliteMapLayer(){
+    if(!mapReady||!map||!window.maplibregl)return;
+    try{
+      if(!map.getSource(SATELLITE_MAP_SOURCE))map.addSource(SATELLITE_MAP_SOURCE,{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+      if(!map.getLayer('atmos-selected-satellite'))map.addLayer({id:'atmos-selected-satellite',type:'circle',source:SATELLITE_MAP_SOURCE,paint:{'circle-radius':7,'circle-color':'#c084fc','circle-stroke-color':'#ffffff','circle-stroke-width':2,'circle-opacity':0.98}});
+      updateSatelliteMap();
+    }catch(error){noteErr('Satellite map marker unavailable');}
+  }
+  function updateSatelliteMap(){
+    if(!mapReady||!map||!map.getSource(SATELLITE_MAP_SOURCE))return;
+    const p=selectedSatellite&&selectedSatellite._position;
+    const features=p?[{type:'Feature',properties:{name:selectedSatellite.OBJECT_NAME||'Satellite',norad:String(selectedSatellite.NORAD_CAT_ID||'')},geometry:{type:'Point',coordinates:[p.longitude,p.latitude]}}]:[];
+    map.getSource(SATELLITE_MAP_SOURCE).setData({type:'FeatureCollection',features});
+  }
+  function centerOnSelectedSatellite(){
+    const p=selectedSatellite&&selectedSatellite._position;
+    if(!p){showToast('Select a satellite and wait for its position first.');return;}
+    if(mapReady&&map)map.flyTo({center:[p.longitude,p.latitude],zoom:3.5,duration:900});
+    else flyToTarget(p.latitude,p.longitude,3.5,25,'Satellite position');
+  }
+  async function loadSatelliteCatalog(force=false){
+    const group=$('satellite-group')?.value||'stations';
+    if(!SATELLITE_GROUPS[group])return;
+    if(force||group!==satelliteCatalogGroup){selectedSatellite=null;renderSelectedSatellite();}
+    const status=$('satellite-status');if(status)status.textContent='LOADING · '+SATELLITE_GROUPS[group]+' orbital elements…';
+    satelliteCatalogError='';
+    const cacheKey=SATELLITE_CACHE_PREFIX+group;
+    try{
+      let cached=null;
+      try{cached=JSON.parse(localStorage.getItem(cacheKey)||'null');}catch(e){}
+      if(!force&&cached&&Array.isArray(cached.data)&&Date.now()-cached.savedAt<7200000){
+        satelliteCatalog=cached.data;satelliteCatalogGroup=group;satelliteCatalogLoadedAt=cached.savedAt;
+      }else{
+        const url='https://celestrak.org/NORAD/elements/gp.php?GROUP='+encodeURIComponent(group.toUpperCase())+'&FORMAT=JSON';
+        const response=await fetchWithTimeout(url,18000);
+        if(!response.ok)throw new Error('CelesTrak returned HTTP '+response.status+'. Further automatic retries are stopped.');
+        const data=await response.json();
+        if(!Array.isArray(data)||!data.length)throw new Error('CelesTrak returned no orbital records in the expected format.');
+        const valid=data.filter(item=>item&&item.OBJECT_NAME&&item.EPOCH&&Number.isFinite(Number(item.MEAN_MOTION))&&Number(item.MEAN_MOTION)>0&&Number.isFinite(Number(item.INCLINATION))&&Number.isFinite(Number(item.NORAD_CAT_ID)));
+        if(!valid.length)throw new Error('No usable OMM orbital records were found.');
+        satelliteCatalog=valid;satelliteCatalogGroup=group;satelliteCatalogLoadedAt=Date.now();
+        try{localStorage.setItem(cacheKey,JSON.stringify({savedAt:satelliteCatalogLoadedAt,data:valid}));}catch(e){satelliteCatalogError='Browser storage is full; this catalog will not persist after reload.';}
+      }
+    }catch(error){
+      satelliteCatalogError=String(error&&error.message||'Satellite catalog unavailable').slice(0,150);
+      try{
+        const cached=JSON.parse(localStorage.getItem(cacheKey)||'null');
+        if(cached&&Array.isArray(cached.data)){satelliteCatalog=cached.data;satelliteCatalogGroup=group;satelliteCatalogLoadedAt=cached.savedAt;}
+      }catch(e){}
+    }
+    satelliteStatusText();renderSatelliteCatalog();
+    const loaded=$('satellite-loaded-group');if(loaded)loaded.textContent=satelliteCatalog.length?'Loaded '+SATELLITE_GROUPS[satelliteCatalogGroup]:'No catalog loaded';
+  }
+  function startSatellitePositionRefresh(){
+    stopSatellitePositionRefresh();
+    satelliteRefreshTimer=window.setInterval(()=>{if(!document.hidden&&toolWindows.space?.classList.contains('open'))updateSelectedSatellitePosition();},15000);
+  }
+  function stopSatellitePositionRefresh(){if(satelliteRefreshTimer!==null){window.clearInterval(satelliteRefreshTimer);satelliteRefreshTimer=null;}}
   function setupSpaceTool(){
     const pane=$('tool-pane-space');if(!pane||$('space-workspace'))return;
     const section=document.createElement('section');section.className='section';section.id='space-workspace';
@@ -2113,12 +2245,33 @@
       '<div class="section-label">UPCOMING ROCKET LAUNCHES</div><div id="space-launch-list" class="drawer-pane"><div class="cam-info-card empty">Launch schedule has not been loaded.</div></div>'+
       '<div class="section-label">UPCOMING SPACEFLIGHT EVENTS</div><div id="space-event-list" class="drawer-pane"><div class="cam-info-card empty">Event schedule has not been loaded.</div></div>'+
       '<div style="display:flex;gap:7px;flex-wrap:wrap"><button class="pill-btn" type="button" id="space-feeds-refresh">Refresh Launches &amp; Events</button><a class="pill-btn" href="https://ll.thespacedevs.com/docs/" target="_blank" rel="noopener noreferrer">API Documentation</a></div>'+
-      '<div class="cam-info-card"><div class="cam-info-sub">Launch and event schedules: The Space Devs Launch Library 2. Public access is limited to 15 unauthenticated requests per hour. ATMOS caches results for 30 minutes; refresh manually when needed. Dates and launch windows can change.</div></div>';
+      '<div class="cam-info-card"><div class="cam-info-sub">Launch and event schedules: The Space Devs Launch Library 2. Public access is limited to 15 unauthenticated requests per hour. ATMOS caches results for 30 minutes; refresh manually when needed. Dates and launch windows can change.</div></div>'+
+      '<div class="section-label">SATELLITE TRACKER · CATALOG ORBITS</div>'+
+      '<div class="cam-info-card"><div class="cam-info-sub">Select a focused satellite group. Orbital elements come from CelesTrak OMM JSON and positions are propagated locally with SGP4. These are predictions from published orbital elements, not live telemetry.</div></div>'+
+      '<div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center"><select id="satellite-group" class="pill-btn" aria-label="Satellite catalog group"><option value="stations">Space stations</option><option value="weather">Weather satellites</option><option value="noaa">NOAA satellites</option><option value="gps-ops">GPS operational</option></select><button class="pill-btn" type="button" id="satellite-load">Load / Refresh Catalog</button></div>'+
+      '<div class="cam-info-card empty" id="satellite-status" role="status" aria-live="polite">Choose a catalog group and load its orbital data.</div>'+
+      '<div class="cam-info-sub" id="satellite-loaded-group">No catalog loaded</div>'+
+      '<input id="satellite-search" class="pill-btn" type="search" placeholder="Search name, NORAD ID or international designator" aria-label="Search satellites" style="width:100%;text-align:left">'+
+      '<div id="satellite-results" class="drawer-pane"></div>'+
+      '<div class="cam-info-card"><div class="cam-info-title" id="satellite-selected-name">No satellite selected</div><div class="cam-info-sub" id="satellite-selected-id">Select a satellite from the catalog.</div><div class="cam-info-sub" id="satellite-position-status">POSITION NOT CALCULATED</div></div>'+
+      '<div class="cam-stats-grid">'+
+      '<div class="cam-stat-card"><div class="cam-stat-val accent" id="satellite-altitude">—</div><div class="cam-stat-lbl">Altitude</div></div>'+
+      '<div class="cam-stat-card"><div class="cam-stat-val ok" id="satellite-speed">—</div><div class="cam-stat-lbl">Orbital speed</div></div>'+
+      '<div class="cam-stat-card"><div class="cam-stat-val" id="satellite-latitude">—</div><div class="cam-stat-lbl">Latitude</div></div>'+
+      '<div class="cam-stat-card"><div class="cam-stat-val" id="satellite-longitude">—</div><div class="cam-stat-lbl">Longitude</div></div>'+
+      '<div class="cam-stat-card"><div class="cam-stat-val" id="satellite-inclination">—</div><div class="cam-stat-lbl">Inclination</div></div>'+
+      '<div class="cam-stat-card"><div class="cam-stat-val" id="satellite-period">—</div><div class="cam-stat-lbl">Orbital period</div></div></div>'+
+      '<div class="cam-info-card"><div class="cam-info-sub" id="satellite-epoch">—</div></div>'+
+      '<button class="pill-btn" type="button" id="satellite-center">Center Map on Selected Satellite</button>'+
+      '<div class="cam-info-card"><div class="cam-info-sub">Sources: CelesTrak General Perturbations catalog (OMM JSON) and satellite.js SGP4. Catalogs are cached locally for two hours, matching CelesTrak update guidance. Orbital predictions degrade as element epochs age; ATMOS flags old elements. This is for visualization and education, not collision avoidance or operational navigation.</div></div>';
     pane.appendChild(section);
     $('iss-refresh').addEventListener('click',fetchIssPosition);
     $('iss-center').addEventListener('click',centerOnIss);
     $('space-feeds-refresh').addEventListener('click',()=>fetchSpaceflightFeeds(true));
-    if(toolWindows.space&&toolWindows.space.classList.contains('open')){fetchIssPosition();startIssRefresh();fetchSpaceflightFeeds();}
+    $('satellite-load').addEventListener('click',()=>loadSatelliteCatalog(true));
+    $('satellite-search').addEventListener('input',renderSatelliteCatalog);
+    $('satellite-center').addEventListener('click',centerOnSelectedSatellite);
+    if(toolWindows.space&&toolWindows.space.classList.contains('open')){fetchIssPosition();startIssRefresh();fetchSpaceflightFeeds();loadSatelliteCatalog();startSatellitePositionRefresh();}
   }
 
   function setupAirQualityTool(){
@@ -3266,9 +3419,9 @@
       map.on('load', () => {
         mapReady = true; applyTerrain(); applySky();
         if (state.buildingsOn) toggleBuildings(true);
-        updateCameraMapLayers(); updateTelemetry(); ensureEarthquakeMapLayer(); updateEarthquakeMap(); ensureWildfireMapLayer(); updateWildfireMap(); ensureWildfirePerimeterLayer(); updateWildfirePerimeterMap(); ensureFirmsMapLayer(); updateFirmsMap(); ensureRouteMapLayer(); ensureAviationMapLayer(); ensureIssMapLayer();
+        updateCameraMapLayers(); updateTelemetry(); ensureEarthquakeMapLayer(); updateEarthquakeMap(); ensureWildfireMapLayer(); updateWildfireMap(); ensureWildfirePerimeterLayer(); updateWildfirePerimeterMap(); ensureFirmsMapLayer(); updateFirmsMap(); ensureRouteMapLayer(); ensureAviationMapLayer(); ensureIssMapLayer(); ensureSatelliteMapLayer();
       });
-      map.on('style.load', () => { if (mapReady) { ensureEarthquakeMapLayer(); updateEarthquakeMap(); ensureWildfireMapLayer(); updateWildfireMap(); ensureWildfirePerimeterLayer(); updateWildfirePerimeterMap(); ensureFirmsMapLayer(); updateFirmsMap(); ensureRouteMapLayer(); ensureAviationMapLayer(); ensureIssMapLayer(); } });
+      map.on('style.load', () => { if (mapReady) { ensureEarthquakeMapLayer(); updateEarthquakeMap(); ensureWildfireMapLayer(); updateWildfireMap(); ensureWildfirePerimeterLayer(); updateWildfirePerimeterMap(); ensureFirmsMapLayer(); updateFirmsMap(); ensureRouteMapLayer(); ensureAviationMapLayer(); ensureIssMapLayer(); ensureSatelliteMapLayer(); } });
       map.on('move', updateTelemetry);
       map.on('moveend', () => {
         const c = map.getCenter();
