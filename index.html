@@ -1558,7 +1558,7 @@
         if (target && panes[target]) {
           button.dataset.window = target;
           button.title = label + ' • Opens ' + TOOL_WINDOW_TITLES[target];
-          button.addEventListener('click', () => openToolWindow(target));
+          button.addEventListener('click', () => { recordDockUse(toolId); openToolWindow(target); });
         } else {
           button.disabled = true; button.title = label + ' • Coming Soon';
           button.setAttribute('aria-label', label + ', Coming Soon');
@@ -1606,7 +1606,6 @@
   function openToolWindow(key) {
     const win = toolWindows[key]; if (!win) return;
     win.classList.add('open'); win.style.zIndex = String(++toolWindowZ);
-    document.querySelectorAll('.dock-tool').forEach(button=>{if(button.dataset.window===key)recordDockUse(button.dataset.toolId);});
     if (key === 'cams' && state.activeCamId) $('cam-viewer').classList.add('open');
     document.querySelectorAll('.dock-tool').forEach((button) => button.classList.toggle('active', button.dataset.window === key));
     saveToolWindowState(key);
