@@ -2189,6 +2189,7 @@
   async function loadSatelliteCatalog(force=false){
     const group=$('satellite-group')?.value||'stations';
     if(!SATELLITE_GROUPS[group])return;
+    if(force||group!==satelliteCatalogGroup){selectedSatellite=null;renderSelectedSatellite();}
     const status=$('satellite-status');if(status)status.textContent='LOADING · '+SATELLITE_GROUPS[group]+' orbital elements…';
     satelliteCatalogError='';
     const cacheKey=SATELLITE_CACHE_PREFIX+group;
