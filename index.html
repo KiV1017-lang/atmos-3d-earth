@@ -2095,6 +2095,7 @@
     spaceFeedRequest=false;
   }
   let satelliteModulePromise=null,satelliteCatalog=[],satelliteCatalogGroup='',satelliteCatalogLoadedAt=0,satelliteCatalogError='',selectedSatellite=null,satelliteRefreshTimer=null;
+  let satelliteTrackVisible=true,gSatelliteMarker=null,gSatelliteTrack=null;
   const SATELLITE_CACHE_PREFIX='atmos3d_satellite_omm_v1_';
   const SATELLITE_GROUPS={stations:'Space stations',weather:'Weather satellites',noaa:'NOAA satellites','gps-ops':'GPS operational'};
   const SATELLITE_MAP_SOURCE='atmos-satellite-selected';
@@ -2165,7 +2166,7 @@
       const set=(id,value)=>{const el=$(id);if(el)el.textContent=value===null||value===undefined?'—':String(value);};
       set('satellite-latitude',lat.toFixed(3)+'°');set('satellite-longitude',lon.toFixed(3)+'°');set('satellite-altitude',height.toFixed(1)+' km');set('satellite-speed',speed.toFixed(2)+' km/s');
       set('satellite-position-status','PREDICTED POSITION · Updated '+now.toLocaleTimeString());
-      updateSatelliteMap();
+      updateSatelliteMap();updateSatelliteGlobe();
     }catch(error){setSatellitePositionError(String(error&&error.message||error).slice(0,130));}
   }
   function ensureSatelliteMapLayer(){
@@ -2176,12 +2177,14 @@
       updateSatelliteMap();
     }catch(error){noteErr('Satellite map marker unavailable');}
   }
-  function updateSatelliteMap(){
-    if(!mapReady||!map||!map.getSource(SATELLITE_MAP_SOURCE))return;
-    const p=selectedSatellite&&selectedSatellite._position;
-    const features=p?[{type:'Feature',properties:{name:selectedSatellite.OBJECT_NAME||'Satellite',norad:String(selectedSatellite.NORAD_CAT_ID||'')},geometry:{type:'Point',coordinates:[p.longitude,p.latitude]}}]:[];
-    map.getSource(SATELLITE_MAP_SOURCE).setData({type:'FeatureCollection',features});
+  function satelliteGroundTrack(){
+    const lib=window.__atmosSatelliteModule,sat=selectedSatellite;if(!lib||!sat||!sat._satrec||!satelliteTrackVisible)return [];const segments=[];let segment=[];
+    for(let seconds=0;seconds<=5400;seconds+=120){const date=new Date(Date.now()+seconds*1000),pv=lib.propagate(sat._satrec,date);if(!pv||!pv.position)continue;const geo=lib.eciToGeodetic(pv.position,lib.gstime(date)),lon=geo.longitude*180/Math.PI,lat=geo.latitude*180/Math.PI;if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)continue;if(segment.length&&Math.abs(lon-segment[segment.length-1][0])>180){if(segment.length>1)segments.push(segment);segment=[];}segment.push([lon,lat]);}if(segment.length>1)segments.push(segment);return segments;
   }
+  function updateSatelliteMap(){if(!mapReady||!map||!map.getSource(SATELLITE_MAP_SOURCE))return;const p=selectedSatellite&&selectedSatellite._position,features=[];if(p)features.push({type:'Feature',properties:{name:selectedSatellite.OBJECT_NAME||'Satellite'},geometry:{type:'Point',coordinates:[p.longitude,p.latitude]}});map.getSource(SATELLITE_MAP_SOURCE).setData({type:'FeatureCollection',features});}
+  function satelliteGlobeVector(lat,lon,radius){const phi=(lon+180)*Math.PI/180,theta=(90-lat)*Math.PI/180;return new THREE.Vector3(-radius*Math.cos(phi)*Math.sin(theta),radius*Math.cos(theta),radius*Math.sin(phi)*Math.sin(theta));}
+  function updateSatelliteGlobe(){if(!window.THREE||!gEarth)return;if(gSatelliteMarker){gEarth.remove(gSatelliteMarker);gSatelliteMarker.geometry.dispose();gSatelliteMarker.material.dispose();gSatelliteMarker=null;}if(gSatelliteTrack){gEarth.remove(gSatelliteTrack);gSatelliteTrack.geometry.dispose();gSatelliteTrack.material.dispose();gSatelliteTrack=null;}const p=selectedSatellite&&selectedSatellite._position;if(p){gSatelliteMarker=new THREE.Mesh(new THREE.SphereGeometry(0.022,14,14),new THREE.MeshBasicMaterial({color:0xe9d5ff}));gSatelliteMarker.position.copy(satelliteGlobeVector(p.latitude,p.longitude,1.027));gEarth.add(gSatelliteMarker);}const segments=satelliteGroundTrack();if(segments.length){const vertices=[];for(const line of segments)for(let i=1;i<line.length;i++)vertices.push(...satelliteGlobeVector(line[i-1][1],line[i-1][0],1.012).toArray(),...satelliteGlobeVector(line[i][1],line[i][0],1.012).toArray());const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));gSatelliteTrack=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color:0xc084fc,transparent:true,opacity:0.9}));gEarth.add(gSatelliteTrack);}}
+  function toggleSatelliteGroundTrack(){satelliteTrackVisible=!satelliteTrackVisible;const button=$('satellite-track-toggle');if(button){button.classList.toggle('active',satelliteTrackVisible);button.textContent=satelliteTrackVisible?'Ground Track: ON':'Ground Track: OFF';button.setAttribute('aria-pressed',String(satelliteTrackVisible));}updateSatelliteGlobe();}
   function centerOnSelectedSatellite(){
     const p=selectedSatellite&&selectedSatellite._position;
     if(!p){showToast('Select a satellite and wait for its position first.');return;}
@@ -2262,7 +2265,7 @@
       '<div class="cam-stat-card"><div class="cam-stat-val" id="satellite-inclination">—</div><div class="cam-stat-lbl">Inclination</div></div>'+
       '<div class="cam-stat-card"><div class="cam-stat-val" id="satellite-period">—</div><div class="cam-stat-lbl">Orbital period</div></div></div>'+
       '<div class="cam-info-card"><div class="cam-info-sub" id="satellite-epoch">—</div></div>'+
-      '<button class="pill-btn" type="button" id="satellite-center">Center Map on Selected Satellite</button>'+
+      '<button class="pill-btn" type="button" id="satellite-center">Center Map on Selected Satellite</button><button class="pill-btn active" type="button" id="satellite-track-toggle" aria-pressed="true">Ground Track: ON</button>'+
       '<div class="cam-info-card"><div class="cam-info-sub">Sources: CelesTrak General Perturbations catalog (OMM JSON) and satellite.js SGP4. Catalogs are cached locally for two hours, matching CelesTrak update guidance. Orbital predictions degrade as element epochs age; ATMOS flags old elements. This is for visualization and education, not collision avoidance or operational navigation.</div></div>';
     pane.appendChild(section);
     $('iss-refresh').addEventListener('click',fetchIssPosition);
@@ -2271,6 +2274,7 @@
     $('satellite-load').addEventListener('click',()=>loadSatelliteCatalog(true));
     $('satellite-search').addEventListener('input',renderSatelliteCatalog);
     $('satellite-center').addEventListener('click',centerOnSelectedSatellite);
+     $('satellite-track-toggle').addEventListener('click',toggleSatelliteGroundTrack);
     if(toolWindows.space&&toolWindows.space.classList.contains('open')){fetchIssPosition();startIssRefresh();fetchSpaceflightFeeds();loadSatelliteCatalog();startSatellitePositionRefresh();}
   }
 
@@ -3614,7 +3618,7 @@
         fragmentShader: 'varying vec3 vN; void main(){ float i = pow(0.66 - dot(vN, vec3(0.0,0.0,1.0)), 3.2); gl_FragColor = vec4(0.24,0.68,1.0,1.0) * i * 1.15; }',
         blending: THREE.AdditiveBlending, side: THREE.BackSide, transparent: true, depthWrite: false
       })));
-      gPin = new THREE.Mesh(new THREE.SphereGeometry(0.018, 16, 16), new THREE.MeshBasicMaterial({ color: 0x38bdf8 })); gEarth.add(gPin);
+      gPin = new THREE.Mesh(new THREE.SphereGeometry(0.018, 16, 16), new THREE.MeshBasicMaterial({ color: 0x38bdf8 })); gEarth.add(gPin); updateSatelliteGlobe();
 
       const dom = gRenderer.domElement, rc = new THREE.Raycaster(), ptr = new THREE.Vector2();
       dom.addEventListener('pointerdown', (e) => { gDrag = true; gMoved = false; gLastX = e.clientX; gLastY = e.clientY; });
@@ -3720,7 +3724,7 @@
     if (initThreeGlobe() && !globeFallback) {
       $('globe-container').classList.add('active'); gfCanvas.classList.remove('active');
       gRenderer.setSize(window.innerWidth, window.innerHeight); gCamera.aspect = window.innerWidth / window.innerHeight; gCamera.updateProjectionMatrix();
-      updateGlobePin(state.lat, state.lon); buildGlobeSatTex(QUALITY_PRESETS[state.quality].globeTex); if (!globeRaf) animateGlobe();
+      updateGlobePin(state.lat, state.lon); updateSatelliteGlobe(); buildGlobeSatTex(QUALITY_PRESETS[state.quality].globeTex); if (!globeRaf) animateGlobe();
     } else activateGlobeFallback();
     if (up) writeHash();
   }
