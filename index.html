@@ -1613,7 +1613,7 @@
     document.querySelectorAll('.quake-item').forEach((button) => button.classList.toggle('active', button.dataset.quakeId === id));
     renderEarthquakeDetail(feature);
     if (mapReady && map && map.getSource('usgs-earthquakes')) {
-      map.setFilter('usgs-earthquakes-selected', ['==', ['get','id'], id]);
+      map.setFilter('usgs-earthquakes-selected', ['==', ['id'], id]);
     }
     const coords = feature.geometry?.coordinates || [];
     if (focusMap && Number.isFinite(coords[0]) && Number.isFinite(coords[1])) {
@@ -1652,9 +1652,9 @@
       'circle-color':['interpolate',['linear'],['coalesce',['get','mag'],0],0,'#fde68a',3,'#fb923c',5,'#f97316',7,'#ef4444'],
       'circle-opacity':0.86,'circle-stroke-color':'#fff7ed','circle-stroke-width':1
     }});
-    map.addLayer({id:'usgs-earthquakes-selected',type:'circle',source:'usgs-earthquakes',filter:['==',['get','id'],''],paint:{'circle-radius':13,'circle-color':'rgba(0,0,0,0)','circle-stroke-color':'#7dd3fc','circle-stroke-width':2.5}});
+    map.addLayer({id:'usgs-earthquakes-selected',type:'circle',source:'usgs-earthquakes',filter:['==',['id'],''],paint:{'circle-radius':13,'circle-color':'rgba(0,0,0,0)','circle-stroke-color':'#7dd3fc','circle-stroke-width':2.5}});
     map.on('click','usgs-earthquakes-points',(event)=>{
-      const feature=event.features && event.features[0]; if(feature) { openToolWindow('earthquakes'); selectEarthquake(feature.properties.id,true); }
+      const feature=event.features && event.features[0]; if(feature) { openToolWindow('earthquakes'); selectEarthquake(feature.id,true); }
     });
     map.on('mouseenter','usgs-earthquakes-points',()=>{map.getCanvas().style.cursor='pointer';});
     map.on('mouseleave','usgs-earthquakes-points',()=>{map.getCanvas().style.cursor='';});
@@ -1664,7 +1664,7 @@
     ensureEarthquakeMapLayer();
     const source=map.getSource('usgs-earthquakes');
     if (source) source.setData({type:'FeatureCollection',features:earthquakeFeatures});
-    if (earthquakeSelectedId && map.getLayer('usgs-earthquakes-selected')) map.setFilter('usgs-earthquakes-selected',['==',['get','id'],earthquakeSelectedId]);
+    if (earthquakeSelectedId && map.getLayer('usgs-earthquakes-selected')) map.setFilter('usgs-earthquakes-selected',['==',['id'],earthquakeSelectedId]);
   }
   async function fetchEarthquakes(force = false) {
     if (earthquakeLoading) return;
@@ -1672,6 +1672,8 @@
     if (!force && win && !win.classList.contains('open')) return;
     earthquakeLoading=true; quakeStatus('LOADING');
     const feed=$('quake-feed')?.value || 'all_day';
+    if ($('quake-feed')) $('quake-feed').disabled=true;
+    if ($('quake-refresh')) $('quake-refresh').disabled=true;
     try {
       const response=await fetchWithTimeout(QUAKE_FEEDS[feed] || QUAKE_FEEDS.all_day,12000,{headers:{Accept:'application/geo+json, application/json'}});
       if (!response.ok) throw new Error('USGS returned HTTP '+response.status);
@@ -1686,7 +1688,7 @@
     } catch (error) {
       quakeStatus(earthquakeLastSuccess ? 'STALE · UPDATE FAILED' : 'OFFLINE · NO DATA','error');
       $('quake-updated').textContent='USGS feed unavailable: '+String(error.message || error)+' · '+(earthquakeLastSuccess ? 'Showing last successful response.' : 'No simulated data is shown.');
-    } finally { earthquakeLoading=false; }
+    } finally { earthquakeLoading=false; if ($('quake-feed')) $('quake-feed').disabled=false; if ($('quake-refresh')) $('quake-refresh').disabled=false; }
   }
   function setupEarthquakeTool() {
     $('quake-refresh')?.addEventListener('click',()=>fetchEarthquakes(true));
@@ -2294,6 +2296,7 @@
         if (state.buildingsOn) toggleBuildings(true);
         updateCameraMapLayers(); updateTelemetry(); ensureEarthquakeMapLayer(); updateEarthquakeMap();
       });
+      map.on('style.load', () => { if (mapReady) { ensureEarthquakeMapLayer(); updateEarthquakeMap(); } });
       map.on('move', updateTelemetry);
       map.on('moveend', () => {
         const c = map.getCenter();
