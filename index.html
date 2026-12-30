@@ -491,6 +491,61 @@
   ::-webkit-scrollbar { width: 5px; height: 5px; }
   ::-webkit-scrollbar-thumb { background: rgba(148, 184, 232, 0.3); border-radius: 99px; }
 
+
+  /* Permanent categorized tool inventory and independent workspace windows */
+  #atmos-tool-dock {
+    position:fixed; left:12px; top:118px; bottom:12px; width:252px; max-height:calc(100vh - 130px);
+    overflow-y:auto; overflow-x:hidden; z-index:26; padding:10px;
+    background:rgba(5,12,25,.88); border:1px solid var(--border); border-radius:15px;
+    box-shadow:var(--shadow); backdrop-filter:blur(16px); pointer-events:auto;
+  }
+  .dock-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:1px 2px 9px; }
+  .dock-heading strong { font-size:10px; letter-spacing:.13em; color:#cfe7ff; }
+  .dock-heading span { font:9px var(--mono); color:var(--muted); }
+  .dock-category { padding:7px 0 8px; border-top:1px solid rgba(148,184,232,.12); }
+  .dock-category:first-of-type { border-top:0; }
+  .dock-category-title { margin:0 2px 6px; color:#8fb6d8; font-size:9px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+  .dock-tools { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; }
+  .dock-tool { min-width:0; min-height:48px; padding:5px 2px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+    border:1px solid rgba(148,184,232,.14); border-radius:9px; background:rgba(255,255,255,.035); color:var(--text);
+    cursor:pointer; font:600 9px var(--font); text-align:center; position:relative; }
+  .dock-tool .dock-glyph { font-size:16px; line-height:1.1; color:#b9e7ff; }
+  .dock-tool:hover:not(:disabled), .dock-tool.active { background:rgba(56,189,248,.16); border-color:rgba(56,189,248,.55); color:#fff; }
+  .dock-tool:disabled { opacity:.42; cursor:not-allowed; }
+  .dock-tool:disabled::after { content:"SOON"; position:absolute; top:2px; right:3px; font:7px var(--mono); color:#fbbf24; }
+  .dock-tool-label { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tool-window { position:fixed; z-index:46; display:none; flex-direction:column; min-width:290px; width:min(390px,calc(100vw - 28px));
+    max-width:calc(100vw - 20px); max-height:calc(100vh - 32px); min-height:180px; overflow:hidden;
+    background:rgba(7,14,28,.96); border:1px solid rgba(92,165,220,.38); border-radius:14px;
+    box-shadow:0 20px 55px rgba(0,0,0,.58); backdrop-filter:blur(18px); pointer-events:auto; }
+  .tool-window.open { display:flex; }
+  .tool-window.maximized { left:270px !important; top:64px !important; width:calc(100vw - 286px) !important; height:calc(100vh - 78px) !important; max-width:none; max-height:none; }
+  .tool-window-header { display:flex; align-items:center; gap:8px; padding:8px 10px; min-height:39px; cursor:move; touch-action:none;
+    background:rgba(18,36,61,.82); border-bottom:1px solid var(--border); }
+  .tool-window-title { flex:1; min-width:0; font-size:11px; font-weight:800; letter-spacing:.07em; color:#e4f3ff; }
+  .tool-window-actions { display:flex; gap:4px; }
+  .tool-window-actions button { width:24px; height:24px; border:1px solid var(--border); border-radius:7px; background:rgba(255,255,255,.05); color:var(--text); cursor:pointer; }
+  .tool-window-content { min-height:0; overflow:auto; padding:9px; }
+  .tool-window-content > .drawer-pane { display:flex !important; gap:12px; }
+  .tool-window-content .section { flex-shrink:0; }
+  #drawer { display:none !important; }
+  @media (max-width:900px) {
+    #atmos-tool-dock { width:206px; left:8px; top:112px; bottom:8px; padding:7px; }
+    .dock-tools { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .tool-window { left:222px !important; width:min(360px,calc(100vw - 232px)); }
+    .tool-window.maximized { left:222px !important; width:calc(100vw - 232px) !important; }
+  }
+  @media (max-width:600px) {
+    #atmos-tool-dock { left:7px; right:7px; top:auto; bottom:8px; width:auto; height:112px; max-height:112px; display:flex; gap:10px; overflow-x:auto; overflow-y:hidden; }
+    .dock-heading { display:none; }
+    .dock-category { flex:0 0 auto; width:auto; min-width:150px; border-top:0; border-right:1px solid rgba(148,184,232,.15); padding:0 8px 0 0; }
+    .dock-category-title { margin-bottom:5px; }
+    .dock-tools { display:flex; flex-wrap:nowrap; gap:4px; }
+    .dock-tool { flex:0 0 48px; min-height:62px; }
+    .tool-window, .tool-window.maximized { left:8px !important; right:8px !important; top:8px !important; bottom:130px !important; width:auto !important; height:auto !important; max-width:none; max-height:none; }
+    .top-left { width:min(330px,calc(100vw - 28px)); }
+  }
+
   @media (max-width: 720px) {
     .top-right { top: auto; bottom: 46px; left: 14px; right: 14px; align-items: stretch; max-width: none; }
     .weather-card { width: 100%; padding: 9px 12px; gap: 7px; }
@@ -513,7 +568,11 @@
 <canvas id="globe-fallback-canvas"></canvas>
 <canvas id="fx-canvas"></canvas>
 <div id="flash-overlay"></div>
-<button class="icon-btn mapwx-map-control" id="btn-drawer" type="button" aria-label="Open ATMOS tool launcher" title="ATMOS Tools"><img src="assets/atmos-filter-logo.webp" alt="" /></button>
+<nav id="atmos-tool-dock" aria-label="Permanent ATMOS tool inventory">
+  <div class="dock-heading"><strong>ATMOS TOOL INVENTORY</strong><span>8 CATEGORIES</span></div>
+  <div id="atmos-tool-categories"></div>
+</nav>
+<button class="icon-btn mapwx-map-control" id="btn-drawer" type="button" aria-label="Open interface settings" title="Interface & Layout"><img src="assets/atmos-filter-logo.webp" alt="" /></button>
   <nav class="tool-launcher-menu interactive" id="tool-launcher-menu" aria-label="ATMOS tools" hidden>
     <button class="tool-launcher-item" data-tool-panel="map" title="Map & Navigation"><span>⌖</span><small>Map</small></button>
     <button class="tool-launcher-item" data-tool-panel="earth" title="3D Earth & Satellite"><span>🌐</span><small>Earth</small></button>
@@ -1370,10 +1429,112 @@
     oldMap.remove(); oldCams.remove();
   }
 
-  function openDrawerTo(tab) {
-    $('drawer').classList.add('open');
-    setDrawerTab(tab);
+
+  const ATMOS_TOOL_INVENTORY = [["MAPS & NAVIGATION","map",[["Map","⌖","map"],["3D Earth","🌐","earth"],["Satellite View","▧","earth"],["Map Layers","▤","earth"],["Navigation","➤","map"],["Locations","⌖","map"],["Routes","⇢",null],["Compass","✥","map"],["Full Screen","⛶","interface"]]],["WEATHER CENTER","weather",[["Weather","☁","weather"],["Radar","◉","radar"],["Storms","ϟ","weather"],["Wind","≋","weather"],["Temperature","°","weather"],["Clouds","☁","weather"],["Rainfall","☂","weather"],["Snow","❄","weather"],["UV Index","☀","weather"],["Weather Alerts","⚠","weather"],["Forecast","▥","weather"],["Saved Cities","⌂","weather"]]],["CAMERAS & OBSERVATION","cams",[["Live Cameras","▣","cams"],["Camera View","▣","cams"],["Camera Grid","▦",null],["Camera Sources","⌁","cams"],["Observation","◎","cams"],["Camera Search","⌕","cams"]]],["AVIATION & FLIGHT TRACKING","aviation",[["Aircraft","✈",null],["Departures","↗",null],["Arrivals","↘",null],["Flight Radar","◉",null],["Airports","▦",null],["Flight Paths","⌁",null]]],["SPACE & ASTRONOMY","space",[["Space Tracker","✦",null],["Sky Viewer","✧",null],["Satellites","⌁",null],["Moon","☾",null],["Sun","☼",null],["Planets","◎",null],["ISS Tracker","⌖",null],["Space Images","▧",null],["Astronomy Events","✧",null]]],["NATURAL EVENTS & ENVIRONMENT","environment",[["Wildfires","♨",null],["Earthquakes","〰",null],["Ocean Conditions","≈",null],["Tsunami Alerts","⚠",null],["Volcanoes","♨",null],["Environment","♧",null],["Climate","◒",null],["Air Quality","◌",null],["Severe Events","⚠",null]]],["DATA & INFORMATION","data",[["Live Data","◉",null],["Charts","▥","weather"],["Data Sources","⌘","performance"],["Downloads","⇩",null],["History","◷",null],["Reports","▤",null],["Research","⌕",null],["Notifications","♢",null],["Saved Items","☆",null]]],["SYSTEM & CUSTOMIZATION","system",[["Settings","⚙","interface"],["Interface","▦","interface"],["Performance","◌","performance"],["Layouts","▤","interface"],["Themes","◐","interface"],["Move Icons","✥","interface"],["Display","▣","interface"],["Shortcuts","⌘","interface"],["About","ⓘ","interface"]]]];
+  const TOOL_WINDOW_TITLES = {map:'Map & Navigation',earth:'3D Earth & Satellite',weather:'Weather Center',radar:'Radar',effects:'Weather Effects',cams:'Cameras & Observation',performance:'Performance & Diagnostics',interface:'Interface & Customization'};
+  const toolWindows = {};
+  let toolWindowZ = 50;
+  function buildWorkspaceWindows() {
+    const dock = $('atmos-tool-categories');
+    const drawer = $('drawer');
+    const panes = {};
+    Object.keys(TOOL_WINDOW_TITLES).forEach((key) => {
+      const pane = $('tool-pane-' + key);
+      if (pane) { pane.hidden = false; pane.removeAttribute('hidden'); panes[key] = pane; }
+    });
+    ATMOS_TOOL_INVENTORY.forEach(([category, key, items]) => {
+      const section = document.createElement('section');
+      section.className = 'dock-category';
+      const heading = document.createElement('h2');
+      heading.className = 'dock-category-title'; heading.textContent = category; section.appendChild(heading);
+      const grid = document.createElement('div'); grid.className = 'dock-tools';
+      items.forEach(([label, glyph, target]) => {
+        const button = document.createElement('button');
+        button.type = 'button'; button.className = 'dock-tool'; button.innerHTML = '<span class="dock-glyph" aria-hidden="true"></span><span class="dock-tool-label"></span>';
+        button.querySelector('.dock-glyph').textContent = glyph;
+        button.querySelector('.dock-tool-label').textContent = label;
+        if (target && panes[target]) {
+          button.dataset.window = target;
+          button.title = label + ' • Opens ' + TOOL_WINDOW_TITLES[target];
+          button.addEventListener('click', () => openToolWindow(target));
+        } else {
+          button.disabled = true; button.title = label + ' • Coming Soon';
+          button.setAttribute('aria-label', label + ', Coming Soon');
+        }
+        grid.appendChild(button);
+      });
+      section.appendChild(grid); dock.appendChild(section);
+    });
+    Object.keys(TOOL_WINDOW_TITLES).forEach((key, index) => {
+      const win = document.createElement('section');
+      win.className = 'tool-window'; win.id = 'tool-window-' + key;
+      win.style.left = (Math.min(window.innerWidth - 410, 278 + (index % 3) * 28)) + 'px';
+      win.style.top = (Math.min(window.innerHeight - 430, 76 + (index % 3) * 34)) + 'px';
+      win.innerHTML = '<header class="tool-window-header"><div class="tool-window-title"></div><div class="tool-window-actions"><button type="button" data-win-min title="Minimize">−</button><button type="button" data-win-max title="Maximize">□</button><button type="button" data-win-close title="Close">×</button></div></header><div class="tool-window-content"></div>';
+      win.querySelector('.tool-window-title').textContent = TOOL_WINDOW_TITLES[key];
+      win.querySelector('.tool-window-content').appendChild(panes[key]);
+      document.body.appendChild(win);
+      toolWindows[key] = win;
+      win.addEventListener('pointerdown', () => { win.style.zIndex = String(++toolWindowZ); });
+      win.querySelector('[data-win-close]').addEventListener('click', () => closeToolWindow(key));
+      win.querySelector('[data-win-min]').addEventListener('click', () => { win.classList.remove('open','maximized'); saveToolWindowState(key); });
+      win.querySelector('[data-win-max]').addEventListener('click', () => { win.classList.toggle('maximized'); win.classList.add('open'); win.style.zIndex = String(++toolWindowZ); saveToolWindowState(key); });
+      const header = win.querySelector('.tool-window-header');
+      let drag = null;
+      header.addEventListener('pointerdown', (event) => {
+        if (event.target.closest('button') || win.classList.contains('maximized')) return;
+        const rect = win.getBoundingClientRect(); drag = {id:event.pointerId,x:event.clientX,y:event.clientY,left:rect.left,top:rect.top};
+        header.setPointerCapture(event.pointerId);
+      });
+      header.addEventListener('pointermove', (event) => {
+        if (!drag || drag.id !== event.pointerId) return;
+        const left = Math.max(4,Math.min(window.innerWidth - win.offsetWidth - 4,drag.left + event.clientX - drag.x));
+        const top = Math.max(4,Math.min(window.innerHeight - 90,drag.top + event.clientY - drag.y));
+        win.style.left = left + 'px'; win.style.top = top + 'px';
+      });
+      const stopDrag = (event) => { if (drag && drag.id === event.pointerId) { drag = null; saveToolWindowState(key); } };
+      header.addEventListener('pointerup',stopDrag); header.addEventListener('pointercancel',stopDrag);
+      restoreToolWindowState(key);
+    });
+    if (drawer) drawer.classList.remove('open');
   }
+  function openToolWindow(key) {
+    const win = toolWindows[key]; if (!win) return;
+    win.classList.add('open'); win.style.zIndex = String(++toolWindowZ);
+    document.querySelectorAll('.dock-tool').forEach((button) => button.classList.toggle('active', button.dataset.window === key));
+    saveToolWindowState(key);
+    if (key === 'cams') { updateCamStats(); renderActiveCamInfo(); renderNearbyCameras(); }
+  }
+  function closeToolWindow(key) {
+    const win = toolWindows[key]; if (!win) return;
+    win.classList.remove('open','maximized');
+    document.querySelectorAll('.dock-tool').forEach((button) => button.classList.remove('active'));
+    saveToolWindowState(key);
+  }
+  function saveToolWindowState(key) {
+    const win = toolWindows[key]; if (!win) return;
+    try {
+      const rect = win.getBoundingClientRect();
+      const all = JSON.parse(localStorage.getItem('atmos3d_workspace_windows') || '{}');
+      all[key] = {left:parseFloat(win.style.left)||rect.left,top:parseFloat(win.style.top)||rect.top,width:rect.width,height:rect.height,open:win.classList.contains('open'),maximized:win.classList.contains('maximized')};
+      localStorage.setItem('atmos3d_workspace_windows',JSON.stringify(all));
+    } catch (e) {}
+  }
+  function restoreToolWindowState(key) {
+    const win = toolWindows[key]; if (!win) return;
+    try {
+      const all = JSON.parse(localStorage.getItem('atmos3d_workspace_windows') || '{}'), saved = all[key];
+      if (!saved) return;
+      if (Number.isFinite(saved.left)) win.style.left = Math.max(4,Math.min(window.innerWidth - 290,saved.left)) + 'px';
+      if (Number.isFinite(saved.top)) win.style.top = Math.max(4,Math.min(window.innerHeight - 190,saved.top)) + 'px';
+      if (Number.isFinite(saved.width)) win.style.width = Math.max(290,Math.min(window.innerWidth - 12,saved.width)) + 'px';
+      if (Number.isFinite(saved.height)) win.style.height = Math.max(180,Math.min(window.innerHeight - 12,saved.height)) + 'px';
+      if (saved.maximized) win.classList.add('maximized');
+      if (saved.open) win.classList.add('open');
+    } catch (e) {}
+  }
+
+  function openDrawerTo(tab) { openToolWindow(tab); }
 
   function toggleCamFav(camId) {
     if (!camId) return;
@@ -2785,38 +2946,17 @@
       }
     });
 
-    const drawer = $('drawer'), btnDrawer = $('btn-drawer'), toolMenu = $('tool-launcher-menu');
-    const positionToolMenu = () => {
-      if (!toolMenu || toolMenu.hidden) return;
-      const r = btnDrawer.getBoundingClientRect();
-      const menuWidth = 126, menuHeight = 8 * 43 + 14;
-      const left = r.left > menuWidth + 18 ? r.left - menuWidth - 8 : Math.min(window.innerWidth - menuWidth - 8, r.right + 8);
-      const top = Math.max(8, Math.min(window.innerHeight - menuHeight - 8, r.top + r.height/2 - menuHeight/2));
-      toolMenu.style.left = left + 'px'; toolMenu.style.top = top + 'px';
-    };
-    const syncDr = () => {
-      btnDrawer.classList.toggle('active', !toolMenu.hidden || drawer.classList.contains('open'));
-      document.querySelectorAll('[data-tool-panel]').forEach((button) => button.classList.toggle('active', drawer.classList.contains('open') && button.dataset.toolPanel === state.drawerTab));
-    };
-    btnDrawer.addEventListener('click', () => {
-      if (mapWxSuppressClick) return;
-      toolMenu.hidden = !toolMenu.hidden;
-      if (!toolMenu.hidden) positionToolMenu();
-      syncDr();
-    });
-    toolMenu.querySelectorAll('[data-tool-panel]').forEach((button) => button.addEventListener('click', () => {
-      openDrawerTo(button.dataset.toolPanel);
-      toolMenu.hidden = true; syncDr();
-    }));
-    $('btn-drawer-close').addEventListener('click', () => { drawer.classList.remove('open'); syncDr(); });
-    window.addEventListener('resize', positionToolMenu);
-    document.addEventListener('click', (e) => {
-      if (!e.target.closest('#tool-launcher-menu') && !e.target.closest('#btn-drawer') && !toolMenu.hidden) {
-        toolMenu.hidden = true; syncDr();
-      }
-    });
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !toolMenu.hidden) { toolMenu.hidden = true; syncDr(); }
+    const btnDrawer = $('btn-drawer');
+    btnDrawer.addEventListener('click', () => openToolWindow('interface'));
+    $('btn-drawer-close').addEventListener('click', () => closeToolWindow('interface'));
+    window.addEventListener('resize', () => {
+      Object.entries(toolWindows).forEach(([key, win]) => {
+        if (!win.classList.contains('maximized') && win.classList.contains('open')) {
+          const rect = win.getBoundingClientRect();
+          win.style.left = Math.max(4, Math.min(window.innerWidth - rect.width - 4, rect.left)) + 'px';
+          win.style.top = Math.max(4, Math.min(window.innerHeight - 100, rect.top)) + 'px';
+        }
+      });
     });
     $('btn-zen').addEventListener('click', () => document.body.classList.add('zen'));
     $('btn-zen-exit').addEventListener('click', () => document.body.classList.remove('zen'));
@@ -2865,7 +3005,7 @@
   }
 
   async function boot() {
-    resizeFx(); seedParticles(); buildToolPanels(); bindEvents(); requestAnimationFrame(renderFx);
+    resizeFx(); seedParticles(); buildToolPanels(); buildWorkspaceWindows(); bindEvents(); requestAnimationFrame(renderFx);
     fetchWeather(state.lat, state.lon, state.locationName);
     loadUcsdCameras();
 
