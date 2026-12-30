@@ -131,9 +131,10 @@
     transition: all 0.16s ease; padding: 6px 9px; white-space: nowrap; text-decoration: none;
   }
   .icon-btn { width: 29px; height: 29px; padding: 0; flex-shrink: 0; }
-  .mapwx-map-control { position: fixed; right: 12px; bottom: 112px; z-index: 30; width: 48px; height: 48px; padding: 2px; border-radius: 15px; overflow: hidden; border: 1px solid rgba(56,189,248,0.72); background: rgba(3,10,25,0.92); box-shadow: 0 0 18px rgba(0,153,255,0.38), inset 0 0 10px rgba(56,189,248,0.16); }
+  .mapwx-map-control { position: fixed; right: 12px; bottom: 112px; z-index: 30; width: 48px; height: 48px; padding: 2px; border-radius: 15px; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; border: 1px solid rgba(56,189,248,0.72); background: rgba(3,10,25,0.92); box-shadow: 0 0 18px rgba(0,153,255,0.38), inset 0 0 10px rgba(56,189,248,0.16); }
   .mapwx-map-control img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 12px; }
-  .mapwx-map-control:hover { transform: translateY(-1px); box-shadow: 0 0 24px rgba(0,153,255,0.58); }
+  .mapwx-map-control:hover { box-shadow: 0 0 24px rgba(0,153,255,0.58); }
+  .mapwx-map-control.dragging { cursor: grabbing; transform: scale(1.04); box-shadow: 0 0 28px rgba(0,153,255,0.72); }
   .mapwx-map-control.active { border-color: #7dd3fc; box-shadow: 0 0 24px rgba(56,189,248,0.62); }
   .icon-btn:hover, .pill-btn:hover { background: rgba(56, 189, 248, 0.18); border-color: var(--border-bright); color: #fff; }
   .icon-btn.active, .pill-btn.active {
@@ -2605,6 +2606,55 @@
       );
     });
     $('btn-unit').addEventListener('click', () => { state.unit = state.unit === 'F' ? 'C' : 'F'; renderWeather(); });
+
+    const mapWxButton = $('btn-drawer');
+    let mapWxDrag = null, mapWxDragged = false, mapWxSuppressClick = false;
+    try {
+      const saved = JSON.parse(localStorage.getItem('atmos3d_mapwx_position') || 'null');
+      if (saved && Number.isFinite(saved.left) && Number.isFinite(saved.top)) {
+        mapWxButton.style.left = Math.max(0, Math.min(window.innerWidth - mapWxButton.offsetWidth, saved.left)) + 'px';
+        mapWxButton.style.top = Math.max(0, Math.min(window.innerHeight - mapWxButton.offsetHeight, saved.top)) + 'px';
+        mapWxButton.style.right = 'auto'; mapWxButton.style.bottom = 'auto';
+      }
+    } catch (e) {}
+    mapWxButton.addEventListener('pointerdown', (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      const r = mapWxButton.getBoundingClientRect();
+      mapWxDrag = { id: e.pointerId, startX: e.clientX, startY: e.clientY, left: r.left, top: r.top };
+      mapWxDragged = false;
+      mapWxButton.setPointerCapture(e.pointerId);
+    });
+    mapWxButton.addEventListener('pointermove', (e) => {
+      if (!mapWxDrag || e.pointerId !== mapWxDrag.id) return;
+      const dx = e.clientX - mapWxDrag.startX, dy = e.clientY - mapWxDrag.startY;
+      if (!mapWxDragged && Math.hypot(dx, dy) < 6) return;
+      mapWxDragged = true;
+      const left = Math.max(0, Math.min(window.innerWidth - mapWxButton.offsetWidth, mapWxDrag.left + dx));
+      const top = Math.max(0, Math.min(window.innerHeight - mapWxButton.offsetHeight, mapWxDrag.top + dy));
+      mapWxButton.style.left = left + 'px'; mapWxButton.style.top = top + 'px';
+      mapWxButton.style.right = 'auto'; mapWxButton.style.bottom = 'auto';
+      mapWxButton.classList.add('dragging');
+    });
+    const finishMapWxDrag = (e) => {
+      if (!mapWxDrag || (e && e.pointerId !== mapWxDrag.id)) return;
+      if (mapWxDragged) {
+        try { const r = mapWxButton.getBoundingClientRect(); localStorage.setItem('atmos3d_mapwx_position', JSON.stringify({left:r.left,top:r.top})); } catch (err) {}
+        mapWxSuppressClick = true;
+        setTimeout(() => { mapWxSuppressClick = false; }, 0);
+      }
+      mapWxButton.classList.remove('dragging');
+      mapWxDrag = null;
+    };
+    mapWxButton.addEventListener('pointerup', finishMapWxDrag);
+    mapWxButton.addEventListener('pointercancel', finishMapWxDrag);
+    mapWxButton.addEventListener('lostpointercapture', finishMapWxDrag);
+    window.addEventListener('resize', () => {
+      if (mapWxButton.style.left) {
+        const r = mapWxButton.getBoundingClientRect();
+        mapWxButton.style.left = Math.max(0, Math.min(window.innerWidth - r.width, r.left)) + 'px';
+        mapWxButton.style.top = Math.max(0, Math.min(window.innerHeight - r.height, r.top)) + 'px';
+      }
+    });
 
     const drawer = $('drawer'), btnDrawer = $('btn-drawer');
     const syncDr = () => {
