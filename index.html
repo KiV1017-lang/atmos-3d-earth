@@ -2327,7 +2327,8 @@
   }
   async function calculateSatellitePasses(){
     const status=$('satellite-pass-status'),host=$('satellite-pass-results');
-    const lat=Number($('satellite-observer-lat')?.value),lon=Number($('satellite-observer-lon')?.value);
+    const latRaw=$('satellite-observer-lat')?.value.trim(),lonRaw=$('satellite-observer-lon')?.value.trim();
+    const lat=latRaw===''?NaN:Number(latRaw),lon=lonRaw===''?NaN:Number(lonRaw);
     if(!Number.isFinite(lat)||lat < -90||lat > 90||!Number.isFinite(lon)||lon < -180||lon > 180){
       if(status)status.textContent='Enter a valid latitude (−90 to 90) and longitude (−180 to 180).';
       return;
