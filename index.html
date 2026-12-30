@@ -507,8 +507,10 @@
   .dock-shortcuts { display:flex; gap:5px; margin:0 0 8px; }
   .dock-shortcuts button { flex:1; min-width:0; padding:6px 4px; border:1px solid rgba(148,184,232,.18); border-radius:8px; background:rgba(255,255,255,.04); color:var(--muted); font:600 9px var(--font); cursor:pointer; }
   .dock-shortcuts button.active { color:#e0f2fe; border-color:var(--accent); background:rgba(56,189,248,.15); }
-  .dock-tool { padding-right:13px; }
-  .dock-fav { position:absolute; top:2px; right:3px; border:0; padding:0; background:transparent; color:#64748b; font:12px/1 var(--font); cursor:pointer; z-index:2; }
+  .dock-tool-wrap { position:relative; min-width:0; }
+  .dock-tool { padding-right:13px; width:100%; }
+  .dock-fav { position:absolute; top:2px; right:3px; width:18px; height:18px; display:grid; place-items:center; border:0; border-radius:5px; padding:0; background:rgba(5,12,25,.72); color:#94a3b8; font:12px/1 var(--font); cursor:pointer; z-index:3; }
+  .dock-fav:hover,.dock-fav:focus-visible { color:#fbbf24; outline:1px solid var(--accent); }
   .dock-fav[aria-pressed=true] { color:#fbbf24; }
   .dock-category[hidden], .dock-tool[hidden] { display:none !important; }
   .dock-category { padding:7px 0 8px; border-top:1px solid rgba(148,184,232,.12); }
@@ -1531,7 +1533,7 @@
   let dockFilter='all', dockQuery='';
   function readDockList(key){try{const v=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(v)?v.filter(x=>typeof x==='string'):[];}catch(e){return[];}}
   function writeDockList(key,items){try{localStorage.setItem(key,JSON.stringify(items));}catch(e){}}
-  function updateDockInventory(){const favorites=readDockList(DOCK_FAV_KEY),recent=readDockList(DOCK_RECENT_KEY);document.querySelectorAll('.dock-category').forEach(section=>{let visible=0;section.querySelectorAll('.dock-tool').forEach(button=>{const label=(button.dataset.toolLabel||'').toLowerCase(),category=(button.dataset.toolCategory||'').toLowerCase();const qm=!dockQuery||label.includes(dockQuery)||category.includes(dockQuery);const fm=dockFilter==='all'||(dockFilter==='favorites'&&favorites.includes(button.dataset.toolId))||(dockFilter==='recent'&&recent.includes(button.dataset.toolId));button.hidden=!(qm&&fm);if(!button.hidden)visible++;const star=button.querySelector('.dock-fav');if(star){const on=favorites.includes(button.dataset.toolId);star.setAttribute('aria-pressed',String(on));star.textContent=on?'★':'☆';star.title=on?'Remove favorite':'Add favorite';}});section.hidden=visible===0;});document.querySelectorAll('[data-dock-filter]').forEach(b=>b.classList.toggle('active',b.dataset.dockFilter===dockFilter));}
+  function updateDockInventory(){const favorites=readDockList(DOCK_FAV_KEY),recent=readDockList(DOCK_RECENT_KEY);document.querySelectorAll('.dock-category').forEach(section=>{let visible=0;section.querySelectorAll('.dock-tool').forEach(button=>{const label=(button.dataset.toolLabel||'').toLowerCase(),category=(button.dataset.toolCategory||'').toLowerCase();const qm=!dockQuery||label.includes(dockQuery)||category.includes(dockQuery);const fm=dockFilter==='all'||(dockFilter==='favorites'&&favorites.includes(button.dataset.toolId))||(dockFilter==='recent'&&recent.includes(button.dataset.toolId));button.hidden=!(qm&&fm);if(!button.hidden)visible++;const star=button.parentElement&&button.parentElement.querySelector('.dock-fav');if(star){const on=favorites.includes(button.dataset.toolId);star.setAttribute('aria-pressed',String(on));star.setAttribute('aria-label',(on?'Remove ':'Add ')+(button.querySelector('.dock-tool-label')?.textContent||'tool')+' '+(on?'from':'to')+' favorites');star.textContent=on?'★':'☆';star.title=on?'Remove favorite':'Add favorite';}});section.hidden=visible===0;});document.querySelectorAll('[data-dock-filter]').forEach(b=>b.classList.toggle('active',b.dataset.dockFilter===dockFilter));}
   function recordDockUse(id){if(!id)return;const recent=readDockList(DOCK_RECENT_KEY).filter(x=>x!==id);recent.unshift(id);writeDockList(DOCK_RECENT_KEY,recent.slice(0,12));if(dockFilter==='recent')updateDockInventory();}
   function buildWorkspaceWindows() {
     const dock = $('atmos-tool-categories');
@@ -1548,13 +1550,14 @@
       heading.className = 'dock-category-title'; heading.textContent = category; section.appendChild(heading);
       const grid = document.createElement('div'); grid.className = 'dock-tools';
       items.forEach(([label, glyph, target]) => {
+        const wrap = document.createElement('div'); wrap.className = 'dock-tool-wrap';
         const button = document.createElement('button');
         button.type = 'button'; button.className = 'dock-tool'; button.innerHTML = '<span class="dock-glyph" aria-hidden="true"></span><span class="dock-tool-label"></span>';
         button.querySelector('.dock-glyph').textContent = glyph;
         button.querySelector('.dock-tool-label').textContent = label;
         const toolId=category+'::'+label;button.dataset.toolId=toolId;button.dataset.toolLabel=label.toLowerCase();button.dataset.toolCategory=category.toLowerCase();
-        const favorite=document.createElement('span');favorite.className='dock-fav';favorite.setAttribute('role','button');favorite.setAttribute('tabindex','0');favorite.setAttribute('aria-label','Add '+label+' to favorites');favorite.setAttribute('aria-pressed','false');favorite.textContent='☆';
-        const toggleFavorite=event=>{event.preventDefault();event.stopPropagation();const list=readDockList(DOCK_FAV_KEY);writeDockList(DOCK_FAV_KEY,list.includes(toolId)?list.filter(x=>x!==toolId):list.concat(toolId));updateDockInventory();};favorite.addEventListener('click',toggleFavorite);favorite.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){toggleFavorite(event);}});button.appendChild(favorite);
+        const favorite=document.createElement('button');favorite.type='button';favorite.className='dock-fav';favorite.setAttribute('aria-label','Add '+label+' to favorites');favorite.setAttribute('aria-pressed','false');favorite.textContent='☆';
+        const toggleFavorite=event=>{event.stopPropagation();const list=readDockList(DOCK_FAV_KEY);writeDockList(DOCK_FAV_KEY,list.includes(toolId)?list.filter(x=>x!==toolId):list.concat(toolId));updateDockInventory();};favorite.addEventListener('click',toggleFavorite);wrap.appendChild(button);wrap.appendChild(favorite);
         if (target && panes[target]) {
           button.dataset.window = target;
           button.title = label + ' • Opens ' + TOOL_WINDOW_TITLES[target];
@@ -1563,7 +1566,7 @@
           button.disabled = true; button.title = label + ' • Coming Soon';
           button.setAttribute('aria-label', label + ', Coming Soon');
         }
-        grid.appendChild(button);
+        grid.appendChild(wrap);
       });
       section.appendChild(grid); dock.appendChild(section);
     });
