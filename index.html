@@ -2138,10 +2138,12 @@
     set('satellite-inclination',Number.isFinite(Number(sat.INCLINATION))?Number(sat.INCLINATION).toFixed(2)+'°':'—');
     set('satellite-period',Number(sat.MEAN_MOTION)>0?(1440/Number(sat.MEAN_MOTION)).toFixed(1)+' min':'—');
     set('satellite-epoch',sat.EPOCH||'—');
+    set('satellite-latitude','—');set('satellite-longitude','—');set('satellite-altitude','—');set('satellite-speed','—');set('satellite-position-status','CALCULATING ORBIT…');
     updateSelectedSatellitePosition();
   }
   async function selectSatellite(item){
     selectedSatellite=item;
+    updateSatelliteMap();
     renderSelectedSatellite();
     try{const lib=await loadSatelliteModule();if(selectedSatellite!==item)return;item._satrec=lib.json2satrec(item);updateSelectedSatellitePosition();}
     catch(error){setSatellitePositionError('Orbital calculation library unavailable: '+String(error&&error.message||error).slice(0,90));}
