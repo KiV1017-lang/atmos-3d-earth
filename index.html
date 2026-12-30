@@ -1751,7 +1751,7 @@
     all_week: 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_week.geojson',
     significant_day: 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/significant_day.geojson'
   };
-  let earthquakeFeatures = [], earthquakeLastSuccess = 0, earthquakeSelectedId = null, earthquakeLoading = false;
+  let earthquakeFeatures = [], earthquakeLastSuccess = 0, earthquakeLastSuccessFeed = '', earthquakeSelectedId = null, earthquakeLoading = false;
   function quakeStatus(message, kind = '') {
     const el = $('quake-status'); if (!el) return;
     el.textContent = message; el.className = 'quake-status' + (kind ? ' ' + kind : '');
@@ -1849,15 +1849,25 @@
       if (!response.ok) throw new Error('USGS returned HTTP '+response.status);
       const data=await response.json();
       if (!data || data.type!=='FeatureCollection' || !Array.isArray(data.features)) throw new Error('Unexpected USGS GeoJSON response');
-      earthquakeFeatures=data.features.filter(f=>f && f.geometry?.type==='Point' && Array.isArray(f.geometry.coordinates) && Number.isFinite(f.geometry.coordinates[0]) && Number.isFinite(f.geometry.coordinates[1]));
+      const seenIds = new Set();
+      earthquakeFeatures=data.features.filter(f=>{
+        const coordinates=f?.geometry?.coordinates;
+        return f?.geometry?.type==='Point' && Array.isArray(coordinates) && coordinates.length>=2 && Number.isFinite(coordinates[0]) && Number.isFinite(coordinates[1]) && Math.abs(coordinates[0])<=180 && Math.abs(coordinates[1])<=90;
+      }).map((f,index)=>{
+        const rawId=f.id ?? f.properties?.id ?? f.properties?.code ?? [f.properties?.time,f.geometry.coordinates[0],f.geometry.coordinates[1],index].join('-');
+        const id=String(rawId);
+        return {...f,id};
+      }).filter(f=>{if(seenIds.has(f.id))return false;seenIds.add(f.id);return true;});
       earthquakeLastSuccess=Date.now();
+      earthquakeLastSuccessFeed=feed;
       const generated=Number(data.metadata?.generated);
       $('quake-updated').textContent='USGS GeoJSON · Feed generated: '+(generated ? new Date(generated).toLocaleString() : 'time not supplied')+' · Retrieved: '+new Date(earthquakeLastSuccess).toLocaleTimeString();
       quakeStatus('LIVE · '+earthquakeFeatures.length+' EVENTS','live');
       renderEarthquakes();
     } catch (error) {
+      const previousFeedLabel=earthquakeLastSuccessFeed ? (QUAKE_FEEDS[earthquakeLastSuccessFeed] ? earthquakeLastSuccessFeed.replace(/_/g,' ') : earthquakeLastSuccessFeed) : '';
       quakeStatus(earthquakeLastSuccess ? 'STALE · UPDATE FAILED' : 'OFFLINE · NO DATA','error');
-      $('quake-updated').textContent='USGS feed unavailable: '+String(error.message || error)+' · '+(earthquakeLastSuccess ? 'Showing last successful response.' : 'No simulated data is shown.');
+      $('quake-updated').textContent='USGS feed unavailable: '+String(error.message || error)+' · '+(earthquakeLastSuccess ? 'Showing last successful '+previousFeedLabel+' feed from '+new Date(earthquakeLastSuccess).toLocaleTimeString()+'.' : 'No simulated data is shown.');
     } finally { earthquakeLoading=false; if ($('quake-feed')) $('quake-feed').disabled=false; if ($('quake-refresh')) $('quake-refresh').disabled=false; }
   }
   function setupEarthquakeTool() {
