@@ -507,6 +507,19 @@
   .dock-shortcuts { display:flex; gap:5px; margin:0 0 8px; }
   .dock-shortcuts button { flex:1; min-width:0; padding:6px 4px; border:1px solid rgba(148,184,232,.18); border-radius:8px; background:rgba(255,255,255,.04); color:var(--muted); font:600 9px var(--font); cursor:pointer; }
   .dock-shortcuts button.active { color:#e0f2fe; border-color:var(--accent); background:rgba(56,189,248,.15); }
+  #tool-info-panel { position:fixed; top:118px; right:12px; width:min(270px,calc(100vw - 24px)); max-height:min(52vh,480px); overflow:auto; z-index:25; padding:13px; border:1px solid var(--border); border-radius:14px; background:rgba(5,12,25,.94); box-shadow:var(--shadow); backdrop-filter:blur(18px); color:var(--text); }
+  #tool-info-panel[hidden] { display:none !important; }
+  .tool-info-head { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+  .tool-info-kicker { color:var(--accent); font:9px var(--mono); letter-spacing:.1em; text-transform:uppercase; }
+  .tool-info-title { margin:4px 0 7px; font-size:15px; font-weight:750; }
+  .tool-info-description { margin:0 0 10px; color:#c0d0e4; font-size:11px; line-height:1.5; }
+  .tool-info-meta { display:grid; gap:6px; padding:8px; border:1px solid rgba(148,184,232,.13); border-radius:9px; background:rgba(255,255,255,.035); }
+  .tool-info-meta div { display:grid; grid-template-columns:58px 1fr; gap:7px; font-size:10px; line-height:1.4; }
+  .tool-info-meta b { color:var(--muted); font-weight:600; }
+  .tool-info-status { color:#86efac; }
+  .tool-info-status.soon { color:#fbbf24; }
+  .tool-info-open { width:100%; margin-top:9px; padding:8px; border:1px solid rgba(56,189,248,.35); border-radius:8px; background:rgba(56,189,248,.12); color:#e0f2fe; font:600 10px var(--font); cursor:pointer; }
+  .tool-info-close { border:1px solid var(--border); border-radius:7px; background:rgba(255,255,255,.05); color:var(--text); padding:3px 7px; cursor:pointer; }
   .dock-tool-wrap { position:relative; min-width:0; }
   .dock-tool { padding-right:13px; width:100%; }
   .dock-fav { position:absolute; top:2px; right:3px; width:18px; height:18px; display:grid; place-items:center; border:0; border-radius:5px; padding:0; background:rgba(5,12,25,.72); color:#94a3b8; font:12px/1 var(--font); cursor:pointer; z-index:3; }
@@ -599,6 +612,7 @@
     .tool-window.maximized { left:222px !important; width:calc(100vw - 232px) !important; }
   }
   @media (max-width:600px) {
+    #tool-info-panel { top:auto; right:8px; bottom:132px; width:min(270px,calc(100vw - 16px)); max-height:38vh; }
     #atmos-tool-dock { left:7px; right:7px; top:auto; bottom:8px; width:auto; height:112px; max-height:112px; display:flex; gap:10px; overflow-x:auto; overflow-y:hidden; }
     .dock-heading { display:none; }
     .dock-category { flex:0 0 auto; width:auto; min-width:150px; border-top:0; border-right:1px solid rgba(148,184,232,.15); padding:0 8px 0 0; }
@@ -638,7 +652,7 @@
 <nav id="atmos-tool-dock" aria-label="Permanent ATMOS tool inventory">
   <div class="dock-heading"><strong>ATMOS TOOL INVENTORY</strong><span>8 CATEGORIES</span></div>
   <input id="dock-tool-search" class="dock-search" type="search" placeholder="Search all tools..." aria-label="Search ATMOS tools">
-  <div class="dock-shortcuts" role="group" aria-label="Tool filters"><button type="button" data-dock-filter="all" class="active">All tools</button><button type="button" data-dock-filter="favorites">★ Favorites</button><button type="button" data-dock-filter="recent">Recent</button></div>
+  <div class="dock-shortcuts" role="group" aria-label="Tool filters"><button type="button" data-dock-filter="all" class="active">All tools</button><button type="button" data-dock-filter="favorites">★ Favorites</button><button type="button" data-dock-filter="recent">Recent</button><button type="button" data-tool-info-toggle aria-pressed="false">ⓘ Info</button></div>
   <div id="atmos-tool-categories"></div>
 </nav>
 <button class="icon-btn mapwx-map-control" id="btn-drawer" type="button" aria-label="Open interface settings" title="Interface & Layout"><img src="assets/atmos-filter-logo.webp" alt="" /></button>
