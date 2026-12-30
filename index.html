@@ -530,6 +530,8 @@
   .tool-window-content .weather-card-host { width:100%; }
   .tool-window-content .weather-card-host .weather-card { position:relative; inset:auto; width:100%; max-width:none; }
   .tool-window-content .weather-card-host .wx-actions { display:none; }
+  .tool-window-content #cam-viewer { position:relative; left:auto; right:auto; top:auto; bottom:auto; transform:none; width:100%; max-width:none; max-height:none; z-index:auto; }
+  .tool-window-content #cam-viewer.expanded { position:fixed; left:50%; top:50%; bottom:auto; transform:translate(-50%,-50%); width:min(920px,calc(100vw - 28px)); max-height:calc(100vh - 36px); z-index:90; }
   .tool-window-content .section { flex-shrink:0; }
   #drawer { display:none !important; }
   @media (max-width:900px) {
@@ -1398,6 +1400,8 @@
     };
     mapSections.forEach((section) => panels[classify(section)].appendChild(section));
     camSections.forEach((section) => panels.cams.appendChild(section));
+    const cameraViewer = $('cam-viewer');
+    if (cameraViewer) { const viewerSection = document.createElement('div'); viewerSection.className='section camera-viewer-host'; viewerSection.appendChild(cameraViewer); panels.cams.appendChild(viewerSection); }
     const search = document.querySelector('.top-left .search-wrap');
     if (search) {
       const section = document.createElement('div'); section.className='section';
@@ -1483,7 +1487,7 @@
       win.addEventListener('pointerdown', () => { win.style.zIndex = String(++toolWindowZ); });
       win.addEventListener('pointerup', () => saveToolWindowState(key));
       win.querySelector('[data-win-close]').addEventListener('click', () => closeToolWindow(key));
-      win.querySelector('[data-win-min]').addEventListener('click', () => { win.classList.remove('open','maximized'); saveToolWindowState(key); });
+      win.querySelector('[data-win-min]').addEventListener('click', () => { win.classList.remove('open','maximized'); if (key === 'cams') $('cam-viewer').classList.remove('open'); saveToolWindowState(key); });
       win.querySelector('[data-win-max]').addEventListener('click', () => { win.classList.toggle('maximized'); win.classList.add('open'); win.style.zIndex = String(++toolWindowZ); saveToolWindowState(key); });
       const header = win.querySelector('.tool-window-header');
       let drag = null;
@@ -1507,6 +1511,7 @@
   function openToolWindow(key) {
     const win = toolWindows[key]; if (!win) return;
     win.classList.add('open'); win.style.zIndex = String(++toolWindowZ);
+    if (key === 'cams' && state.activeCamId) $('cam-viewer').classList.add('open');
     document.querySelectorAll('.dock-tool').forEach((button) => button.classList.toggle('active', button.dataset.window === key));
     saveToolWindowState(key);
     if (key === 'cams') { updateCamStats(); renderActiveCamInfo(); renderNearbyCameras(); }
@@ -1514,6 +1519,7 @@
   function closeToolWindow(key) {
     const win = toolWindows[key]; if (!win) return;
     win.classList.remove('open','maximized');
+    if (key === 'cams') $('cam-viewer').classList.remove('open');
     document.querySelectorAll('.dock-tool').forEach((button) => button.classList.remove('active'));
     saveToolWindowState(key);
   }
@@ -1982,6 +1988,7 @@
     state.activeCamId = cam.id;
     stopCamLoop();
     $('cam-viewer').classList.add('open');
+    openToolWindow('cams');
     document.body.classList.add('cam-open');
     $('cam-v-title').textContent = cam.name;
     $('cam-v-sub').textContent = `${cam.county ? cam.county + ' County • ' : ''}${cam.lat.toFixed(4)}, ${cam.lon.toFixed(4)}`;
