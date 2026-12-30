@@ -2745,6 +2745,14 @@
     }));
     $('btn-drawer-close').addEventListener('click', () => { drawer.classList.remove('open'); syncDr(); });
     window.addEventListener('resize', positionToolMenu);
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#tool-launcher-menu') && !e.target.closest('#btn-drawer') && !toolMenu.hidden) {
+        toolMenu.hidden = true; syncDr();
+      }
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !toolMenu.hidden) { toolMenu.hidden = true; syncDr(); }
+    });
     $('btn-zen').addEventListener('click', () => document.body.classList.add('zen'));
     $('btn-zen-exit').addEventListener('click', () => document.body.classList.remove('zen'));
     $('btn-audio').addEventListener('click', toggleAudio);
