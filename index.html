@@ -1791,7 +1791,7 @@
     map.addSource('nasa-firms-hotspots',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
     map.addLayer({id:'nasa-firms-hotspots-points',type:'circle',source:'nasa-firms-hotspots',paint:{
       'circle-radius':['interpolate',['linear'],['coalesce',['get','frp'],0],0,3,10,5,50,7,200,10],
-      'circle-color':['match',['get','confidence'],'High','#ef4444','Nominal','#f97316','#fbbf24'],
+      'circle-color':['match',['get','confidenceLabel'],'High','#ef4444','Nominal','#f97316','Low','#fbbf24','#94a3b8'],
       'circle-opacity':0.9,'circle-stroke-color':'#fff7ed','circle-stroke-width':0.8
     }});
     map.addLayer({id:'nasa-firms-hotspots-selected',type:'circle',source:'nasa-firms-hotspots',filter:['==',['id'],''],paint:{'circle-radius':13,'circle-color':'rgba(0,0,0,0)','circle-stroke-color':'#fff7ae','circle-stroke-width':2.5}});
@@ -1822,7 +1822,7 @@
       'Sensor: '+(p.satellite||'Not reported')+' / '+(p.instrument||'Not reported'),
       'Acquired: '+(p.acq_date||'Not reported')+' '+(p.acq_time||'')+' UTC',
       'Confidence: '+(p.confidenceLabel||'Not reported'),
-      'Fire Radiative Power: '+(Number.isFinite(Number(p.frp))?Number(p.frp).toFixed(2)+' MW':'Not reported'),
+      'Fire Radiative Power: '+(p.frp!==null&&Number.isFinite(p.frp)?p.frp.toFixed(2)+' MW':'Not reported'),
       'Brightness: '+(p.bright_ti4||p.bright_t31||'Not reported'),
       'Day / night: '+(p.daynight||'Not reported')
     ];
@@ -1843,7 +1843,7 @@
     if(!firmsFeatures.length){const empty=document.createElement('div');empty.className='fire-empty';empty.textContent='NASA returned no detections for this area and date range. This does not prove no fire is present.';list.appendChild(empty);}
     firmsFeatures.slice(0,120).forEach(feature=>{
       const p=feature.properties||{},button=document.createElement('button');button.type='button';button.className='firms-hotspot';button.dataset.firmsId=feature.id;
-      const title=document.createElement('strong');title.textContent=(p.confidenceLabel||'Detection')+' · '+(Number.isFinite(Number(p.frp))?Number(p.frp).toFixed(1)+' MW FRP':'FRP n/r');button.appendChild(title);
+      const title=document.createElement('strong');title.textContent=(p.confidenceLabel||'Detection')+' · '+(p.frp!==null&&Number.isFinite(p.frp)?p.frp.toFixed(1)+' MW FRP':'FRP n/r');button.appendChild(title);
       const meta=document.createElement('span');meta.textContent=Number(p.latitude).toFixed(3)+', '+Number(p.longitude).toFixed(3)+' · '+(p.acq_date||'')+' '+(p.acq_time||'')+' UTC';button.appendChild(meta);
       button.addEventListener('click',()=>selectFirmsHotspot(feature.id,true));list.appendChild(button);
     });
@@ -1868,9 +1868,9 @@
       if(/^\s*(invalid|error|unauthorized|forbidden)/i.test(csv))throw new Error(csv.slice(0,180));
       const rows=firmsCsvRows(csv);
       if(!rows.length)throw new Error('NASA returned an empty or unrecognized CSV response.');
-      firmsFeatures=rows.filter(r=>Number.isFinite(Number(r.latitude))&&Number.isFinite(Number(r.longitude))).map((r,index)=>{
+      firmsFeatures=rows.filter(r=>r.latitude!==''&&r.longitude!==''&&Number.isFinite(Number(r.latitude))&&Number.isFinite(Number(r.longitude))&&Math.abs(Number(r.latitude))<=90&&Math.abs(Number(r.longitude))<=180).map((r,index)=>{
         const id=[r.acq_date,r.acq_time,r.satellite,r.latitude,r.longitude,index].join('-');
-        return {type:'Feature',id,geometry:{type:'Point',coordinates:[Number(r.longitude),Number(r.latitude)]},properties:{...r,latitude:Number(r.latitude),longitude:Number(r.longitude),frp:Number(r.frp),confidenceLabel:firmsConfidence(r.confidence)}};
+        return {type:'Feature',id,geometry:{type:'Point',coordinates:[Number(r.longitude),Number(r.latitude)]},properties:{...r,latitude:Number(r.latitude),longitude:Number(r.longitude),frp:r.frp!==''&&Number.isFinite(Number(r.frp))?Number(r.frp):null,confidenceLabel:firmsConfidence(r.confidence)}};
       });
       firmsLastSuccess=Date.now();firmsSelectedId=null;
       firmsStatus('LIVE · '+firmsFeatures.length+' DETECTIONS','live');renderFirmsHotspots();
