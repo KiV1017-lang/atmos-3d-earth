@@ -3171,7 +3171,7 @@
       const host = d.host || 'https://tilecache.rainviewer.com';
       const past = d.radar && Array.isArray(d.radar.past) ? d.radar.past.slice(-10) : [];
       if (!past.length) throw new Error('RainViewer returned no radar frames');
-      const frames = past.filter(f => f && Number.isFinite(Number(f.time)) && typeof f.path === 'string' && /^\\//.test(f.path))
+      const frames = past.filter(f => f && Number.isFinite(Number(f.time)) && typeof f.path === 'string' && f.path.startsWith('/') )
         .map(f => ({ time: Number(f.time), url: `${host}${f.path}/256/{z}/{x}/{y}/2/1_1.png` }));
       if (!frames.length) throw new Error('RainViewer returned no valid timestamped frame paths');
       if (requestId !== radarRequestToken || state.radarMode !== 'rainviewer') return;
@@ -3197,7 +3197,9 @@
         $('radar-status').textContent = `LIVE · ${frames.length} frames · ${new Date(radarLastSuccess).toLocaleTimeString()}`;
         startRadarLoop();
       } catch (installError) {
-        clearRainViewer();
+        stopRadarLoop();
+        if (map) for (const id of rvLayers) { if (map.getLayer(id)) map.removeLayer(id); if (map.getSource(id)) map.removeSource(id); }
+        rvLayers = []; state.radarFrames = []; state.radarIdx = 0;
         throw installError;
       }
     } catch (e) {
