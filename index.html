@@ -1767,7 +1767,7 @@
     }
     if(cell.length||row.length){row.push(cell.replace(/\r$/,''));rows.push(row);}
     if(!rows.length)return [];
-    const headers=rows.shift().map(v=>v.trim());
+    const headers=rows.shift().map(v=>v.trim());if(headers.length)headers[0]=headers[0].replace(/^\uFEFF/,'');
     return rows.map(values=>Object.fromEntries(headers.map((h,i)=>[h,(values[i]||'').trim()])));
   }
   function firmsBounds() {
