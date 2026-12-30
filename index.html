@@ -1771,8 +1771,8 @@
     set('health-weather',state.weatherSource==='live'?(recent(state.lastWxLiveAt,1800000)?'LIVE':'STALE'):(state.weatherSource==='simulated'?'SIMULATED':'NOT CHECKED'),state.weatherSource==='live'&&recent(state.lastWxLiveAt,1800000)?'ok':'warn',state.lastWxLiveAt?'last success '+stampText(state.lastWxLiveAt):'no live success recorded');
     const radarActive=state.radarMode==='rainviewer';
     set('health-radar',radarActive?(recent(radarLastSuccess,1800000)?'LIVE':(radarLastSuccess?'STALE':'OFFLINE')):(state.radarMode==='off'?'OFF':'OTHER MODE'),radarActive&&recent(radarLastSuccess,1800000)?'ok':'warn',radarLastSuccess?'last success '+stampText(radarLastSuccess):'no RainViewer success recorded');
-    const camStamp=state.camsLastSync?new Date(state.camsLastSync).getTime():0,camLive=state.camsSource!=='starter'&&!!camStamp;
-    set('health-cameras',camLive?(recent(camStamp,900000)?'LIVE / CACHED':'STALE'):'STARTER / OFFLINE',camLive&&recent(camStamp,900000)?'ok':'warn',camStamp?'last sync '+stampText(camStamp):'no API sync recorded');
+    const camSynced=state.camsSource!=='starter'&&!!state.camsLastSync;
+    set('health-cameras',camSynced?'API DATA CACHED':'STARTER / OFFLINE',camSynced?'ok':'warn',state.camsLastSync?'last sync '+state.camsLastSync:'no API sync recorded');
     set('health-quakes',earthquakeLastSuccess?(recent(earthquakeLastSuccess,1800000)?'LIVE':'STALE'):'NOT CHECKED',recent(earthquakeLastSuccess,1800000)?'ok':'warn',earthquakeLastSuccess?'last success '+stampText(earthquakeLastSuccess):'no successful query');
     set('health-wildfires',wildfireLastSuccess?(recent(wildfireLastSuccess,1800000)?'LIVE':'STALE'):'NOT CHECKED',recent(wildfireLastSuccess,1800000)?'ok':'warn',wildfireLastSuccess?'last success '+stampText(wildfireLastSuccess):'no successful query');
     set('health-perimeters',wildfirePerimeterLastSuccess?(recent(wildfirePerimeterLastSuccess,3600000)?'LIVE':'STALE'):'NOT LOADED',recent(wildfirePerimeterLastSuccess,3600000)?'ok':'warn',wildfirePerimeterLastSuccess?'last success '+stampText(wildfirePerimeterLastSuccess):'optional layer has not loaded');
