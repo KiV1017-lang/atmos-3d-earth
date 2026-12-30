@@ -1734,6 +1734,7 @@
   const WILDFIRE_PERIMETER_URL = 'https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters_Current/FeatureServer/0/query?where=1%3D1&outFields=OBJECTID,GlobalID,poly_IncidentName,poly_GISAcres,poly_Acres_AutoCalc,poly_PolygonDateTime,poly_MapMethod,attr_IncidentName,attr_IncidentSize,attr_IncidentTypeCategory&returnGeometry=true&outSR=4326&f=geojson&resultRecordCount=500';
   let wildfireFeatures = [], wildfireLastSuccess = 0, wildfireSelectedId = null, wildfireLoading = false;
   let wildfirePerimeterFeatures = [], wildfirePerimeterLastSuccess = 0, wildfirePerimeterLoading = false, wildfireSelectedPerimeterName = null;
+  let wildfireMapHandlersBound = false, wildfirePerimeterHandlersBound = false;
   function fireStatus(message, kind = '') {
     const el=$('fire-status'); if(!el) return;
     el.textContent=message; el.className='fire-status'+(kind?' '+kind:'');
@@ -1825,11 +1826,14 @@
       'circle-opacity':0.88,'circle-stroke-color':'#fff7ed','circle-stroke-width':1
     }});
     map.addLayer({id:'nifc-wildfires-selected',type:'circle',source:'nifc-wildfires',filter:['==',['id'],''],paint:{'circle-radius':17,'circle-color':'rgba(0,0,0,0)','circle-stroke-color':'#fde68a','circle-stroke-width':2.5}});
-    map.on('click','nifc-wildfires-points',event=>{
-      const feature=event.features&&event.features[0];if(feature){openToolWindow('wildfires');selectWildfire(feature.id,true);}
-    });
-    map.on('mouseenter','nifc-wildfires-points',()=>{map.getCanvas().style.cursor='pointer';});
-    map.on('mouseleave','nifc-wildfires-points',()=>{map.getCanvas().style.cursor='';});
+    if(!wildfireMapHandlersBound){
+      map.on('click','nifc-wildfires-points',event=>{
+        const feature=event.features&&event.features[0];if(feature){openToolWindow('wildfires');selectWildfire(feature.id,true);}
+      });
+      map.on('mouseenter','nifc-wildfires-points',()=>{map.getCanvas().style.cursor='pointer';});
+      map.on('mouseleave','nifc-wildfires-points',()=>{map.getCanvas().style.cursor='';});
+      wildfireMapHandlersBound=true;
+    }
   }
   function updateWildfireMap(features=filteredWildfires()) {
     if(!mapReady||!map)return;
@@ -1848,18 +1852,21 @@
       'line-color':['match',['get','attr_IncidentTypeCategory'],'RX','#fbbf24','#fb7185'],'line-width':1.5,'line-opacity':0.85
     }});
     map.addLayer({id:'nifc-fire-perimeters-selected',type:'line',source:'nifc-fire-perimeters',filter:['==',['get','poly_IncidentName'],''],layout:{visibility:$('fire-perimeter-toggle')?.checked?'visible':'none'},paint:{'line-color':'#fff7ae','line-width':3.5,'line-opacity':1}});
-    map.on('click','nifc-fire-perimeters-fill',event=>{
-      const feature=event.features&&event.features[0];if(!feature)return;
-      const name=feature.properties?.poly_IncidentName||feature.properties?.attr_IncidentName;if(!name)return;
-      wildfireSelectedPerimeterName=name;
-      if(map.getLayer('nifc-fire-perimeters-selected'))map.setFilter('nifc-fire-perimeters-selected',['==',['get','poly_IncidentName'],name]);
-      openToolWindow('wildfires');
-      const incident=wildfireFeatures.find(f=>String(f.properties?.IncidentName||'').toLowerCase()===String(name).toLowerCase());
-      if(incident)selectWildfire(incident.id,false);
-      else if($('fire-detail'))$('fire-detail').textContent=name+' perimeter selected. No matching current incident-location record is available.';
-    });
-    map.on('mouseenter','nifc-fire-perimeters-fill',()=>{map.getCanvas().style.cursor='pointer';});
-    map.on('mouseleave','nifc-fire-perimeters-fill',()=>{map.getCanvas().style.cursor='';});
+    if(!wildfirePerimeterHandlersBound){
+      map.on('click','nifc-fire-perimeters-fill',event=>{
+        const feature=event.features&&event.features[0];if(!feature)return;
+        const name=feature.properties?.poly_IncidentName||feature.properties?.attr_IncidentName;if(!name)return;
+        wildfireSelectedPerimeterName=name;
+        if(map.getLayer('nifc-fire-perimeters-selected'))map.setFilter('nifc-fire-perimeters-selected',['==',['get','poly_IncidentName'],name]);
+        openToolWindow('wildfires');
+        const incident=wildfireFeatures.find(f=>String(f.properties?.IncidentName||'').toLowerCase()===String(name).toLowerCase());
+        if(incident)selectWildfire(incident.id,false);
+        else if($('fire-detail'))$('fire-detail').textContent=name+' perimeter selected. No matching current incident-location record is available.';
+      });
+      map.on('mouseenter','nifc-fire-perimeters-fill',()=>{map.getCanvas().style.cursor='pointer';});
+      map.on('mouseleave','nifc-fire-perimeters-fill',()=>{map.getCanvas().style.cursor='';});
+      wildfirePerimeterHandlersBound=true;
+    }
   }
   function updateWildfirePerimeterMap() {
     if(!mapReady||!map)return;
