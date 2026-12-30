@@ -2099,7 +2099,7 @@
   const SATELLITE_GROUPS={stations:'Space stations',weather:'Weather satellites',noaa:'NOAA satellites','gps-ops':'GPS operational'};
   const SATELLITE_MAP_SOURCE='atmos-satellite-selected';
   function loadSatelliteModule(){
-    if(!satelliteModulePromise)satelliteModulePromise=import('https://cdn.jsdelivr.net/npm/satellite.js@7.2.0/+esm').catch(error=>{satelliteModulePromise=null;throw error;});
+    if(!satelliteModulePromise)satelliteModulePromise=import('https://cdn.jsdelivr.net/npm/satellite.js@7.2.0/+esm').then(lib=>{window.__atmosSatelliteModule=lib;return lib;}).catch(error=>{satelliteModulePromise=null;throw error;});
     return satelliteModulePromise;
   }
   function satelliteStatusText(){
@@ -2143,7 +2143,7 @@
   async function selectSatellite(item){
     selectedSatellite=item;
     renderSelectedSatellite();
-    try{const lib=await loadSatelliteModule();selectedSatellite._satrec=lib.json2satrec(item);updateSelectedSatellitePosition();}
+    try{const lib=await loadSatelliteModule();if(selectedSatellite!==item)return;item._satrec=lib.json2satrec(item);updateSelectedSatellitePosition();}
     catch(error){setSatellitePositionError('Orbital calculation library unavailable: '+String(error&&error.message||error).slice(0,90));}
     renderSatelliteCatalog();
   }
@@ -3418,7 +3418,7 @@
         if (state.buildingsOn) toggleBuildings(true);
         updateCameraMapLayers(); updateTelemetry(); ensureEarthquakeMapLayer(); updateEarthquakeMap(); ensureWildfireMapLayer(); updateWildfireMap(); ensureWildfirePerimeterLayer(); updateWildfirePerimeterMap(); ensureFirmsMapLayer(); updateFirmsMap(); ensureRouteMapLayer(); ensureAviationMapLayer(); ensureIssMapLayer(); ensureSatelliteMapLayer();
       });
-      map.on('style.load', () => { if (mapReady) { ensureEarthquakeMapLayer(); updateEarthquakeMap(); ensureWildfireMapLayer(); updateWildfireMap(); ensureWildfirePerimeterLayer(); updateWildfirePerimeterMap(); ensureFirmsMapLayer(); updateFirmsMap(); ensureRouteMapLayer(); ensureAviationMapLayer(); ensureIssMapLayer(); } });
+      map.on('style.load', () => { if (mapReady) { ensureEarthquakeMapLayer(); updateEarthquakeMap(); ensureWildfireMapLayer(); updateWildfireMap(); ensureWildfirePerimeterLayer(); updateWildfirePerimeterMap(); ensureFirmsMapLayer(); updateFirmsMap(); ensureRouteMapLayer(); ensureAviationMapLayer(); ensureIssMapLayer(); ensureSatelliteMapLayer(); } });
       map.on('move', updateTelemetry);
       map.on('moveend', () => {
         const c = map.getCenter();
