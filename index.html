@@ -533,6 +533,25 @@
   .tool-window-content #cam-viewer { position:relative; left:auto; right:auto; top:auto; bottom:auto; transform:none; width:100%; max-width:none; max-height:none; z-index:auto; }
   .tool-window-content #cam-viewer.expanded { position:fixed; left:50%; top:50%; bottom:auto; transform:translate(-50%,-50%); width:min(920px,calc(100vw - 28px)); max-height:calc(100vh - 36px); z-index:90; }
   .tool-window-content .section { flex-shrink:0; }
+  .quake-toolbar { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
+  .quake-toolbar select { min-width:145px; flex:1; background:#0b172a; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:7px; font:11px var(--font); }
+  .quake-status { color:var(--muted); font:10px var(--mono); }
+  .quake-status.live { color:var(--ok); }
+  .quake-status.error { color:var(--danger); }
+  .quake-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+  .quake-stat { padding:8px; border:1px solid var(--border); border-radius:9px; background:rgba(0,0,0,.2); }
+  .quake-stat b { display:block; font:700 17px var(--mono); color:#e5f5ff; }
+  .quake-stat small { color:var(--muted); font-size:9px; text-transform:uppercase; }
+  .quake-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:9px; }
+  .quake-list { display:flex; flex-direction:column; gap:5px; max-height:380px; overflow:auto; }
+  .quake-item { width:100%; text-align:left; padding:8px; border:1px solid var(--border); border-radius:8px; color:var(--text); background:rgba(255,255,255,.035); cursor:pointer; }
+  .quake-item.active { border-color:var(--accent); background:rgba(56,189,248,.12); }
+  .quake-item strong { font:700 12px var(--mono); color:#fbbf24; }
+  .quake-item span { display:block; margin-top:3px; font-size:10px; color:var(--muted); line-height:1.35; }
+  .quake-detail { min-width:0; padding:10px; border:1px solid var(--border); border-radius:9px; background:rgba(0,0,0,.2); font-size:11px; line-height:1.55; overflow-wrap:anywhere; }
+  .quake-detail a { color:#7dd3fc; }
+  .quake-empty { padding:16px 10px; color:var(--muted); text-align:center; font-size:11px; }
+  @media (max-width:600px) { .quake-layout { grid-template-columns:1fr; } .quake-list { max-height:230px; } }
   #drawer { display:none !important; }
   @media (max-width:900px) {
     #atmos-tool-dock { width:206px; left:8px; top:112px; bottom:8px; padding:7px; }
@@ -1363,7 +1382,7 @@
     buffer: 'ALERTCalifornia Buffer Layer'
   };
 
-  const TOOL_PANEL_TITLES = { map:'Map & Navigation', earth:'3D Earth & Satellite', weather:'Current Weather', forecast:'Forecast', wxdetails:'Weather Details & Charts', alerts:'Weather Alerts', radar:'Radar', effects:'Weather Effects', cams:'Cameras & Observation', performance:'Performance & Diagnostics', interface:'Interface & Customization' };
+  const TOOL_PANEL_TITLES = { earthquakes:'Earthquakes', map:'Map & Navigation', earth:'3D Earth & Satellite', weather:'Current Weather', forecast:'Forecast', wxdetails:'Weather Details & Charts', alerts:'Weather Alerts', radar:'Radar', effects:'Weather Effects', cams:'Cameras & Observation', performance:'Performance & Diagnostics', interface:'Interface & Customization' };
   function setDrawerTab(tab) {
     const target = TOOL_PANEL_TITLES[tab] ? tab : 'map';
     state.drawerTab = target;
@@ -1435,12 +1454,19 @@
       '<div class="section"><div class="section-label"><span>Official Weather Alerts</span><span id="wx-alert-status" style="font:9px var(--mono);color:var(--muted);">Checking</span></div><div class="wx-alert-list" id="wx-alert-list"><div class="wx-source-note">Checking active alerts...</div></div></div>' +
       '<div class="wx-source-note">U.S. watches and warnings: National Weather Service. Follow official emergency instructions.</div>'
     );
+    panels.earthquakes.insertAdjacentHTML('beforeend',
+      '<div class="section"><div class="section-label"><span>USGS Earthquake Feed</span><span id="quake-status" class="quake-status">NOT LOADED</span></div>' +
+      '<div class="quake-toolbar"><select id="quake-feed" aria-label="Earthquake feed range"><option value="all_day">All earthquakes · 24 hours</option><option value="all_hour">All earthquakes · 1 hour</option><option value="all_week">All earthquakes · 7 days</option><option value="significant_day">Significant · 24 hours</option></select><button class="pill-btn" id="quake-refresh" type="button">↻ Refresh</button></div>' +
+      '<div class="quake-summary"><div class="quake-stat"><b id="quake-count">—</b><small>Events loaded</small></div><div class="quake-stat"><b id="quake-largest">—</b><small>Largest magnitude</small></div><div class="quake-stat"><b id="quake-latest">—</b><small>Latest event</small></div></div>' +
+      '<div class="quake-source-note" id="quake-updated" style="font:9px var(--mono);color:var(--muted);">Source: USGS GeoJSON real-time feeds. No simulated events.</div></div>' +
+      '<div class="section"><div class="section-label"><span>Recent Events</span><span id="quake-list-count" style="font:9px var(--mono);color:var(--muted);">0 events</span></div><div class="quake-layout"><div class="quake-list" id="quake-list"><div class="quake-empty">Open this tool to load current earthquake data.</div></div><div class="quake-detail" id="quake-detail">Select an earthquake to inspect its magnitude, origin time, depth, coordinates and USGS event page.</div></div></div>'
+    );
     oldMap.remove(); oldCams.remove();
   }
 
 
-  const ATMOS_TOOL_INVENTORY = [["MAPS & NAVIGATION","map",[["Map","⌖","map"],["3D Earth","🌐","earth"],["Satellite View","▧","earth"],["Map Layers","▤","earth"],["Navigation","➤","map"],["Locations","⌖","map"],["Routes","⇢",null],["Compass","✥","map"],["Full Screen","⛶","interface"]]],["WEATHER CENTER","weather",[["Weather","☁","weather"],["Radar","◉","radar"],["Storms","ϟ","effects"],["Wind","≋","wxdetails"],["Temperature","°","wxdetails"],["Clouds","☁","wxdetails"],["Rainfall","☂","wxdetails"],["Snow","❄","wxdetails"],["UV Index","☀","wxdetails"],["Weather Alerts","⚠","alerts"],["Forecast","▥","forecast"],["Saved Cities","⌂","weather"]]],["CAMERAS & OBSERVATION","cams",[["Live Cameras","▣","cams"],["Camera View","▣","cams"],["Camera Grid","▦",null],["Camera Sources","⌁","cams"],["Observation","◎","cams"],["Camera Search","⌕","cams"]]],["AVIATION & FLIGHT TRACKING","aviation",[["Aircraft","✈",null],["Departures","↗",null],["Arrivals","↘",null],["Flight Radar","◉",null],["Airports","▦",null],["Flight Paths","⌁",null]]],["SPACE & ASTRONOMY","space",[["Space Tracker","✦",null],["Sky Viewer","✧",null],["Satellites","⌁",null],["Moon","☾",null],["Sun","☼",null],["Planets","◎",null],["ISS Tracker","⌖",null],["Space Images","▧",null],["Astronomy Events","✧",null]]],["NATURAL EVENTS & ENVIRONMENT","environment",[["Wildfires","♨",null],["Earthquakes","〰",null],["Ocean Conditions","≈",null],["Tsunami Alerts","⚠",null],["Volcanoes","♨",null],["Environment","♧",null],["Climate","◒",null],["Air Quality","◌",null],["Severe Events","⚠",null]]],["DATA & INFORMATION","data",[["Live Data","◉",null],["Charts","▥","wxdetails"],["Data Sources","⌘","performance"],["Downloads","⇩",null],["History","◷",null],["Reports","▤",null],["Research","⌕",null],["Notifications","♢",null],["Saved Items","☆",null]]],["SYSTEM & CUSTOMIZATION","system",[["Settings","⚙","interface"],["Interface","▦","interface"],["Performance","◌","performance"],["Layouts","▤","interface"],["Themes","◐","interface"],["Move Icons","✥","interface"],["Display","▣","interface"],["Shortcuts","⌘","interface"],["About","ⓘ","interface"]]]];
-  const TOOL_WINDOW_TITLES = {map:'Map & Navigation',earth:'3D Earth & Satellite',weather:'Current Weather',forecast:'Forecast',wxdetails:'Weather Details & Charts',alerts:'Weather Alerts',radar:'Radar',effects:'Weather Effects',cams:'Cameras & Observation',performance:'Performance & Diagnostics',interface:'Interface & Customization'};
+  const ATMOS_TOOL_INVENTORY = [["MAPS & NAVIGATION","map",[["Map","⌖","map"],["3D Earth","🌐","earth"],["Satellite View","▧","earth"],["Map Layers","▤","earth"],["Navigation","➤","map"],["Locations","⌖","map"],["Routes","⇢",null],["Compass","✥","map"],["Full Screen","⛶","interface"]]],["WEATHER CENTER","weather",[["Weather","☁","weather"],["Radar","◉","radar"],["Storms","ϟ","effects"],["Wind","≋","wxdetails"],["Temperature","°","wxdetails"],["Clouds","☁","wxdetails"],["Rainfall","☂","wxdetails"],["Snow","❄","wxdetails"],["UV Index","☀","wxdetails"],["Weather Alerts","⚠","alerts"],["Forecast","▥","forecast"],["Saved Cities","⌂","weather"]]],["CAMERAS & OBSERVATION","cams",[["Live Cameras","▣","cams"],["Camera View","▣","cams"],["Camera Grid","▦",null],["Camera Sources","⌁","cams"],["Observation","◎","cams"],["Camera Search","⌕","cams"]]],["AVIATION & FLIGHT TRACKING","aviation",[["Aircraft","✈",null],["Departures","↗",null],["Arrivals","↘",null],["Flight Radar","◉",null],["Airports","▦",null],["Flight Paths","⌁",null]]],["SPACE & ASTRONOMY","space",[["Space Tracker","✦",null],["Sky Viewer","✧",null],["Satellites","⌁",null],["Moon","☾",null],["Sun","☼",null],["Planets","◎",null],["ISS Tracker","⌖",null],["Space Images","▧",null],["Astronomy Events","✧",null]]],["NATURAL EVENTS & ENVIRONMENT","environment",[["Wildfires","♨",null],["Earthquakes","〰","earthquakes"],["Ocean Conditions","≈",null],["Tsunami Alerts","⚠",null],["Volcanoes","♨",null],["Environment","♧",null],["Climate","◒",null],["Air Quality","◌",null],["Severe Events","⚠",null]]],["DATA & INFORMATION","data",[["Live Data","◉",null],["Charts","▥","wxdetails"],["Data Sources","⌘","performance"],["Downloads","⇩",null],["History","◷",null],["Reports","▤",null],["Research","⌕",null],["Notifications","♢",null],["Saved Items","☆",null]]],["SYSTEM & CUSTOMIZATION","system",[["Settings","⚙","interface"],["Interface","▦","interface"],["Performance","◌","performance"],["Layouts","▤","interface"],["Themes","◐","interface"],["Move Icons","✥","interface"],["Display","▣","interface"],["Shortcuts","⌘","interface"],["About","ⓘ","interface"]]]];
+  const TOOL_WINDOW_TITLES = {earthquakes:'Earthquakes',map:'Map & Navigation',earth:'3D Earth & Satellite',weather:'Current Weather',forecast:'Forecast',wxdetails:'Weather Details & Charts',alerts:'Weather Alerts',radar:'Radar',effects:'Weather Effects',cams:'Cameras & Observation',performance:'Performance & Diagnostics',interface:'Interface & Customization'};
   const toolWindows = {};
   let toolWindowZ = 50;
   function buildWorkspaceWindows() {
@@ -1515,6 +1541,7 @@
     document.querySelectorAll('.dock-tool').forEach((button) => button.classList.toggle('active', button.dataset.window === key));
     saveToolWindowState(key);
     if (key === 'cams') { updateCamStats(); renderActiveCamInfo(); renderNearbyCameras(); }
+    if (key === 'earthquakes' && (!earthquakeLastSuccess || Date.now()-earthquakeLastSuccess>180000)) fetchEarthquakes();
   }
   function closeToolWindow(key) {
     const win = toolWindows[key]; if (!win) return;
@@ -1547,6 +1574,130 @@
   }
 
   function openDrawerTo(tab) { openToolWindow(tab); }
+
+  const QUAKE_FEEDS = {
+    all_hour: 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_hour.geojson',
+    all_day: 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson',
+    all_week: 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_week.geojson',
+    significant_day: 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/significant_day.geojson'
+  };
+  let earthquakeFeatures = [], earthquakeLastSuccess = 0, earthquakeSelectedId = null, earthquakeLoading = false;
+  function quakeStatus(message, kind = '') {
+    const el = $('quake-status'); if (!el) return;
+    el.textContent = message; el.className = 'quake-status' + (kind ? ' ' + kind : '');
+  }
+  function quakeFormatTime(value) {
+    if (!Number.isFinite(value)) return 'Unknown time';
+    return new Date(value).toLocaleString([], {dateStyle:'medium',timeStyle:'short'});
+  }
+  function renderEarthquakeDetail(feature) {
+    const el = $('quake-detail'); if (!el) return;
+    if (!feature) { el.textContent = 'Select an earthquake to inspect its magnitude, origin time, depth, coordinates and USGS event page.'; return; }
+    const p = feature.properties || {}, c = feature.geometry?.coordinates || [];
+    el.replaceChildren();
+    const heading = document.createElement('strong'); heading.textContent = 'M' + (Number.isFinite(p.mag) ? p.mag.toFixed(1) : '—') + ' · ' + (p.place || 'Location unavailable'); el.appendChild(heading);
+    const lines = [
+      'Origin: ' + quakeFormatTime(p.time),
+      'Depth: ' + (Number.isFinite(c[2]) ? c[2].toFixed(1) + ' km' : 'Unknown'),
+      'Coordinates: ' + (Number.isFinite(c[1]) && Number.isFinite(c[0]) ? c[1].toFixed(4) + ', ' + c[0].toFixed(4) : 'Unknown'),
+      'Felt reports: ' + (Number.isFinite(p.felt) ? p.felt : 'None reported'),
+      'Tsunami flag: ' + (p.tsunami === 1 ? 'Yes' : 'No'),
+      'Status: ' + (p.status || 'Not supplied')
+    ];
+    lines.forEach((line) => { const div = document.createElement('div'); div.textContent = line; el.appendChild(div); });
+    if (p.url) { const a = document.createElement('a'); a.href = p.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = 'Open official USGS event page ↗'; el.appendChild(a); }
+  }
+  function selectEarthquake(id, focusMap = false) {
+    const feature = earthquakeFeatures.find((f) => f.id === id); if (!feature) return;
+    earthquakeSelectedId = id;
+    document.querySelectorAll('.quake-item').forEach((button) => button.classList.toggle('active', button.dataset.quakeId === id));
+    renderEarthquakeDetail(feature);
+    if (mapReady && map && map.getSource('usgs-earthquakes')) {
+      map.setFilter('usgs-earthquakes-selected', ['==', ['id'], id]);
+    }
+    const coords = feature.geometry?.coordinates || [];
+    if (focusMap && Number.isFinite(coords[0]) && Number.isFinite(coords[1])) {
+      if (state.view === 'globe') exitGlobeMode();
+      if (map && !mapFallbackActive) map.flyTo({center:[coords[0],coords[1]],zoom:Math.max(5,Math.min(9,Math.max(map.getZoom(),5.5))),essential:true,speed:1.1});
+      else flyToTarget(coords[1],coords[0],6,0,feature.properties?.place || 'Earthquake');
+    }
+  }
+  function renderEarthquakes() {
+    const list = $('quake-list'); if (!list) return;
+    list.replaceChildren();
+    const sorted = [...earthquakeFeatures].sort((a,b) => (b.properties?.time || 0) - (a.properties?.time || 0));
+    const largest = sorted.reduce((m,f) => Math.max(m, Number.isFinite(f.properties?.mag) ? f.properties.mag : 0), 0);
+    $('quake-count').textContent = String(sorted.length);
+    $('quake-largest').textContent = sorted.length ? 'M' + largest.toFixed(1) : '—';
+    $('quake-latest').textContent = sorted.length ? quakeFormatTime(sorted[0].properties?.time).split(',')[0] : '—';
+    $('quake-list-count').textContent = sorted.length + ' events';
+    if (!sorted.length) { const empty=document.createElement('div'); empty.className='quake-empty'; empty.textContent='No events were returned for this feed range.'; list.appendChild(empty); }
+    sorted.slice(0,100).forEach((feature) => {
+      const p=feature.properties || {}, button=document.createElement('button');
+      button.type='button'; button.className='quake-item'; button.dataset.quakeId=feature.id;
+      const mag=document.createElement('strong'); mag.textContent='M'+(Number.isFinite(p.mag)?p.mag.toFixed(1):'—'); button.appendChild(mag);
+      const place=document.createElement('span'); place.textContent=(p.place || 'Location unavailable')+' · '+quakeFormatTime(p.time); button.appendChild(place);
+      button.addEventListener('click',()=>selectEarthquake(feature.id,true)); list.appendChild(button);
+    });
+    if (earthquakeSelectedId && sorted.some(f=>f.id===earthquakeSelectedId)) selectEarthquake(earthquakeSelectedId,false);
+    else if (sorted.length) selectEarthquake(sorted[0].id,false);
+    else { earthquakeSelectedId=null; renderEarthquakeDetail(null); }
+    updateEarthquakeMap();
+  }
+  function ensureEarthquakeMapLayer() {
+    if (!mapReady || !map || map.getSource('usgs-earthquakes')) return;
+    map.addSource('usgs-earthquakes',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+    map.addLayer({id:'usgs-earthquakes-points',type:'circle',source:'usgs-earthquakes',paint:{
+      'circle-radius':['interpolate',['linear'],['coalesce',['get','mag'],0],0,3,2,5,4,7,7,10],
+      'circle-color':['interpolate',['linear'],['coalesce',['get','mag'],0],0,'#fde68a',3,'#fb923c',5,'#f97316',7,'#ef4444'],
+      'circle-opacity':0.86,'circle-stroke-color':'#fff7ed','circle-stroke-width':1
+    }});
+    map.addLayer({id:'usgs-earthquakes-selected',type:'circle',source:'usgs-earthquakes',filter:['==',['id'],''],paint:{'circle-radius':13,'circle-color':'rgba(0,0,0,0)','circle-stroke-color':'#7dd3fc','circle-stroke-width':2.5}});
+    map.on('click','usgs-earthquakes-points',(event)=>{
+      const feature=event.features && event.features[0]; if(feature) { openToolWindow('earthquakes'); selectEarthquake(feature.id,true); }
+    });
+    map.on('mouseenter','usgs-earthquakes-points',()=>{map.getCanvas().style.cursor='pointer';});
+    map.on('mouseleave','usgs-earthquakes-points',()=>{map.getCanvas().style.cursor='';});
+  }
+  function updateEarthquakeMap() {
+    if (!mapReady || !map) return;
+    ensureEarthquakeMapLayer();
+    const source=map.getSource('usgs-earthquakes');
+    if (source) source.setData({type:'FeatureCollection',features:earthquakeFeatures});
+    if (earthquakeSelectedId && map.getLayer('usgs-earthquakes-selected')) map.setFilter('usgs-earthquakes-selected',['==',['id'],earthquakeSelectedId]);
+  }
+  async function fetchEarthquakes(force = false) {
+    if (earthquakeLoading) return;
+    const win=toolWindows.earthquakes;
+    if (!force && win && !win.classList.contains('open')) return;
+    earthquakeLoading=true; quakeStatus('LOADING');
+    const feed=$('quake-feed')?.value || 'all_day';
+    if ($('quake-feed')) $('quake-feed').disabled=true;
+    if ($('quake-refresh')) $('quake-refresh').disabled=true;
+    try {
+      const response=await fetchWithTimeout(QUAKE_FEEDS[feed] || QUAKE_FEEDS.all_day,12000,{headers:{Accept:'application/geo+json, application/json'}});
+      if (!response.ok) throw new Error('USGS returned HTTP '+response.status);
+      const data=await response.json();
+      if (!data || data.type!=='FeatureCollection' || !Array.isArray(data.features)) throw new Error('Unexpected USGS GeoJSON response');
+      earthquakeFeatures=data.features.filter(f=>f && f.geometry?.type==='Point' && Array.isArray(f.geometry.coordinates) && Number.isFinite(f.geometry.coordinates[0]) && Number.isFinite(f.geometry.coordinates[1]));
+      earthquakeLastSuccess=Date.now();
+      const generated=Number(data.metadata?.generated);
+      $('quake-updated').textContent='USGS GeoJSON · Feed generated: '+(generated ? new Date(generated).toLocaleString() : 'time not supplied')+' · Retrieved: '+new Date(earthquakeLastSuccess).toLocaleTimeString();
+      quakeStatus('LIVE · '+earthquakeFeatures.length+' EVENTS','live');
+      renderEarthquakes();
+    } catch (error) {
+      quakeStatus(earthquakeLastSuccess ? 'STALE · UPDATE FAILED' : 'OFFLINE · NO DATA','error');
+      $('quake-updated').textContent='USGS feed unavailable: '+String(error.message || error)+' · '+(earthquakeLastSuccess ? 'Showing last successful response.' : 'No simulated data is shown.');
+    } finally { earthquakeLoading=false; if ($('quake-feed')) $('quake-feed').disabled=false; if ($('quake-refresh')) $('quake-refresh').disabled=false; }
+  }
+  function setupEarthquakeTool() {
+    $('quake-refresh')?.addEventListener('click',()=>fetchEarthquakes(true));
+    $('quake-feed')?.addEventListener('change',()=>fetchEarthquakes(true));
+    window.setInterval(()=>{
+      const win=toolWindows.earthquakes;
+      if (win?.classList.contains('open') && document.visibilityState==='visible' && Date.now()-earthquakeLastSuccess>240000) fetchEarthquakes(true);
+    },300000);
+  }
 
   function toggleCamFav(camId) {
     if (!camId) return;
@@ -2143,8 +2294,9 @@
       map.on('load', () => {
         mapReady = true; applyTerrain(); applySky();
         if (state.buildingsOn) toggleBuildings(true);
-        updateCameraMapLayers(); updateTelemetry();
+        updateCameraMapLayers(); updateTelemetry(); ensureEarthquakeMapLayer(); updateEarthquakeMap();
       });
+      map.on('style.load', () => { if (mapReady) { ensureEarthquakeMapLayer(); updateEarthquakeMap(); } });
       map.on('move', updateTelemetry);
       map.on('moveend', () => {
         const c = map.getCenter();
@@ -3018,7 +3170,7 @@
   }
 
   async function boot() {
-    resizeFx(); seedParticles(); buildToolPanels(); buildWorkspaceWindows(); bindEvents(); requestAnimationFrame(renderFx);
+    resizeFx(); seedParticles(); buildToolPanels(); buildWorkspaceWindows(); setupEarthquakeTool(); bindEvents(); requestAnimationFrame(renderFx);
     fetchWeather(state.lat, state.lon, state.locationName);
     loadUcsdCameras();
 
