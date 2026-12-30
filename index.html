@@ -2028,7 +2028,7 @@
     $('iss-longitude').textContent=issPositionData.longitude.toFixed(3)+'°';
     $('iss-altitude').textContent=Number(issPositionData.altitude).toFixed(1)+' km';
     $('iss-velocity').textContent=Math.round(Number(issPositionData.velocity)).toLocaleString()+' km/h';
-    $('iss-footprint').textContent=Number(issPositionData.footprint).toLocaleString(undefined,{maximumFractionDigits:0})+' km';
+    $('iss-footprint').textContent=Number.isFinite(issPositionData.footprint)?issPositionData.footprint.toLocaleString(undefined,{maximumFractionDigits:0})+' km':'—';
     $('iss-visibility').textContent=String(issPositionData.visibility||'Unknown').replace(/^./,c=>c.toUpperCase());
     $('iss-updated').textContent='Retrieved '+new Date(issLastSuccess).toLocaleTimeString()+' · Position timestamp '+new Date(Number(issPositionData.timestamp)*1000).toLocaleTimeString();
     updateIssMap();
@@ -2043,7 +2043,7 @@
       const data=await response.json();
       const lat=Number(data.latitude),lon=Number(data.longitude),alt=Number(data.altitude),vel=Number(data.velocity);
       if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180||!Number.isFinite(alt)||!Number.isFinite(vel))throw new Error('ISS service returned invalid position data.');
-      issPositionData={latitude:lat,longitude:lon,altitude:alt,velocity:vel,footprint:Number(data.footprint)||0,visibility:data.visibility||'Unknown',timestamp:Number(data.timestamp)||Math.floor(Date.now()/1000)};
+      issPositionData={latitude:lat,longitude:lon,altitude:alt,velocity:vel,footprint:data.footprint!==undefined&&data.footprint!==null&&Number.isFinite(Number(data.footprint))?Number(data.footprint):null,visibility:data.visibility||'Unknown',timestamp:Number(data.timestamp)||Math.floor(Date.now()/1000)};
       issLastSuccess=Date.now();issError='';renderIssPosition();
     }catch(error){issError=String(error&&error.message||'Request failed').slice(0,120);renderIssPosition();}
     finally{issRequestInFlight=false;}
@@ -2077,6 +2077,7 @@
     pane.appendChild(section);
     $('iss-refresh').addEventListener('click',fetchIssPosition);
     $('iss-center').addEventListener('click',centerOnIss);
+    if(toolWindows.space&&toolWindows.space.classList.contains('open')){fetchIssPosition();startIssRefresh();}
   }
 
   function setupAirQualityTool(){
