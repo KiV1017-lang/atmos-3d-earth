@@ -1881,7 +1881,7 @@
 
   const FIRMS_KEY_STORAGE = 'atmos3d_nasa_firms_map_key';
   const FIRMS_SOURCE_URL = 'https://firms.modaps.eosdis.nasa.gov/usfs/api/area/csv/';
-  let firmsFeatures = [], firmsLastSuccess = 0, firmsLoading = false, firmsSelectedId = null, firmsMapHandlersBound = false;
+  let firmsFeatures = [], firmsLastSuccess = 0, firmsLastQuerySummary = '', firmsLoading = false, firmsSelectedId = null, firmsMapHandlersBound = false;
   function firmsStatus(message,kind='') {
     const el=$('firms-status');if(!el)return;
     el.textContent=message;el.className='fire-status'+(kind?' '+kind:'');
@@ -1998,17 +1998,19 @@
       const csv=await response.text();
       if(/^\s*(invalid|error|unauthorized|forbidden)/i.test(csv))throw new Error(csv.slice(0,180));
       const rows=firmsCsvRows(csv);
-      if(!rows.length)throw new Error('NASA returned an empty or unrecognized CSV response.');
+      const header=(csv.split(/\\r?\\n/,1)[0]||'').split(',').map(v=>v.trim().replace(/^\"|\"$/g,'').toLowerCase());
+      const validHeader=header.includes('latitude')&&header.includes('longitude')&&header.includes('acq_date');
+      if(!rows.length&&!validHeader)throw new Error('NASA returned an empty or unrecognized CSV response.');
       firmsFeatures=rows.filter(r=>r.latitude!==''&&r.longitude!==''&&Number.isFinite(Number(r.latitude))&&Number.isFinite(Number(r.longitude))&&Math.abs(Number(r.latitude))<=90&&Math.abs(Number(r.longitude))<=180).map((r,index)=>{
         const id=[r.acq_date,r.acq_time,r.satellite,r.latitude,r.longitude,index].join('-');
         return {type:'Feature',id,geometry:{type:'Point',coordinates:[Number(r.longitude),Number(r.latitude)]},properties:{...r,latitude:Number(r.latitude),longitude:Number(r.longitude),frp:r.frp!==''&&Number.isFinite(Number(r.frp))?Number(r.frp):null,confidenceLabel:firmsConfidence(r.confidence)}};
       });
-      firmsLastSuccess=Date.now();firmsSelectedId=null;
+      firmsLastSuccess=Date.now();firmsLastQuerySummary=(sensor+' · '+days+' day(s) · map area '+bbox);firmsSelectedId=null;
       firmsStatus('LIVE · '+firmsFeatures.length+' DETECTIONS','live');renderFirmsHotspots();
       if(mapFallbackActive)$('firms-updated').textContent+=' · 2D fallback: detections remain in the list; map symbols require MapLibre.';
     }catch(error){
       firmsStatus(firmsLastSuccess?'STALE · UPDATE FAILED':'OFFLINE · NO DATA','error');
-      $('firms-updated').textContent='NASA FIRMS request failed: '+String(error.message||error)+'. Check the key, network and selected area. No simulated detections are shown.';
+      $('firms-updated').textContent='NASA FIRMS request failed: '+String(error.message||error)+'. '+(firmsLastSuccess?'Showing last successful results from '+new Date(firmsLastSuccess).toLocaleString()+' ('+firmsLastQuerySummary+'). ':'')+'Check the key, network and selected area. No simulated detections are shown.';
     }finally{firmsLoading=false;if($('firms-refresh'))$('firms-refresh').disabled=false;}
   }
   function setupFirmsTool() {
