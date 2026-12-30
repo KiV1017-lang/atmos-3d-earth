@@ -1865,7 +1865,7 @@
       const response=await fetchWithTimeout(url,25000,{headers:{Accept:'text/csv,text/plain'}});
       if(!response.ok)throw new Error('NASA FIRMS returned HTTP '+response.status);
       const csv=await response.text();
-      if(/^\\s*(invalid|error|unauthorized|forbidden)/i.test(csv))throw new Error(csv.slice(0,180));
+      if(/^\s*(invalid|error|unauthorized|forbidden)/i.test(csv))throw new Error(csv.slice(0,180));
       const rows=firmsCsvRows(csv);
       if(!rows.length)throw new Error('NASA returned an empty or unrecognized CSV response.');
       firmsFeatures=rows.filter(r=>Number.isFinite(Number(r.latitude))&&Number.isFinite(Number(r.longitude))).map((r,index)=>{
