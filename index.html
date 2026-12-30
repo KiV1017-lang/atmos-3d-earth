@@ -502,6 +502,15 @@
   .dock-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:1px 2px 9px; }
   .dock-heading strong { font-size:10px; letter-spacing:.13em; color:#cfe7ff; }
   .dock-heading span { font:9px var(--mono); color:var(--muted); }
+  .dock-search { width:100%; margin:0 0 7px; padding:8px 9px; border:1px solid var(--border); border-radius:9px; background:rgba(0,0,0,.24); color:var(--text); font:11px var(--font); outline:none; }
+  .dock-search:focus { border-color:var(--accent); }
+  .dock-shortcuts { display:flex; gap:5px; margin:0 0 8px; }
+  .dock-shortcuts button { flex:1; min-width:0; padding:6px 4px; border:1px solid rgba(148,184,232,.18); border-radius:8px; background:rgba(255,255,255,.04); color:var(--muted); font:600 9px var(--font); cursor:pointer; }
+  .dock-shortcuts button.active { color:#e0f2fe; border-color:var(--accent); background:rgba(56,189,248,.15); }
+  .dock-tool { padding-right:13px; }
+  .dock-fav { position:absolute; top:2px; right:3px; border:0; padding:0; background:transparent; color:#64748b; font:12px/1 var(--font); cursor:pointer; z-index:2; }
+  .dock-fav[aria-pressed=true] { color:#fbbf24; }
+  .dock-category[hidden], .dock-tool[hidden] { display:none !important; }
   .dock-category { padding:7px 0 8px; border-top:1px solid rgba(148,184,232,.12); }
   .dock-category:first-of-type { border-top:0; }
   .dock-category-title { margin:0 2px 6px; color:#8fb6d8; font-size:9px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
@@ -625,6 +634,8 @@
 <div id="flash-overlay"></div>
 <nav id="atmos-tool-dock" aria-label="Permanent ATMOS tool inventory">
   <div class="dock-heading"><strong>ATMOS TOOL INVENTORY</strong><span>8 CATEGORIES</span></div>
+  <input id="dock-tool-search" class="dock-search" type="search" placeholder="Search all tools..." aria-label="Search ATMOS tools">
+  <div class="dock-shortcuts" role="group" aria-label="Tool filters"><button type="button" data-dock-filter="all" class="active">All tools</button><button type="button" data-dock-filter="favorites">★ Favorites</button><button type="button" data-dock-filter="recent">Recent</button></div>
   <div id="atmos-tool-categories"></div>
 </nav>
 <button class="icon-btn mapwx-map-control" id="btn-drawer" type="button" aria-label="Open interface settings" title="Interface & Layout"><img src="assets/atmos-filter-logo.webp" alt="" /></button>
@@ -1516,6 +1527,12 @@
   const TOOL_WINDOW_TITLES = {wildfires:'Wildfire Tracking',firms:'NASA Satellite Fire Detections',earthquakes:'Earthquakes',map:'Map & Navigation',earth:'3D Earth & Satellite',weather:'Current Weather',forecast:'Forecast',wxdetails:'Weather Details & Charts',alerts:'Weather Alerts',radar:'Radar',effects:'Weather Effects',cams:'Cameras & Observation',performance:'Performance & Diagnostics',interface:'Interface & Customization'};
   const toolWindows = {};
   let toolWindowZ = 50;
+  const DOCK_FAV_KEY='atmos3d_favorite_tools_v1', DOCK_RECENT_KEY='atmos3d_recent_tools_v1';
+  let dockFilter='all', dockQuery='';
+  function readDockList(key){try{const v=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(v)?v.filter(x=>typeof x==='string'):[];}catch(e){return[];}}
+  function writeDockList(key,items){try{localStorage.setItem(key,JSON.stringify(items));}catch(e){}}
+  function updateDockInventory(){const favorites=readDockList(DOCK_FAV_KEY),recent=readDockList(DOCK_RECENT_KEY);document.querySelectorAll('.dock-category').forEach(section=>{let visible=0;section.querySelectorAll('.dock-tool').forEach(button=>{const label=(button.dataset.toolLabel||'').toLowerCase(),category=(button.dataset.toolCategory||'').toLowerCase();const qm=!dockQuery||label.includes(dockQuery)||category.includes(dockQuery);const fm=dockFilter==='all'||(dockFilter==='favorites'&&favorites.includes(button.dataset.toolId))||(dockFilter==='recent'&&recent.includes(button.dataset.toolId));button.hidden=!(qm&&fm);if(!button.hidden)visible++;const star=button.querySelector('.dock-fav');if(star){const on=favorites.includes(button.dataset.toolId);star.setAttribute('aria-pressed',String(on));star.textContent=on?'★':'☆';star.title=on?'Remove favorite':'Add favorite';}});section.hidden=visible===0;});document.querySelectorAll('[data-dock-filter]').forEach(b=>b.classList.toggle('active',b.dataset.dockFilter===dockFilter));}
+  function recordDockUse(id){if(!id)return;const recent=readDockList(DOCK_RECENT_KEY).filter(x=>x!==id);recent.unshift(id);writeDockList(DOCK_RECENT_KEY,recent.slice(0,12));if(dockFilter==='recent')updateDockInventory();}
   function buildWorkspaceWindows() {
     const dock = $('atmos-tool-categories');
     const drawer = $('drawer');
@@ -1535,6 +1552,9 @@
         button.type = 'button'; button.className = 'dock-tool'; button.innerHTML = '<span class="dock-glyph" aria-hidden="true"></span><span class="dock-tool-label"></span>';
         button.querySelector('.dock-glyph').textContent = glyph;
         button.querySelector('.dock-tool-label').textContent = label;
+        const toolId=category+'::'+label;button.dataset.toolId=toolId;button.dataset.toolLabel=label.toLowerCase();button.dataset.toolCategory=category.toLowerCase();
+        const favorite=document.createElement('span');favorite.className='dock-fav';favorite.setAttribute('role','button');favorite.setAttribute('tabindex','0');favorite.setAttribute('aria-label','Add '+label+' to favorites');favorite.setAttribute('aria-pressed','false');favorite.textContent='☆';
+        const toggleFavorite=event=>{event.preventDefault();event.stopPropagation();const list=readDockList(DOCK_FAV_KEY);writeDockList(DOCK_FAV_KEY,list.includes(toolId)?list.filter(x=>x!==toolId):list.concat(toolId));updateDockInventory();};favorite.addEventListener('click',toggleFavorite);favorite.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){toggleFavorite(event);}});button.appendChild(favorite);
         if (target && panes[target]) {
           button.dataset.window = target;
           button.title = label + ' • Opens ' + TOOL_WINDOW_TITLES[target];
@@ -1580,10 +1600,13 @@
       restoreToolWindowState(key);
     });
     if (drawer) drawer.classList.remove('open');
+    const search=$('dock-tool-search');if(search&&!search.dataset.bound){search.dataset.bound='1';search.addEventListener('input',()=>{dockQuery=search.value.trim().toLowerCase();updateDockInventory();});}
+    document.querySelectorAll('[data-dock-filter]').forEach(b=>{if(!b.dataset.bound){b.dataset.bound='1';b.addEventListener('click',()=>{dockFilter=b.dataset.dockFilter;updateDockInventory();});}});updateDockInventory();
   }
   function openToolWindow(key) {
     const win = toolWindows[key]; if (!win) return;
     win.classList.add('open'); win.style.zIndex = String(++toolWindowZ);
+    document.querySelectorAll('.dock-tool').forEach(button=>{if(button.dataset.window===key)recordDockUse(button.dataset.toolId);});
     if (key === 'cams' && state.activeCamId) $('cam-viewer').classList.add('open');
     document.querySelectorAll('.dock-tool').forEach((button) => button.classList.toggle('active', button.dataset.window === key));
     saveToolWindowState(key);
