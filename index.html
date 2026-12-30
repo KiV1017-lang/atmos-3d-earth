@@ -1546,6 +1546,77 @@
   let toolWindowZ = 50;
   const DOCK_FAV_KEY='atmos3d_favorite_tools_v1', DOCK_RECENT_KEY='atmos3d_recent_tools_v1';
   let dockFilter='all', dockQuery='';
+  let selectedDockTool=null;
+  const TOOL_INFO_DESCRIPTIONS={
+    'Map':'Explore the interactive map, pan and zoom, and inspect available geographic layers.',
+    '3D Earth':'Switch to the interactive 3D globe view.',
+    'Satellite View':'View satellite basemaps when the map provider is available.',
+    'Map Layers':'Manage available map and overlay layers.',
+    'Navigation':'Use map navigation and orientation controls.',
+    'Locations':'Search and navigate to geographic locations.',
+    'Routes':'Route planning is not connected yet.',
+    'Compass':'Use map bearing and north-reset controls.',
+    'Full Screen':'Adjust the interface and display layout.',
+    'Weather':'Current conditions and location-based weather data.',
+    'Radar':'Weather radar imagery and timeline controls.',
+    'Storms':'Weather visual effects and storm-related display controls.',
+    'Wind':'Wind conditions and related weather metrics.',
+    'Temperature':'Temperature observations and forecast information.',
+    'Clouds':'Cloud-cover weather information.',
+    'Rainfall':'Precipitation information and forecast metrics.',
+    'Snow':'Snow-related weather information where supplied by the forecast source.',
+    'UV Index':'Ultraviolet index and sun exposure conditions.',
+    'Weather Alerts':'Official weather alerts where available from the alert feed.',
+    'Forecast':'Hourly and multi-day forecast views.',
+    'Saved Cities':'Location-based weather view. Saved-city management is not yet implemented.',
+    'Live Cameras':'Browse available public observation cameras.',
+    'Camera View':'Open the camera viewer and inspect a selected camera.',
+    'Camera Grid':'A multi-camera grid is not connected yet.',
+    'Camera Sources':'Inspect available camera source collections.',
+    'Observation':'View available camera and observation information.',
+    'Camera Search':'Search the available camera collection.',
+    'Wildfires':'Browse reported wildfire incidents and available perimeter overlays.',
+    'Satellite Fire Detections':'Inspect satellite thermal-anomaly detections. A detection is not a confirmed fire.',
+    'Earthquakes':'Browse recent earthquake events and event details.',
+    'Charts':'Open available weather charts and condition summaries.',
+    'Data Sources':'Inspect diagnostics and data-source availability.',
+    'Settings':'Adjust interface and application settings.',
+    'Interface':'Customize the interface and workspace layout.',
+    'Performance':'Inspect performance settings and diagnostics.'
+  };
+  const TOOL_INFO_SOURCES={
+    map:'MapLibre GL; satellite basemap provider and 2D fallback',
+    earth:'Three.js 3D globe; map fallback when unavailable',
+    weather:'Open-Meteo forecast API',
+    forecast:'Open-Meteo forecast API',
+    wxdetails:'Open-Meteo forecast API',
+    alerts:'National Weather Service alerts API',
+    radar:'RainViewer; optional NEXRAD layer',
+    effects:'Local visual effects; not a separate observation feed',
+    cams:'ALERTCalifornia / ArcGIS and HPWREN camera sources',
+    earthquakes:'USGS real-time GeoJSON feeds',
+    wildfires:'NIFC / WFIGS incident and perimeter services',
+    firms:'NASA FIRMS; requires your private MAP_KEY',
+    performance:'Browser and application diagnostics',
+    interface:'Local interface and layout controls'
+  };
+  function showDockToolInfo(label,category,target){
+    selectedDockTool={label,category,target};
+    const panel=$('tool-info-panel');if(!panel)return;
+    const ready=!!(target&&TOOL_WINDOW_TITLES[target]);
+    $('tool-info-title').textContent=label;
+    $('tool-info-category').textContent=category;
+    $('tool-info-description').textContent=TOOL_INFO_DESCRIPTIONS[label]||'This tool is listed in the ATMOS inventory. Its full functionality has not been implemented yet.';
+    const status=$('tool-info-status');status.textContent=ready?'Workspace available':'Coming Soon';status.classList.toggle('soon',!ready);
+    $('tool-info-source').textContent=ready?(TOOL_INFO_SOURCES[target]||'No separate external feed; uses workspace controls.'):'No live data connection implemented.';
+    const action=$('tool-info-open');action.hidden=!ready;action.textContent=ready?'Open '+(TOOL_WINDOW_TITLES[target]||label):'';
+    panel.hidden=false;
+    const toggle=document.querySelector('[data-tool-info-toggle]');if(toggle){toggle.classList.add('active');toggle.setAttribute('aria-pressed','true');}
+  }
+  function closeDockToolInfo(){
+    const panel=$('tool-info-panel');if(panel)panel.hidden=true;
+    const toggle=document.querySelector('[data-tool-info-toggle]');if(toggle){toggle.classList.remove('active');toggle.setAttribute('aria-pressed','false');}
+  }
   function readDockList(key){try{const v=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(v)?v.filter(x=>typeof x==='string'):[];}catch(e){return[];}}
   function writeDockList(key,items){try{localStorage.setItem(key,JSON.stringify(items));}catch(e){}}
   function updateDockInventory(){const favorites=readDockList(DOCK_FAV_KEY),recent=readDockList(DOCK_RECENT_KEY);document.querySelectorAll('.dock-category').forEach(section=>{let visible=0;section.querySelectorAll('.dock-tool').forEach(button=>{const label=(button.dataset.toolLabel||'').toLowerCase(),category=(button.dataset.toolCategory||'').toLowerCase();const qm=!dockQuery||label.includes(dockQuery)||category.includes(dockQuery);const fm=dockFilter==='all'||(dockFilter==='favorites'&&favorites.includes(button.dataset.toolId))||(dockFilter==='recent'&&recent.includes(button.dataset.toolId));button.hidden=!(qm&&fm);if(button.parentElement)button.parentElement.hidden=button.hidden;if(!button.hidden)visible++;const star=button.parentElement&&button.parentElement.querySelector('.dock-fav');if(star){const on=favorites.includes(button.dataset.toolId);star.setAttribute('aria-pressed',String(on));star.setAttribute('aria-label',(on?'Remove ':'Add ')+(button.querySelector('.dock-tool-label')?.textContent||'tool')+' '+(on?'from':'to')+' favorites');star.textContent=on?'★':'☆';star.title=on?'Remove favorite':'Add favorite';}});section.hidden=visible===0;});document.querySelectorAll('[data-dock-filter]').forEach(b=>b.classList.toggle('active',b.dataset.dockFilter===dockFilter));}
@@ -1554,6 +1625,13 @@
     const dock = $('atmos-tool-categories');
     const drawer = $('drawer');
     const panes = {};
+    if(!$('tool-info-panel')){
+      const info=document.createElement('aside');info.id='tool-info-panel';info.hidden=true;info.setAttribute('aria-live','polite');info.setAttribute('aria-label','Selected tool information');
+      info.innerHTML='<div class="tool-info-head"><div><div class="tool-info-kicker" id="tool-info-category">TOOL INFORMATION</div><h2 class="tool-info-title" id="tool-info-title">Select a tool</h2></div><button type="button" class="tool-info-close" id="tool-info-close" aria-label="Close tool information">×</button></div><p class="tool-info-description" id="tool-info-description">Choose an inventory item to see what it does and where its data comes from.</p><div class="tool-info-meta"><div><b>Status</b><span class="tool-info-status" id="tool-info-status">Ready</span></div><div><b>Source</b><span id="tool-info-source">Not selected</span></div></div><button type="button" class="tool-info-open" id="tool-info-open" hidden>Open workspace</button>';
+      document.body.appendChild(info);
+      $('tool-info-close').addEventListener('click',closeDockToolInfo);
+      $('tool-info-open').addEventListener('click',()=>{if(selectedDockTool&&selectedDockTool.target)openToolWindow(selectedDockTool.target);});
+    }
     Object.keys(TOOL_WINDOW_TITLES).forEach((key) => {
       const pane = $('tool-pane-' + key);
       if (pane) { pane.hidden = false; pane.removeAttribute('hidden'); panes[key] = pane; }
@@ -1576,10 +1654,11 @@
         if (target && panes[target]) {
           button.dataset.window = target;
           button.title = label + ' • Opens ' + TOOL_WINDOW_TITLES[target];
-          button.addEventListener('click', () => { recordDockUse(toolId); openToolWindow(target); });
+          button.addEventListener('click', () => { recordDockUse(toolId); showDockToolInfo(label,category,target); openToolWindow(target); });
         } else {
-          button.disabled = true; button.title = label + ' • Coming Soon';
+          button.classList.add('coming-soon'); button.title = label + ' • Coming Soon';
           button.setAttribute('aria-label', label + ', Coming Soon');
+          button.addEventListener('click', () => showDockToolInfo(label,category,null));
         }
         grid.appendChild(wrap);
       });
@@ -1619,7 +1698,7 @@
     });
     if (drawer) drawer.classList.remove('open');
     const search=$('dock-tool-search');if(search&&!search.dataset.bound){search.dataset.bound='1';search.addEventListener('input',()=>{dockQuery=search.value.trim().toLowerCase();updateDockInventory();});}
-    document.querySelectorAll('[data-dock-filter]').forEach(b=>{if(!b.dataset.bound){b.dataset.bound='1';b.addEventListener('click',()=>{dockFilter=b.dataset.dockFilter;updateDockInventory();});}});updateDockInventory();
+    document.querySelectorAll('[data-dock-filter]').forEach(b=>{if(!b.dataset.bound){b.dataset.bound='1';b.addEventListener('click',()=>{dockFilter=b.dataset.dockFilter;updateDockInventory();});}});const infoToggle=document.querySelector('[data-tool-info-toggle]');if(infoToggle&&!infoToggle.dataset.bound){infoToggle.dataset.bound='1';infoToggle.addEventListener('click',()=>{const panel=$('tool-info-panel');if(panel.hidden){if(selectedDockTool)showDockToolInfo(selectedDockTool.label,selectedDockTool.category,selectedDockTool.target);else showDockToolInfo('Tool information','ATMOS',null);}else closeDockToolInfo();});}updateDockInventory();
   }
   function openToolWindow(key) {
     const win = toolWindows[key]; if (!win) return;
