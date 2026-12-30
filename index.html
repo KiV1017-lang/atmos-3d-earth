@@ -515,7 +515,7 @@
   .dock-tool:disabled::after { content:"SOON"; position:absolute; top:2px; right:3px; font:7px var(--mono); color:#fbbf24; }
   .dock-tool-label { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .tool-window { position:fixed; z-index:46; display:none; flex-direction:column; min-width:290px; width:min(390px,calc(100vw - 28px));
-    max-width:calc(100vw - 20px); max-height:calc(100vh - 32px); min-height:180px; overflow:hidden;
+    max-width:calc(100vw - 20px); max-height:calc(100vh - 32px); min-height:180px; overflow:hidden; resize:both;
     background:rgba(7,14,28,.96); border:1px solid rgba(92,165,220,.38); border-radius:14px;
     box-shadow:0 20px 55px rgba(0,0,0,.58); backdrop-filter:blur(18px); pointer-events:auto; }
   .tool-window.open { display:flex; }
@@ -544,6 +544,9 @@
     .dock-tool { flex:0 0 48px; min-height:62px; }
     .tool-window, .tool-window.maximized { left:8px !important; right:8px !important; top:8px !important; bottom:130px !important; width:auto !important; height:auto !important; max-width:none; max-height:none; }
     .top-left { width:min(330px,calc(100vw - 28px)); }
+    .top-right { bottom:130px !important; }
+    #radar-bar, body.cam-open #radar-bar { bottom:246px; }
+    #cam-viewer { bottom:260px; }
   }
 
   @media (max-width: 720px) {
@@ -573,16 +576,7 @@
   <div id="atmos-tool-categories"></div>
 </nav>
 <button class="icon-btn mapwx-map-control" id="btn-drawer" type="button" aria-label="Open interface settings" title="Interface & Layout"><img src="assets/atmos-filter-logo.webp" alt="" /></button>
-  <nav class="tool-launcher-menu interactive" id="tool-launcher-menu" aria-label="ATMOS tools" hidden>
-    <button class="tool-launcher-item" data-tool-panel="map" title="Map & Navigation"><span>⌖</span><small>Map</small></button>
-    <button class="tool-launcher-item" data-tool-panel="earth" title="3D Earth & Satellite"><span>🌐</span><small>Earth</small></button>
-    <button class="tool-launcher-item" data-tool-panel="weather" title="Weather"><span>☁</span><small>Weather</small></button>
-    <button class="tool-launcher-item" data-tool-panel="radar" title="Radar"><span>◉</span><small>Radar</small></button>
-    <button class="tool-launcher-item" data-tool-panel="effects" title="Weather Effects"><span>☂</span><small>Effects</small></button>
-    <button class="tool-launcher-item" data-tool-panel="cams" title="Cameras"><span>▣</span><small>Cameras</small></button>
-    <button class="tool-launcher-item" data-tool-panel="performance" title="Performance & Diagnostics"><span>⚙</span><small>Performance</small></button>
-    <button class="tool-launcher-item" data-tool-panel="interface" title="Sound & Interface"><span>♫</span><small>Interface</small></button>
-  </nav>
+
 
 <div id="hud">
   <div class="glass interactive" id="error-banner">
@@ -1476,6 +1470,7 @@
       document.body.appendChild(win);
       toolWindows[key] = win;
       win.addEventListener('pointerdown', () => { win.style.zIndex = String(++toolWindowZ); });
+      win.addEventListener('pointerup', () => saveToolWindowState(key));
       win.querySelector('[data-win-close]').addEventListener('click', () => closeToolWindow(key));
       win.querySelector('[data-win-min]').addEventListener('click', () => { win.classList.remove('open','maximized'); saveToolWindowState(key); });
       win.querySelector('[data-win-max]').addEventListener('click', () => { win.classList.toggle('maximized'); win.classList.add('open'); win.style.zIndex = String(++toolWindowZ); saveToolWindowState(key); });
