@@ -1998,7 +1998,7 @@
       const csv=await response.text();
       if(/^\s*(invalid|error|unauthorized|forbidden)/i.test(csv))throw new Error(csv.slice(0,180));
       const rows=firmsCsvRows(csv);
-      const header=(csv.split(/\\r?\\n/,1)[0]||'').split(',').map(v=>v.trim().replace(/^\"|\"$/g,'').toLowerCase());
+      const header=(csv.split(String.fromCharCode(10),1)[0]||'').replaceAll(String.fromCharCode(13),'').split(',').map(v=>v.trim().replace(/^\"|\"$/g,'').toLowerCase());
       const validHeader=header.includes('latitude')&&header.includes('longitude')&&header.includes('acq_date');
       if(!rows.length&&!validHeader)throw new Error('NASA returned an empty or unrecognized CSV response.');
       firmsFeatures=rows.filter(r=>r.latitude!==''&&r.longitude!==''&&Number.isFinite(Number(r.latitude))&&Number.isFinite(Number(r.longitude))&&Math.abs(Number(r.latitude))<=90&&Math.abs(Number(r.longitude))<=180).map((r,index)=>{
