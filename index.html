@@ -3153,33 +3153,64 @@
   /* =========================================================
      RADAR, WEATHER & GEOCODING
      ========================================================= */
-  let rvLayers = [];
+  let rvLayers = [], radarRequestToken = 0, radarLastSuccess = 0;
   function clearRainViewer() {
+    radarRequestToken++;
     stopRadarLoop();
     if (map) for (const id of rvLayers) { if (map.getLayer(id)) map.removeLayer(id); if (map.getSource(id)) map.removeSource(id); }
     rvLayers = []; state.radarFrames = []; state.radarIdx = 0;
   }
   async function loadRainViewer() {
     if (!mapReady) return showToast('Radar requires WebGL 3D map');
-    $('radar-status').textContent = 'Loading...'; clearRainViewer();
+    const requestId = ++radarRequestToken;
+    $('radar-status').textContent = 'Loading RainViewer…';
     try {
       const r = await fetchWithTimeout('https://api.rainviewer.com/public/weather-maps.json', 8000);
       if (!r.ok) throw new Error('HTTP ' + r.status);
-      const d = await r.json(), host = d.host || 'https://tilecache.rainviewer.com';
+      const d = await r.json();
+      const host = d.host || 'https://tilecache.rainviewer.com';
       const past = d.radar && Array.isArray(d.radar.past) ? d.radar.past.slice(-10) : [];
-      if (!past.length) throw new Error('Empty');
-      state.radarFrames = past.map((f) => ({ time: f.time, url: `${host}${f.path}/256/{z}/{x}/{y}/2/1_1.png` }));
-      const before = map.getLayer('roads-layer') ? 'roads-layer' : undefined;
-      for (let i = 0; i < state.radarFrames.length; i++) {
-        const id = `rv-frame-${i}`;
-        map.addSource(id, { type: 'raster', tiles: [state.radarFrames[i].url], tileSize: 256, maxzoom: 7 });
-        map.addLayer({ id, type: 'raster', source: id, paint: { 'raster-opacity': 0, 'raster-fade-duration': 0 } }, before);
-        rvLayers.push(id);
+      if (!past.length) throw new Error('RainViewer returned no radar frames');
+      const frames = past.filter(f => f && Number.isFinite(Number(f.time)) && typeof f.path === 'string' && f.path.startsWith('/') )
+        .map(f => ({ time: Number(f.time), url: `${host}${f.path}/256/{z}/{x}/{y}/2/1_1.png` }));
+      if (!frames.length) throw new Error('RainViewer returned no valid timestamped frame paths');
+      if (requestId !== radarRequestToken || state.radarMode !== 'rainviewer') return;
+      clearRainViewer();
+      const installRequestId = radarRequestToken;
+      try {
+        const before = map.getLayer('roads-layer') ? 'roads-layer' : undefined;
+        for (let i = 0; i < frames.length; i++) {
+          const id = `rv-frame-${i}`;
+          map.addSource(id, { type: 'raster', tiles: [frames[i].url], tileSize: 256, maxzoom: 7 });
+          map.addLayer({ id, type: 'raster', source: id, paint: { 'raster-opacity': 0, 'raster-fade-duration': 0 } }, before);
+          rvLayers.push(id);
+        }
+        if (installRequestId !== radarRequestToken || state.radarMode !== 'rainviewer') {
+          clearRainViewer();
+          return;
+        }
+        state.radarFrames = frames;
+        $('radar-scrubber').max = String(frames.length - 1);
+        showRainViewerFrame(frames.length - 1);
+        radarLastSuccess = Date.now();
+        $('radar-bar').classList.add('open');
+        $('radar-status').textContent = `LIVE · ${frames.length} frames · ${new Date(radarLastSuccess).toLocaleTimeString()}`;
+        startRadarLoop();
+      } catch (installError) {
+        stopRadarLoop();
+        if (map) for (const id of rvLayers) { if (map.getLayer(id)) map.removeLayer(id); if (map.getSource(id)) map.removeSource(id); }
+        rvLayers = []; state.radarFrames = []; state.radarIdx = 0;
+        throw installError;
       }
-      $('radar-scrubber').max = String(state.radarFrames.length - 1);
-      showRainViewerFrame(state.radarFrames.length - 1);
-      $('radar-bar').classList.add('open'); $('radar-status').textContent = `${state.radarFrames.length} frames`; startRadarLoop();
-    } catch (e) { $('radar-status').textContent = 'Unavailable'; showToast('RainViewer unavailable — try US NEXRAD'); }
+    } catch (e) {
+      if (requestId !== radarRequestToken || state.radarMode !== 'rainviewer') return;
+      const hasPreviousFrames = state.radarFrames.length > 0 && rvLayers.length > 0;
+      $('radar-status').textContent = hasPreviousFrames
+        ? `STALE · last RainViewer update ${radarLastSuccess ? new Date(radarLastSuccess).toLocaleTimeString() : 'unknown'}`
+        : 'OFFLINE · RainViewer unavailable';
+      if (hasPreviousFrames) startRadarLoop();
+      showToast('RainViewer unavailable — ' + (hasPreviousFrames ? 'showing the previous radar frames' : 'try US NEXRAD'));
+    }
   }
   function showRainViewerFrame(idx) {
     if (!state.radarFrames.length) return;
