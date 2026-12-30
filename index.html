@@ -1980,9 +1980,7 @@
     finally{button.disabled=false;button.textContent='Search Airports';}
   }
   function openExternalAircraftMap(){
-    const url='https://globe.adsb.lol/';
-    const opened=window.open(url,'_blank','noopener,noreferrer');
-    if(!opened)showToast('Allow pop-ups to open the external aircraft tracker.');
+    window.open('https://globe.adsb.lol/','_blank','noopener,noreferrer');
   }
   function setupAviationTool(){
     const pane=$('tool-pane-aviation');if(!pane||$('aviation-workspace'))return;
