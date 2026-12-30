@@ -1479,7 +1479,7 @@
       '<div class="fire-summary"><div class="fire-stat"><b id="fire-count">—</b><small>Active incidents</small></div><div class="fire-stat"><b id="fire-acres">—</b><small>Reported acres</small></div><div class="fire-stat"><b id="fire-largest">—</b><small>Largest incident</small></div></div>' +
       '<div id="fire-updated" class="quake-source-note" style="font:9px var(--mono);color:var(--muted);">Source: NIFC WFIGS current incident locations. No simulated fires.</div></div>' +
       '<div class="section"><div class="section-label"><span>Active Incidents</span><span id="fire-list-count" style="font:9px var(--mono);color:var(--muted);">0 incidents</span></div><div class="fire-layout"><div class="fire-list" id="fire-list"><div class="fire-empty">Open this tool to load current incident data.</div></div><div class="fire-detail" id="fire-detail">Select an incident to inspect its reported size, location, discovery date and containment information.</div></div></div>' +
-      '<div class="wx-source-note">Operational incident locations are updated from IRWIN by NIFC. Reported size and containment can lag field conditions. Not an emergency alert or evacuation system.</div>'
+      '<div class="wx-source-note">Operational incident locations are updated from IRWIN by NIFC. Reported size and containment can lag field conditions. Map markers require the MapLibre map; the incident list remains available in 2D fallback. Not an emergency alert or evacuation system.</div>'
     );
     panels.earthquakes.insertAdjacentHTML('beforeend',
       '<div class="section"><div class="section-label"><span>USGS Earthquake Feed</span><span id="quake-status" class="quake-status">NOT LOADED</span></div>' +
@@ -1569,7 +1569,6 @@
     saveToolWindowState(key);
     if (key === 'cams') { updateCamStats(); renderActiveCamInfo(); renderNearbyCameras(); }
     if (key === 'earthquakes' && (!earthquakeLastSuccess || Date.now()-earthquakeLastSuccess>180000)) fetchEarthquakes();
-    if (key === 'wildfires' && (!wildfireLastSuccess || Date.now()-wildfireLastSuccess>180000)) fetchWildfires();
     if (key === 'wildfires' && (!wildfireLastSuccess || Date.now()-wildfireLastSuccess>180000)) fetchWildfires();
   }
   function closeToolWindow(key) {
@@ -1740,8 +1739,9 @@
     const date=new Date(typeof value==='number'?value:String(value));
     return Number.isFinite(date.getTime())?date.toLocaleString([], {dateStyle:'medium',timeStyle:'short'}):'Not reported';
   }
+  function fireHasNumber(value) { return value!==null && value!==undefined && value!=='' && Number.isFinite(Number(value)); }
   function fireNumber(value, decimals=0) {
-    const n=Number(value); return Number.isFinite(n)?n.toLocaleString([], {maximumFractionDigits:decimals}):'Not reported';
+    const n=Number(value); return fireHasNumber(value)?n.toLocaleString([], {maximumFractionDigits:decimals}):'Not reported';
   }
   function filteredWildfires() {
     const categories=($('fire-category')?.value||'WF,CX').split(',');
@@ -1762,8 +1762,8 @@
     const type=({WF:'Wildfire',CX:'Incident complex',RX:'Prescribed fire'})[p.IncidentTypeCategory]||'Incident';
     const rows=[
       'Type: '+type,
-      'Reported size: '+(Number.isFinite(Number(p.IncidentSize))?fireNumber(p.IncidentSize)+' acres':'Not reported'),
-      'Containment: '+(Number.isFinite(Number(p.PercentContained))?fireNumber(p.PercentContained,1)+'%':'Not reported'),
+      'Reported size: '+(fireHasNumber(p.IncidentSize)?fireNumber(p.IncidentSize)+' acres':'Not reported'),
+      'Containment: '+(fireHasNumber(p.PercentContained)?fireNumber(p.PercentContained,1)+'%':'Not reported'),
       'Location: '+[p.POOCity,p.POOCounty,p.POOState].filter(Boolean).join(', '),
       'Discovered: '+fireDate(p.FireDiscoveryDateTime),
       'Last modified: '+fireDate(p.ModifiedOnDateTime_dt),
@@ -1802,8 +1802,8 @@
     if(!filtered.length){const empty=document.createElement('div');empty.className='fire-empty';empty.textContent=wildfireFeatures.length?'No incidents match these filters.':'No incident records were returned.';list.appendChild(empty);}
     filtered.slice(0,150).forEach(feature=>{
       const p=feature.properties||{},button=document.createElement('button');button.type='button';button.className='fire-item';button.dataset.fireId=feature.id;
-      const title=document.createElement('strong');title.textContent=(p.IncidentName||'Unnamed incident')+' · '+(Number.isFinite(Number(p.IncidentSize))?' '+fireNumber(p.IncidentSize)+' ac':'size n/r');button.appendChild(title);
-      const meta=document.createElement('span');meta.textContent=[p.POOCity,p.POOState].filter(Boolean).join(', ')+' · '+(Number.isFinite(Number(p.PercentContained))?fireNumber(p.PercentContained,1)+'% contained':'containment n/r');button.appendChild(meta);
+      const title=document.createElement('strong');title.textContent=(p.IncidentName||'Unnamed incident')+' · '+(fireHasNumber(p.IncidentSize)?' '+fireNumber(p.IncidentSize)+' ac':'size n/r');button.appendChild(title);
+      const meta=document.createElement('span');meta.textContent=[p.POOCity,p.POOState].filter(Boolean).join(', ')+' · '+(fireHasNumber(p.PercentContained)?fireNumber(p.PercentContained,1)+'% contained':'containment n/r');button.appendChild(meta);
       button.addEventListener('click',()=>selectWildfire(feature.id,true));list.appendChild(button);
     });
     const stillExists=filtered.some(f=>String(f.id)===String(wildfireSelectedId));
@@ -1850,7 +1850,7 @@
       wildfireFeatures=data.features.filter(f=>f&&f.geometry?.type==='Point'&&Array.isArray(f.geometry.coordinates)&&Number.isFinite(f.geometry.coordinates[0])&&Number.isFinite(f.geometry.coordinates[1])).map(f=>({...f,id:f.id??f.properties?.OBJECTID}));
       wildfireLastSuccess=Date.now();
       const serviceTime=Number(data.properties?.lastEditDate||data.metadata?.generated);
-      $('fire-updated').textContent='NIFC WFIGS / IRWIN · Retrieved '+new Date(wildfireLastSuccess).toLocaleString()+(serviceTime?' · Service update '+new Date(serviceTime).toLocaleString():'')+' · Source refresh cycle approx. 5 min.';
+      $('fire-updated').textContent='NIFC WFIGS / IRWIN · Retrieved '+new Date(wildfireLastSuccess).toLocaleString()+(serviceTime?' · Service update '+new Date(serviceTime).toLocaleString():'')+' · Source refresh cycle approx. 5 min.'+(data.exceededTransferLimit?' · Service result limit reached; list may be incomplete.':'')+(mapFallbackActive?' · Map markers unavailable in 2D fallback; list remains available.':'');
       fireStatus('LIVE · '+wildfireFeatures.length+' RECORDS','live');
       renderWildfires();
     }catch(error){
