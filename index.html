@@ -1088,7 +1088,7 @@
     unit: 'F',
     lat: 34.8, lon: -118.2, zoom: 6.0, pitch: 18, bearing: 0,
     locationName: 'Southern California',
-    weather: null, isLive: false,
+    weather: null, isLive: false, weatherSource: 'none', lastWxLiveAt: 0,
     fxOverride: 'auto', fxCurrent: 'cloudy',
     radarMode: 'off', radarOpacity: 0.65, radarPlaying: false, radarFrames: [], radarIdx: 0, radarTimer: null,
     labelsOn: true, terrainOn: true, terrainExag: 1.5, buildingsOn: false, skyOn: true, buildingsAdded: false,
@@ -3199,11 +3199,16 @@
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,visibility,uv_index,dew_point_2m&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,relative_humidity_2m,visibility&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,uv_index_max,sunrise,sunset&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=14`;
     try {
       const r = await fetchWithTimeout(url, 9000); if (!r.ok) throw new Error('HTTP ' + r.status);
-      state.weather = await r.json(); state.isLive = true;
+      state.weather = await r.json(); state.isLive = true; state.weatherSource = 'live'; state.lastWxLiveAt = Date.now();
       $('live-status').classList.remove('sim'); $('live-status-text').textContent = 'LIVE'; setDiag('wx', 'Open-Meteo Live', 'ok'); renderWeather();
     } catch (e) {
-      state.isLive = false; $('live-status').classList.add('sim'); $('live-status-text').textContent = 'OFFLINE'; setDiag('wx', 'Fallback Sim', 'warn');
+      state.isLive = false;
+      const hasLastLiveData = state.weatherSource === 'live' && !!state.weather;
+      $('live-status').classList.add('sim');
+      $('live-status-text').textContent = hasLastLiveData ? 'STALE' : 'OFFLINE';
+      setDiag('wx', hasLastLiveData ? 'Open-Meteo Stale' : 'Fallback Sim', 'warn');
       if (!state.weather) {
+        state.weatherSource = 'simulated';
         const baseT = Math.round(78 - Math.abs(lat - 15) * 0.85), now = new Date();
         state.weather = {
           current: { temperature_2m: baseT, apparent_temperature: baseT - 1, relative_humidity_2m: 44, is_day: (now.getHours() >= 6 && now.getHours() < 19) ? 1 : 0, weather_code: 2, surface_pressure: 1014, wind_speed_10m: 9, wind_direction_10m: 265 },
@@ -3244,7 +3249,7 @@
     put('wx-uv',Number.isFinite(c.uv_index)?c.uv_index.toFixed(1):'--');
     put('wx-dew',Number.isFinite(c.dew_point_2m)?fmtTemp(c.dew_point_2m)+'°':'--');
     if(d&&d.sunrise&&d.sunset&&d.sunrise[0]&&d.sunset[0]){const fmt=v=>new Date(v).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});put('wx-sun',fmt(d.sunrise[0])+' / '+fmt(d.sunset[0]));}else put('wx-sun','--');
-    put('wx-detail-updated',state.isLive?'LIVE DATA':'SIMULATED');
+    put('wx-detail-updated',state.isLive?'LIVE DATA':(state.weatherSource==='live'?'STALE · LAST LIVE '+(state.lastWxLiveAt?new Date(state.lastWxLiveAt).toLocaleTimeString():''):'SIMULATED'));
     const start=w.hourly&&w.hourly.time?Math.max(0,w.hourly.time.findIndex(t=>new Date(t).getTime()>=Date.now()-30*60000)):0,vals=w.hourly&&w.hourly.temperature_2m?w.hourly.temperature_2m.slice(start,start+48):[],chart=$('wx-temp-chart');
     if(chart&&vals.length){const mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals),span=Math.max(1,mx-mn);chart.innerHTML=vals.map((v,i)=>'<div class="wx-chart-bar" title="'+i+'h: '+fmtTemp(v)+'°" style="height:'+Math.max(8,((v-mn)/span)*54+8)+'px"></div>').join('');}
   }
@@ -3258,7 +3263,7 @@
   function renderWeather() {
     const w = state.weather; if (!w || !w.current) return;
     const c = w.current, info = wmoInfo(c.weather_code, c.is_day);
-    $('wx-icon').textContent = info.icon; $('wx-desc').textContent = info.desc + (state.isLive ? '' : ' (simulated)');
+    $('wx-icon').textContent = info.icon; $('wx-desc').textContent = info.desc + (state.isLive ? '' : (state.weatherSource === 'live' ? ' (last live data · stale)' : ' (simulated)'));
     $('wx-temp').textContent = `${fmtTemp(c.temperature_2m)}°`; $('m-feels').textContent = `${fmtTemp(c.apparent_temperature)}°`;
     $('m-wind').textContent = `${fmtWind(c.wind_speed_10m)} ${degToCompass(c.wind_direction_10m)}`;
     $('m-humid').textContent = `${Math.round(c.relative_humidity_2m)}%`; $('m-press').textContent = `${Math.round(c.surface_pressure)} hPa`;
