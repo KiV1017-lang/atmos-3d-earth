@@ -131,8 +131,10 @@
     transition: all 0.16s ease; padding: 6px 9px; white-space: nowrap; text-decoration: none;
   }
   .icon-btn { width: 29px; height: 29px; padding: 0; flex-shrink: 0; }
-  .mapwx-icon-btn { width: 36px; height: 36px; border-radius: 11px; background: linear-gradient(145deg, rgba(14,165,233,0.24), rgba(29,78,216,0.2)); border-color: rgba(56,189,248,0.42); box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 0 14px rgba(56,189,248,0.12); }
-  .mapwx-icon-btn svg { width: 21px; height: 21px; }
+  .mapwx-map-control { position: fixed; right: 12px; bottom: 112px; z-index: 30; width: 48px; height: 48px; padding: 2px; border-radius: 15px; overflow: hidden; border: 1px solid rgba(56,189,248,0.72); background: rgba(3,10,25,0.92); box-shadow: 0 0 18px rgba(0,153,255,0.38), inset 0 0 10px rgba(56,189,248,0.16); }
+  .mapwx-map-control img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 12px; }
+  .mapwx-map-control:hover { transform: translateY(-1px); box-shadow: 0 0 24px rgba(0,153,255,0.58); }
+  .mapwx-map-control.active { border-color: #7dd3fc; box-shadow: 0 0 24px rgba(56,189,248,0.62); }
   .icon-btn:hover, .pill-btn:hover { background: rgba(56, 189, 248, 0.18); border-color: var(--border-bright); color: #fff; }
   .icon-btn.active, .pill-btn.active {
     background: rgba(56, 189, 248, 0.26); border-color: var(--accent); color: #e0f2fe;
@@ -485,6 +487,7 @@
 <canvas id="globe-fallback-canvas"></canvas>
 <canvas id="fx-canvas"></canvas>
 <div id="flash-overlay"></div>
+<button class="icon-btn mapwx-map-control" id="btn-drawer" type="button" aria-label="Open Map and Weather panel" title="Map &amp; WX controls"><img src="assets/atmos-filter-logo.webp" alt="" /></button>
 
 <div id="hud">
   <div class="glass interactive" id="error-banner">
@@ -558,7 +561,7 @@
           <span>Sound</span>
         </button>
         <button class="pill-btn" id="btn-zen" title="Hide UI">Zen</button>
-        <button class="icon-btn mapwx-icon-btn" id="btn-drawer" type="button" aria-label="Open Map and Weather panel" title="Map &amp; WX controls"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/><path d="M16.5 8.5a3 3 0 0 1 5.2 2.1c0 1.5-1.1 2.4-2.6 2.4h-3.2a2 2 0 0 1 .6-4.5z" fill="#38bdf8" fill-opacity=".22"/></svg></button>
+        <!-- Map & WX control is positioned beside the map zoom controls. -->
       </div>
     </div>
   </div>
