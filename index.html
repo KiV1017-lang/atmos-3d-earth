@@ -2352,9 +2352,9 @@
       renderNearbyCameras();
       updateCamStats();
     }
-    const done = () => {
+    const done = (successful = true) => {
       state.camsLoading = false;
-      state.camsLastSync = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      if (successful) state.camsLastSync = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       if (resyncBtn) { resyncBtn.textContent = 'Resync Feed'; resyncBtn.disabled = false; }
       updateCamStats();
       renderActiveCamInfo();
@@ -2408,14 +2408,25 @@
         }
       } catch (e) {}
 
-      if (!state.cams.length) state.cams = VERIFIED_HPWREN_STARTERS.slice();
-      $('cam-status-lbl').textContent = `${state.cams.length} starter`;
-      setDiag('cams', `Starter (${state.cams.length} HPWREN)`, 'warn');
+      const hasCachedFeed = state.cams.length > 0 && state.camsSource && state.camsSource !== 'starter';
+      if (!state.cams.length) {
+        state.cams = VERIFIED_HPWREN_STARTERS.slice();
+        state.camsSource = 'starter';
+      }
+      if (hasCachedFeed) {
+        $('cam-status-lbl').textContent = `${state.cams.length} cached · stale`;
+        setDiag('cams', `Stale ${String(state.camsSource).toUpperCase()} (${state.cams.length})`, 'warn');
+      } else {
+        $('cam-status-lbl').textContent = `${state.cams.length} starter`;
+        setDiag('cams', `Starter (${state.cams.length} HPWREN)`, 'warn');
+      }
       noteErr('Live cam APIs blocked/offline');
-      if (manual) showToast('Live camera APIs unreachable — using starter list');
-      done();
+      if (manual) showToast(hasCachedFeed ? 'Camera refresh failed — showing previously loaded records' : 'Live camera APIs unreachable — using starter list');
+      done(false);
     } catch (err) {
-      done();
+      $('cam-status-lbl').textContent = state.camsSource === 'starter' ? `${state.cams.length} starter` : `${state.cams.length} cached · stale`;
+      setDiag('cams', state.camsSource === 'starter' ? `Starter (${state.cams.length} HPWREN)` : `Stale ${String(state.camsSource || 'feed').toUpperCase()} (${state.cams.length})`, 'warn');
+      done(false);
     }
   }
 
