@@ -755,8 +755,8 @@
           <div class="toggle-row"><span>Show Camera Markers</span><div class="switch on" id="sw-cams" role="switch" aria-checked="true"></div></div>
           <div class="toggle-row"><span>Directional FOV Cones</span><div class="switch on" id="sw-cam-cones" role="switch" aria-checked="true"></div></div>
           <div class="slider-row">
-            <div class="section-label"><span>Cone Range</span><span id="lbl-cone-km" style="font-family:var(--mono);">18 km</span></div>
-            <input id="sl-cam-cone-km" type="range" min="5" max="45" step="1" value="18" />
+            <div class="section-label"><span>Cone Range</span><span id="lbl-cone-km" style="font-family:var(--mono);">5 km</span></div>
+            <input id="sl-cam-cone-km" type="range" min="5" max="45" step="1" value="5" />
           </div>
           <div class="toggle-row"><span>Hide Offline Cameras</span><div class="switch" id="sw-cam-hide-off" role="switch" aria-checked="false"></div></div>
           <div class="toggle-row"><span>PTZ Cameras Only</span><div class="switch" id="sw-cam-ptz-only" role="switch" aria-checked="false"></div></div>
@@ -916,7 +916,7 @@
     mapEngine: 'none', globeEngine: 'none', satOk: false, satErrs: 0, demErrs: 0,
     drawerTab: 'map',
     camsOn: true, camConesOn: true, camHideOff: false, camPtzOnly: false, camFilter: 'all',
-    camConeRangeKm: 18, camRefreshSec: 60, camSort: 'dist', camDirQuery: '',
+    camConeRangeKm: 5, camRefreshSec: 60, camSort: 'dist', camDirQuery: '',
     cams: [], camsSource: 'starter', camsLastSync: null, camsLoading: false, activeCamId: null,
     camFavs: new Set(),
     camAutoOn: true, camAutoTimer: null, camCountdown: 60, camLoopPlaying: false, camLoopTimer: null,
@@ -1503,7 +1503,7 @@
         properties: { id: c.id, name: c.name, network: c.network, offline: c.offline ? 1 : 0, sel: isSel ? 1 : 0 }
       });
       if (state.camConesOn && c.pan !== null) {
-        const rangeKm = isSel ? Math.max(baseKm + 10, Math.round(baseKm * 1.55)) : baseKm;
+        const rangeKm = baseKm;
         cones.push({
           type: 'Feature',
           geometry: { type: 'Polygon', coordinates: [buildConePolygon(c.lat, c.lon, c.pan, c.fov || 60, rangeKm)] },
@@ -1950,7 +1950,7 @@
         if (sx < -40 || sx > w + 40 || sy < -40 || sy > h + 40) continue;
         const isSel = c.id === state.activeCamId;
         if (state.camConesOn && c.pan !== null) {
-          const kmScale = (state.camConeRangeKm || 18) / 18, rPx = (isSel ? 34 : 20) * kmScale, a0 = ((c.pan - (c.fov || 60) / 2) - 90) * Math.PI / 180, a1 = ((c.pan + (c.fov || 60) / 2) - 90) * Math.PI / 180;
+          const kmScale = (state.camConeRangeKm || 5) / 18, rPx = (isSel ? 34 : 20) * kmScale, a0 = ((c.pan - (c.fov || 60) / 2) - 90) * Math.PI / 180, a1 = ((c.pan + (c.fov || 60) / 2) - 90) * Math.PI / 180;
           fbCtx.fillStyle = isSel ? 'rgba(251,191,36,0.3)' : (c.network === 'hpwren' ? 'rgba(52,211,153,0.18)' : 'rgba(56,189,248,0.18)');
           fbCtx.beginPath(); fbCtx.moveTo(sx, sy); fbCtx.arc(sx, sy, rPx, a0, a1); fbCtx.closePath(); fbCtx.fill();
         }
@@ -2490,6 +2490,11 @@
       const el = $(id); el.addEventListener('click', () => { const on = !el.classList.contains('on'); el.classList.toggle('on', on); el.setAttribute('aria-checked', String(on)); fn(on); });
     };
     const toggleCamsAll = (on) => {
+      if (on) {
+        state.camConeRangeKm = 5;
+        $('sl-cam-cone-km').value = '5';
+        $('lbl-cone-km').textContent = '5 km';
+      }
       state.camsOn = on; $('sw-cams').classList.toggle('on', on); $('sw-cams').setAttribute('aria-checked', String(on));
       updateCameraMapLayers();
     };
