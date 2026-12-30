@@ -885,6 +885,20 @@
             <span class="diag-k">Last Note</span><span class="diag-v" id="diag-err">None</span>
           </div>
         </div>
+        <div class="section">
+          <div class="section-label"><span>System Health Monitor</span><button class="pill-btn" id="system-health-refresh" style="padding:2px 7px;font-size:10px;">Refresh Status</button></div>
+          <div class="diag-grid" id="system-health-grid" aria-live="polite">
+            <span class="diag-k">Weather</span><span class="diag-v warn" id="health-weather">NOT CHECKED</span>
+            <span class="diag-k">Radar</span><span class="diag-v warn" id="health-radar">NOT CHECKED</span>
+            <span class="diag-k">Cameras</span><span class="diag-v warn" id="health-cameras">NOT CHECKED</span>
+            <span class="diag-k">Earthquakes</span><span class="diag-v warn" id="health-quakes">NOT CHECKED</span>
+            <span class="diag-k">Wildfire Incidents</span><span class="diag-v warn" id="health-wildfires">NOT CHECKED</span>
+            <span class="diag-k">Fire Perimeters</span><span class="diag-v warn" id="health-perimeters">NOT CHECKED</span>
+            <span class="diag-k">NASA FIRMS</span><span class="diag-v warn" id="health-firms">NOT CHECKED</span>
+            <span class="diag-k">Last Status Check</span><span class="diag-v" id="health-checked">Waiting...</span>
+          </div>
+          <div class="hint" style="margin-top:7px;">Status reflects the latest successful retrieval known in this browser session. “Ready” or “key saved” does not mean a live feed has been tested.</div>
+        </div>
       </div>
 
       <!-- CATEGORY 2: CAMERAS CONTROL & INFO PANEL -->
@@ -1709,6 +1723,7 @@
     document.querySelectorAll('.dock-tool').forEach((button) => button.classList.toggle('active', button.dataset.window === key));
     saveToolWindowState(key);
     if (key === 'cams') { updateCamStats(); renderActiveCamInfo(); renderNearbyCameras(); }
+    if (key === 'performance') renderSystemHealth();
     if (key === 'earthquakes' && (!earthquakeLastSuccess || Date.now()-earthquakeLastSuccess>180000)) fetchEarthquakes();
     if (key === 'wildfires' && (!wildfireLastSuccess || Date.now()-wildfireLastSuccess>180000)) fetchWildfires();
     if (key === 'firms' && (!firmsLastSuccess || Date.now()-firmsLastSuccess>180000)) fetchFirmsDetections();
@@ -1741,6 +1756,34 @@
       if (saved.maximized) win.classList.add('maximized');
       if (saved.open) win.classList.add('open');
     } catch (e) {}
+  }
+
+  function renderSystemHealth() {
+    const now=Date.now(), age=stamp=>stamp?Math.max(0,now-stamp):Infinity;
+    const stampText=stamp=>stamp?new Date(stamp).toLocaleTimeString():'never';
+    const recent=(stamp,limit)=>!!stamp&&age(stamp)<=limit;
+    const set=(id,label,kind='warn',detail='')=>{
+      const el=$(id);if(!el)return;
+      el.textContent=label+(detail?' · '+detail:'');
+      el.className='diag-v'+(kind==='ok'?'':kind==='error'?' err':' warn');
+      el.title=detail||label;
+    };
+    set('health-weather',state.weatherSource==='live'?(recent(state.lastWxLiveAt,1800000)?'LIVE':'STALE'):(state.weatherSource==='simulated'?'SIMULATED':'NOT CHECKED'),state.weatherSource==='live'&&recent(state.lastWxLiveAt,1800000)?'ok':'warn',state.lastWxLiveAt?'last success '+stampText(state.lastWxLiveAt):'no live success recorded');
+    const radarActive=state.radarMode==='rainviewer';
+    set('health-radar',radarActive?(recent(radarLastSuccess,1800000)?'LIVE':(radarLastSuccess?'STALE':'OFFLINE')):(state.radarMode==='off'?'OFF':'OTHER MODE'),radarActive&&recent(radarLastSuccess,1800000)?'ok':'warn',radarLastSuccess?'last success '+stampText(radarLastSuccess):'no RainViewer success recorded');
+    const camSynced=state.camsSource!=='starter'&&!!state.camsLastSync;
+    set('health-cameras',camSynced?'API DATA CACHED':'STARTER / OFFLINE',camSynced?'ok':'warn',state.camsLastSync?'last sync '+state.camsLastSync:'no API sync recorded');
+    set('health-quakes',earthquakeLastSuccess?(recent(earthquakeLastSuccess,1800000)?'LIVE':'STALE'):'NOT CHECKED',recent(earthquakeLastSuccess,1800000)?'ok':'warn',earthquakeLastSuccess?'last success '+stampText(earthquakeLastSuccess):'no successful query');
+    set('health-wildfires',wildfireLastSuccess?(recent(wildfireLastSuccess,1800000)?'LIVE':'STALE'):'NOT CHECKED',recent(wildfireLastSuccess,1800000)?'ok':'warn',wildfireLastSuccess?'last success '+stampText(wildfireLastSuccess):'no successful query');
+    set('health-perimeters',wildfirePerimeterLastSuccess?(recent(wildfirePerimeterLastSuccess,3600000)?'LIVE':'STALE'):'NOT LOADED',recent(wildfirePerimeterLastSuccess,3600000)?'ok':'warn',wildfirePerimeterLastSuccess?'last success '+stampText(wildfirePerimeterLastSuccess):'optional layer has not loaded');
+    let firmsKey=false;try{firmsKey=!!localStorage.getItem(FIRMS_KEY_STORAGE);}catch(e){}
+    set('health-firms',firmsLastSuccess?(recent(firmsLastSuccess,1800000)?'LIVE':'STALE'):(firmsKey?'KEY SAVED · NOT TESTED':'NOT CONFIGURED'),recent(firmsLastSuccess,1800000)?'ok':'warn',firmsLastSuccess?'last success '+stampText(firmsLastSuccess):(firmsKey?'no successful query yet':'MAP_KEY required'));
+    set('health-checked','CHECKED','ok',new Date(now).toLocaleTimeString());
+  }
+  function setupSystemHealthMonitor() {
+    $('system-health-refresh')?.addEventListener('click',renderSystemHealth);
+    renderSystemHealth();
+    window.setInterval(()=>{if(toolWindows.performance?.classList.contains('open'))renderSystemHealth();},15000);
   }
 
   function openDrawerTo(tab) { openToolWindow(tab); }
@@ -3766,7 +3809,7 @@
   }
 
   async function boot() {
-    resizeFx(); seedParticles(); buildToolPanels(); buildWorkspaceWindows(); setupEarthquakeTool(); setupWildfireTool(); setupFirmsTool(); bindEvents(); requestAnimationFrame(renderFx);
+    resizeFx(); seedParticles(); buildToolPanels(); buildWorkspaceWindows(); setupEarthquakeTool(); setupWildfireTool(); setupFirmsTool(); setupSystemHealthMonitor(); bindEvents(); requestAnimationFrame(renderFx);
     fetchWeather(state.lat, state.lon, state.locationName);
     loadUcsdCameras();
 
