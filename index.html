@@ -1943,7 +1943,9 @@
   }
   function airportField(a,...keys){for(const k of keys){if(a&&a[k]!==undefined&&a[k]!==null&&a[k]!=='')return a[k];}return null;}
   function normalizeAirport(a){
-    const latitude=Number(airportField(a,'latitude','lat')),longitude=Number(airportField(a,'longitude','lon'));
+    const rawLatitude=airportField(a,'latitude','lat'),rawLongitude=airportField(a,'longitude','lon');
+    if(rawLatitude===null||rawLongitude===null)return null;
+    const latitude=Number(rawLatitude),longitude=Number(rawLongitude);
     if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||Math.abs(latitude)>90||Math.abs(longitude)>180)return null;
     return {name:String(airportField(a,'name','airport_name')||'Unnamed airport'),code:airportField(a,'code','ident','icao')||'',iata:airportField(a,'iata','iata_code')||'',icao:airportField(a,'icao','icao_code')||'',city:airportField(a,'municipality','city')||'',region:airportField(a,'region_name','region')||'',country:airportField(a,'country_name','country')||'',type:airportField(a,'type')||'Airport',elevation:airportField(a,'elevation_ft','elevation') ,latitude,longitude};
   }
@@ -1974,7 +1976,7 @@
       updateAviationMap();renderAirportResults();
       status.textContent=aviationAirports.length?'AIRPORT DATA LOADED · '+aviationAirports.length+' results':'NO MATCHES · Try a different code, city or spelling.';
       $('aviation-airport-detail').hidden=true;
-    }catch(error){status.textContent='AIRPORT SEARCH ERROR · '+String(error&&error.message||'Request failed').slice(0,160);}
+    }catch(error){status.textContent='AIRPORT SEARCH ERROR · '+String(error&&error.message||'Request failed').slice(0,145)+(aviationAirports.length?' · Previous airport results remain displayed.':'');}
     finally{button.disabled=false;button.textContent='Search Airports';}
   }
   function openExternalAircraftMap(){
