@@ -556,7 +556,7 @@
           <span>Sound</span>
         </button>
         <button class="pill-btn" id="btn-zen" title="Hide UI">Zen</button>
-        <button class="pill-btn" id="btn-drawer" title="Open cameras, layers, radar &amp; diagnostics">Controls</button>
+        <button class="pill-btn" id="btn-drawer" title="Open Map &amp; Weather controls">Map &amp; WX</button>
       </div>
     </div>
   </div>
@@ -611,16 +611,8 @@
   <!-- CONTROL DRAWER (Categorized: Map & WX | Cameras) -->
   <aside class="glass drawer interactive" id="drawer" aria-label="Controls and info panel">
     <div class="drawer-header">
-      <div class="drawer-title">Controls &amp; Info</div>
+      <div class="drawer-title" id="drawer-title">Map &amp; WX</div>
       <button class="icon-btn" id="btn-drawer-close" title="Close panel">&times;</button>
-    </div>
-
-    <div class="drawer-tabs" role="tablist" aria-label="Panel categories">
-      <button class="drawer-tab active" id="dtab-map" data-drawer-tab="map" role="tab" aria-selected="true" aria-controls="dpane-map">Map &amp; WX</button>
-      <button class="drawer-tab" id="dtab-cams" data-drawer-tab="cams" role="tab" aria-selected="false" aria-controls="dpane-cams">
-        <span>Cameras</span>
-        <span class="tab-count" id="tab-cams-count">12</span>
-      </button>
     </div>
 
     <div class="drawer-body">
@@ -1261,14 +1253,14 @@
   function setDrawerTab(tab) {
     const target = tab === 'cams' ? 'cams' : 'map';
     state.drawerTab = target;
-    document.querySelectorAll('[data-drawer-tab]').forEach((b) => {
-      const act = b.dataset.drawerTab === target;
-      b.classList.toggle('active', act);
-      b.setAttribute('aria-selected', String(act));
-    });
     const pm = $('dpane-map'), pc = $('dpane-cams');
     if (pm) pm.hidden = target !== 'map';
     if (pc) pc.hidden = target !== 'cams';
+    const mapButton = $('btn-drawer'), camButton = $('btn-cams-panel');
+    if (mapButton) mapButton.classList.toggle('active', target === 'map' && $('drawer').classList.contains('open'));
+    if (camButton) camButton.classList.toggle('active', target === 'cams' && $('drawer').classList.contains('open'));
+    const title = $('drawer-title');
+    if (title) title.textContent = target === 'cams' ? 'Camera Control & Info' : 'Map & WX';
     if (target === 'cams') {
       updateCamStats();
       renderActiveCamInfo();
@@ -1277,9 +1269,7 @@
   }
 
   function openDrawerTo(tab) {
-    const drawer = $('drawer');
-    drawer.classList.add('open');
-    $('btn-drawer').classList.add('active');
+    $('drawer').classList.add('open');
     setDrawerTab(tab);
   }
 
@@ -2498,10 +2488,10 @@
       state.camsOn = on; $('sw-cams').classList.toggle('on', on); $('sw-cams').setAttribute('aria-checked', String(on));
       updateCameraMapLayers();
     };
-    document.querySelectorAll('[data-drawer-tab]').forEach((b) => b.addEventListener('click', () => setDrawerTab(b.dataset.drawerTab)));
     $('btn-cams-panel').addEventListener('click', () => {
       if ($('drawer').classList.contains('open') && state.drawerTab === 'cams') {
         $('drawer').classList.remove('open');
+        $('btn-cams-panel').classList.remove('active');
         $('btn-drawer').classList.remove('active');
       } else {
         openDrawerTo('cams');
@@ -2612,8 +2602,18 @@
     $('btn-unit').addEventListener('click', () => { state.unit = state.unit === 'F' ? 'C' : 'F'; renderWeather(); });
 
     const drawer = $('drawer'), btnDrawer = $('btn-drawer');
-    const syncDr = () => btnDrawer.classList.toggle('active', drawer.classList.contains('open'));
-    btnDrawer.addEventListener('click', () => { drawer.classList.toggle('open'); syncDr(); if (drawer.classList.contains('open')) { updateCamStats(); renderActiveCamInfo(); renderNearbyCameras(); } });
+    const syncDr = () => {
+      btnDrawer.classList.toggle('active', drawer.classList.contains('open') && state.drawerTab === 'map');
+      $('btn-cams-panel').classList.toggle('active', drawer.classList.contains('open') && state.drawerTab === 'cams');
+    };
+    btnDrawer.addEventListener('click', () => {
+      if (drawer.classList.contains('open') && state.drawerTab === 'map') {
+        drawer.classList.remove('open');
+        syncDr();
+      } else {
+        openDrawerTo('map');
+      }
+    });
     $('btn-drawer-close').addEventListener('click', () => { drawer.classList.remove('open'); syncDr(); });
     $('btn-zen').addEventListener('click', () => document.body.classList.add('zen'));
     $('btn-zen-exit').addEventListener('click', () => document.body.classList.remove('zen'));
