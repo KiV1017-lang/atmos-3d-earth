@@ -405,6 +405,20 @@
   .diag-v.warn { color: var(--warn); }
   .diag-v.err { color: var(--danger); }
 
+  .wx-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .wx-detail-card{padding:9px 10px;border-radius:11px;background:rgba(255,255,255,.045);border:1px solid rgba(148,184,232,.14);min-width:0}
+  .wx-detail-card .k{color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:.07em}
+  .wx-detail-card .v{margin-top:4px;font:700 14px var(--mono);color:#edf4ff;overflow-wrap:anywhere}
+  .wx-alert-list{display:flex;flex-direction:column;gap:6px}
+  .wx-alert{padding:9px 10px;border-radius:10px;border:1px solid rgba(251,191,36,.38);background:rgba(120,75,10,.16)}
+  .wx-alert.high{border-color:rgba(248,113,113,.55);background:rgba(127,29,29,.2)}
+  .wx-alert-title{font-size:11px;font-weight:700;color:#fff}
+  .wx-alert-meta{margin-top:3px;color:#c5d5ea;font-size:9.5px;line-height:1.4}
+  .wx-alert a{color:#bae6fd;font-size:10px}
+  .wx-chart{display:flex;align-items:flex-end;gap:3px;height:68px;padding:7px 2px 0;overflow:hidden}
+  .wx-chart-bar{flex:1;min-width:3px;border-radius:4px 4px 0 0;background:linear-gradient(180deg,#38bdf8,#2563eb)}
+  .wx-chart-labels{display:flex;justify-content:space-between;color:var(--muted);font:9px var(--mono)}
+  .wx-source-note{color:var(--muted);font-size:9px;line-height:1.45}
   .forecast-strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
   .fc-hour {
     flex: 0 0 54px; padding: 7px 5px; border-radius: 10px;
@@ -712,8 +726,8 @@
           <div class="section-label">
             <span>Forecast</span>
             <span style="display:flex;gap:4px;">
-              <button class="pill-btn active" id="tab-hourly" style="padding:2px 7px;font-size:10px;">24H</button>
-              <button class="pill-btn" id="tab-daily" style="padding:2px 7px;font-size:10px;">7D</button>
+              <button class="pill-btn active" id="tab-hourly" style="padding:2px 7px;font-size:10px;">48H</button>
+              <button class="pill-btn" id="tab-daily" style="padding:2px 7px;font-size:10px;">14D</button>
             </span>
           </div>
           <div id="fc-hourly" class="forecast-strip"></div>
@@ -1338,6 +1352,19 @@
       section.innerHTML='<div class="section-label"><span>Sound & Interface</span></div>';
       section.appendChild(wxActions); panels.interface.appendChild(section);
     }
+    panels.weather.insertAdjacentHTML('beforeend',
+      '<div class="section"><div class="section-label"><span>Conditions at a Glance</span><span id="wx-detail-updated" style="font:9px var(--mono);color:var(--muted);">Waiting</span></div>' +
+      '<div class="wx-detail-grid">' +
+      '<div class="wx-detail-card"><div class="k">Wind gusts</div><div class="v" id="wx-wind-gust">--</div></div>' +
+      '<div class="wx-detail-card"><div class="k">Visibility</div><div class="v" id="wx-visibility">--</div></div>' +
+      '<div class="wx-detail-card"><div class="k">Cloud cover</div><div class="v" id="wx-cloud">--</div></div>' +
+      '<div class="wx-detail-card"><div class="k">UV index</div><div class="v" id="wx-uv">--</div></div>' +
+      '<div class="wx-detail-card"><div class="k">Dew point</div><div class="v" id="wx-dew">--</div></div>' +
+      '<div class="wx-detail-card"><div class="k">Sunrise / sunset</div><div class="v" id="wx-sun">--</div></div></div></div>' +
+      '<div class="section"><div class="section-label"><span>48-Hour Temperature Trend</span></div><div class="wx-chart" id="wx-temp-chart"></div><div class="wx-chart-labels"><span>Now</span><span>+12h</span><span>+24h</span><span>+36h</span><span>+48h</span></div></div>' +
+      '<div class="section"><div class="section-label"><span>Official Weather Alerts</span><span id="wx-alert-status" style="font:9px var(--mono);color:var(--muted);">Checking</span></div><div class="wx-alert-list" id="wx-alert-list"><div class="wx-source-note">Checking active alerts...</div></div></div>' +
+      '<div class="wx-source-note">Forecast: Open-Meteo. U.S. watches and warnings: National Weather Service. Follow official emergency instructions.</div>'
+    );
     oldMap.remove(); oldCams.remove();
   }
 
@@ -2309,7 +2336,7 @@
     state.lastWxLat = lat; state.lastWxLon = lon;
     $('wx-loc').textContent = explicitName || `${lat.toFixed(3)}, ${lon.toFixed(3)}`;
     if (explicitName) state.locationName = explicitName;
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=7`;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,uv_index_max,sunrise,sunset&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,visibility,uv_index,dew_point_2m&hourly=temperature_2m,precipitation_probability,weather_code,wind_speed_10m,wind_direction_10m,relative_humidity_2m,visibility&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=14`;
     try {
       const r = await fetchWithTimeout(url, 9000); if (!r.ok) throw new Error('HTTP ' + r.status);
       state.weather = await r.json(); state.isLive = true;
@@ -2326,6 +2353,40 @@
         renderWeather();
       }
     }
+    fetchWeatherAlerts(lat, lon);
+  }
+
+  async function fetchWeatherAlerts(lat, lon) {
+    const list=$('wx-alert-list'), status=$('wx-alert-status'); if(!list||!status)return;
+    if(lat<17||lat>72||lon< -180||lon> -50){status.textContent='Outside NWS coverage';list.textContent='U.S. National Weather Service alerts are not available for this location.';return;}
+    status.textContent='Updating...';
+    try {
+      const r=await fetchWithTimeout('https://api.weather.gov/alerts/active?point='+lat.toFixed(4)+','+lon.toFixed(4),9000,{headers:{Accept:'application/geo+json'}});
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      const data=await r.json(),items=Array.isArray(data.features)?data.features:[];
+      if(!items.length){status.textContent='No active alerts';list.textContent='No active NWS alerts are listed for this point.';return;}
+      status.textContent=items.length+' active';
+      list.innerHTML=items.slice(0,8).map(function(f){
+        const p=f.properties||{},sev=String(p.severity||'').toLowerCase(),title=escHtml(p.event||p.headline||'Weather alert'),area=escHtml(p.areaDesc||'Area not specified');
+        const expiry=p.ends||p.expires,until=expiry?'Until '+new Date(expiry).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'Expiration not provided';
+        const href=(typeof p.web==='string'&&/^https:\/\//i.test(p.web))?p.web:'https://www.weather.gov/alerts';
+        return '<div class="wx-alert '+((sev==='extreme'||sev==='severe')?'high':'')+'"><div class="wx-alert-title">'+title+'</div><div class="wx-alert-meta">'+area+'<br>'+escHtml(until)+' • '+escHtml(p.severity||'Severity unavailable')+'</div><a href="'+href+'" target="_blank" rel="noopener noreferrer">Official NWS details ↗</a></div>';
+      }).join('');
+    }catch(e){status.textContent='Feed unavailable';list.textContent='NWS alerts could not be reached. Check weather.gov/alerts directly. Feed failure does not mean there are no alerts.';}
+  }
+
+  function renderWeatherDetails(){
+    const w=state.weather,c=w&&w.current,d=w&&w.daily;if(!c)return;
+    const put=(id,v)=>{const el=$(id);if(el)el.textContent=v;};
+    put('wx-wind-gust',Number.isFinite(c.wind_gusts_10m)?fmtWind(c.wind_gusts_10m):'--');
+    put('wx-visibility',Number.isFinite(c.visibility)?(c.visibility/1609.34).toFixed(1)+' mi':'--');
+    put('wx-cloud',Number.isFinite(c.cloud_cover)?Math.round(c.cloud_cover)+'%':'--');
+    put('wx-uv',Number.isFinite(c.uv_index)?c.uv_index.toFixed(1):'--');
+    put('wx-dew',Number.isFinite(c.dew_point_2m)?fmtTemp(c.dew_point_2m)+'°':'--');
+    if(d&&d.sunrise&&d.sunset&&d.sunrise[0]&&d.sunset[0]){const fmt=v=>new Date(v).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});put('wx-sun',fmt(d.sunrise[0])+' / '+fmt(d.sunset[0]));}else put('wx-sun','--');
+    put('wx-detail-updated',state.isLive?'LIVE DATA':'SIMULATED');
+    const vals=w.hourly&&w.hourly.temperature_2m?w.hourly.temperature_2m.slice(0,48):[],chart=$('wx-temp-chart');
+    if(chart&&vals.length){const mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals),span=Math.max(1,mx-mn);chart.innerHTML=vals.map((v,i)=>'<div class="wx-chart-bar" title="'+i+'h: '+fmtTemp(v)+'°" style="height:'+Math.max(8,((v-mn)/span)*54+8)+'px"></div>').join('');}
   }
 
   function getActiveFx() {
@@ -2345,7 +2406,7 @@
     $('fx-active-lbl').textContent = state.fxOverride === 'auto' ? `Auto: ${state.fxCurrent}` : state.fxOverride; applySky();
     if (w.hourly && w.hourly.time) {
       const nowMs = Date.now() - 30 * 60000, si = Math.max(0, w.hourly.time.findIndex((t) => new Date(t).getTime() >= nowMs));
-      $('fc-hourly').innerHTML = w.hourly.time.slice(si, si + 24).map((t, k) => {
+      $('fc-hourly').innerHTML = w.hourly.time.slice(si, si + 48).map((t, k) => {
         const i = si + k, dt = new Date(t), lbl = k === 0 ? 'Now' : dt.toLocaleTimeString([], { hour: 'numeric' });
         const ic = wmoInfo(w.hourly.weather_code[i], (dt.getHours() >= 6 && dt.getHours() < 19) ? 1 : 0).icon;
         return `<div class="fc-hour"><span>${escHtml(lbl)}</span><span style="font-size:15px;">${ic}</span><span class="t">${fmtTemp(w.hourly.temperature_2m[i])}&deg;</span><span class="p">${w.hourly.precipitation_probability[i] || 0}%</span></div>`;
@@ -2356,9 +2417,11 @@
       $('fc-daily').innerHTML = w.daily.time.map((t, i) => {
         const day = i === 0 ? 'Today' : new Date(t + 'T12:00:00').toLocaleDateString([], { weekday: 'short' });
         const lo = w.daily.temperature_2m_min[i], hi = w.daily.temperature_2m_max[i];
-        return `<div class="fc-day"><span>${day}</span><span>${wmoInfo(w.daily.weather_code[i], 1).icon}</span><div class="fc-bar-bg"><div class="fc-bar-fill" style="left:${((lo - loA) / sp) * 100}%;width:${Math.max(8, ((hi - lo) / sp) * 100)}%;"></div></div><span class="fc-temps">${fmtTemp(lo)}&deg; / ${fmtTemp(hi)}&deg;</span></div>`;
+        const rain = w.daily.precipitation_probability_max && w.daily.precipitation_probability_max[i] !== undefined ? w.daily.precipitation_probability_max[i] : '--';
+        return `<div class="fc-day"><span>${day}</span><span>${wmoInfo(w.daily.weather_code[i], 1).icon}</span><div class="fc-bar-bg"><div class="fc-bar-fill" style="left:${((lo - loA) / sp) * 100}%;width:${Math.max(8, ((hi - lo) / sp) * 100)}%;"></div></div><span class="fc-temps">${fmtTemp(lo)}&deg; / ${fmtTemp(hi)}&deg;<small style="display:block;color:#7dd3fc;font-size:9px;">${rain}% rain</small></span></div>`;
       }).join('');
     }
+    renderWeatherDetails();
   }
 
   async function geocodeSearch(query) {
