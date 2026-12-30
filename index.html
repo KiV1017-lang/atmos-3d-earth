@@ -570,7 +570,6 @@
   .fire-detail a { color:#7dd3fc; }
   .fire-empty { padding:16px 10px; color:var(--muted); text-align:center; font-size:11px; }
   @media (max-width:600px) { .quake-layout,.fire-layout { grid-template-columns:1fr; } .quake-list,.fire-list { max-height:230px; } }
-  @media (max-width:600px) { .quake-layout { grid-template-columns:1fr; } .quake-list { max-height:230px; } }
   #drawer { display:none !important; }
   @media (max-width:900px) {
     #atmos-tool-dock { width:206px; left:8px; top:112px; bottom:8px; padding:7px; }
@@ -1479,7 +1478,7 @@
       '<div class="fire-summary"><div class="fire-stat"><b id="fire-count">—</b><small>Active incidents</small></div><div class="fire-stat"><b id="fire-acres">—</b><small>Reported acres</small></div><div class="fire-stat"><b id="fire-largest">—</b><small>Largest incident</small></div></div>' +
       '<div id="fire-updated" class="quake-source-note" style="font:9px var(--mono);color:var(--muted);">Source: NIFC WFIGS current incident locations. No simulated fires.</div></div>' +
       '<div class="section"><div class="section-label"><span>Active Incidents</span><span id="fire-list-count" style="font:9px var(--mono);color:var(--muted);">0 incidents</span></div><div class="fire-layout"><div class="fire-list" id="fire-list"><div class="fire-empty">Open this tool to load current incident data.</div></div><div class="fire-detail" id="fire-detail">Select an incident to inspect its reported size, location, discovery date and containment information.</div></div></div>' +
-      '<div class="wx-source-note">Operational incident locations are updated from IRWIN by NIFC. Reported size and containment can lag field conditions. Map markers require the MapLibre map; the incident list remains available in 2D fallback. Not an emergency alert or evacuation system.</div>'
+      '<div class="wx-source-note">Operational incident locations are updated from IRWIN by NIFC. Reported size and containment can lag field conditions. This workspace plots incident locations, not fire perimeter boundaries. Map markers require the MapLibre map; the incident list remains available in 2D fallback. Not an emergency alert or evacuation system.</div>'
     );
     panels.earthquakes.insertAdjacentHTML('beforeend',
       '<div class="section"><div class="section-label"><span>USGS Earthquake Feed</span><span id="quake-status" class="quake-status">NOT LOADED</span></div>' +
@@ -1727,8 +1726,7 @@
     },300000);
   }
 
-  const WILDFIRE_LAYER_URL = 'https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Incident_Locations_Current/FeatureServer/0/query?where=1%3D1&outFields=*&returnGeometry=true&outSR=4326&f=geojson&resultRecordCount=2000';
-  const WILDFIRE_SOURCE_URL = 'https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Incident_Locations_Current/FeatureServer/0';
+  const WILDFIRE_LAYER_URL = 'https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Incident_Locations_Current/FeatureServer/0/query?where=1%3D1&outFields=OBJECTID,GlobalID,IncidentName,IncidentSize,PercentContained,FireDiscoveryDateTime,ModifiedOnDateTime_dt,IncidentTypeCategory,IncidentTypeKind,POOState,POOCity,POOCounty,POOJurisdictionalAgency,FireCauseGeneral,FireCause,TotalIncidentPersonnel,IrwinID&returnGeometry=true&outSR=4326&f=geojson&resultRecordCount=2000';
   let wildfireFeatures = [], wildfireLastSuccess = 0, wildfireSelectedId = null, wildfireLoading = false;
   function fireStatus(message, kind = '') {
     const el=$('fire-status'); if(!el) return;
@@ -1847,7 +1845,7 @@
       const data=await response.json();
       if(data.error)throw new Error(data.error.message||'NIFC service error');
       if(data.type!=='FeatureCollection'||!Array.isArray(data.features))throw new Error('Unexpected NIFC GeoJSON response');
-      wildfireFeatures=data.features.filter(f=>f&&f.geometry?.type==='Point'&&Array.isArray(f.geometry.coordinates)&&Number.isFinite(f.geometry.coordinates[0])&&Number.isFinite(f.geometry.coordinates[1])).map(f=>({...f,id:f.id??f.properties?.OBJECTID}));
+      wildfireFeatures=data.features.filter(f=>f&&f.geometry?.type==='Point'&&Array.isArray(f.geometry.coordinates)&&Number.isFinite(f.geometry.coordinates[0])&&Number.isFinite(f.geometry.coordinates[1])).map(f=>({...f,id:f.id??f.properties?.OBJECTID??f.properties?.GlobalID??f.properties?.IrwinID??f.geometry.coordinates.join(',')}));
       wildfireLastSuccess=Date.now();
       const serviceTime=Number(data.properties?.lastEditDate||data.metadata?.generated);
       $('fire-updated').textContent='NIFC WFIGS / IRWIN · Retrieved '+new Date(wildfireLastSuccess).toLocaleString()+(serviceTime?' · Service update '+new Date(serviceTime).toLocaleString():'')+' · Source refresh cycle approx. 5 min.'+(data.exceededTransferLimit?' · Service result limit reached; list may be incomplete.':'')+(mapFallbackActive?' · Map markers unavailable in 2D fallback; list remains available.':'');
