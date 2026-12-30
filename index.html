@@ -551,6 +551,25 @@
   .quake-detail { min-width:0; padding:10px; border:1px solid var(--border); border-radius:9px; background:rgba(0,0,0,.2); font-size:11px; line-height:1.55; overflow-wrap:anywhere; }
   .quake-detail a { color:#7dd3fc; }
   .quake-empty { padding:16px 10px; color:var(--muted); text-align:center; font-size:11px; }
+  .fire-toolbar { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
+  .fire-toolbar select,.fire-toolbar input { min-width:120px; flex:1; background:#0b172a; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:7px; font:11px var(--font); }
+  .fire-status { color:var(--muted); font:10px var(--mono); }
+  .fire-status.live { color:var(--ok); }
+  .fire-status.error { color:var(--danger); }
+  .fire-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+  .fire-stat { padding:8px; border:1px solid var(--border); border-radius:9px; background:rgba(0,0,0,.2); }
+  .fire-stat b { display:block; font:700 16px var(--mono); color:#ffb36b; }
+  .fire-stat small { color:var(--muted); font-size:9px; text-transform:uppercase; }
+  .fire-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:9px; }
+  .fire-list { display:flex; flex-direction:column; gap:5px; max-height:380px; overflow:auto; }
+  .fire-item { width:100%; text-align:left; padding:8px; border:1px solid var(--border); border-radius:8px; color:var(--text); background:rgba(255,255,255,.035); cursor:pointer; }
+  .fire-item.active { border-color:#fb923c; background:rgba(249,115,22,.12); }
+  .fire-item strong { font:700 12px var(--font); color:#fdba74; display:block; }
+  .fire-item span { display:block; margin-top:3px; font-size:10px; color:var(--muted); line-height:1.35; }
+  .fire-detail { min-width:0; padding:10px; border:1px solid var(--border); border-radius:9px; background:rgba(0,0,0,.2); font-size:11px; line-height:1.55; overflow-wrap:anywhere; }
+  .fire-detail a { color:#7dd3fc; }
+  .fire-empty { padding:16px 10px; color:var(--muted); text-align:center; font-size:11px; }
+  @media (max-width:600px) { .quake-layout,.fire-layout { grid-template-columns:1fr; } .quake-list,.fire-list { max-height:230px; } }
   @media (max-width:600px) { .quake-layout { grid-template-columns:1fr; } .quake-list { max-height:230px; } }
   #drawer { display:none !important; }
   @media (max-width:900px) {
@@ -1382,7 +1401,7 @@
     buffer: 'ALERTCalifornia Buffer Layer'
   };
 
-  const TOOL_PANEL_TITLES = { earthquakes:'Earthquakes', map:'Map & Navigation', earth:'3D Earth & Satellite', weather:'Current Weather', forecast:'Forecast', wxdetails:'Weather Details & Charts', alerts:'Weather Alerts', radar:'Radar', effects:'Weather Effects', cams:'Cameras & Observation', performance:'Performance & Diagnostics', interface:'Interface & Customization' };
+  const TOOL_PANEL_TITLES = { wildfires:'Wildfire Tracking', earthquakes:'Earthquakes', map:'Map & Navigation', earth:'3D Earth & Satellite', weather:'Current Weather', forecast:'Forecast', wxdetails:'Weather Details & Charts', alerts:'Weather Alerts', radar:'Radar', effects:'Weather Effects', cams:'Cameras & Observation', performance:'Performance & Diagnostics', interface:'Interface & Customization' };
   function setDrawerTab(tab) {
     const target = TOOL_PANEL_TITLES[tab] ? tab : 'map';
     state.drawerTab = target;
@@ -1454,6 +1473,14 @@
       '<div class="section"><div class="section-label"><span>Official Weather Alerts</span><span id="wx-alert-status" style="font:9px var(--mono);color:var(--muted);">Checking</span></div><div class="wx-alert-list" id="wx-alert-list"><div class="wx-source-note">Checking active alerts...</div></div></div>' +
       '<div class="wx-source-note">U.S. watches and warnings: National Weather Service. Follow official emergency instructions.</div>'
     );
+    panels.wildfires.insertAdjacentHTML('beforeend',
+      '<div class="section"><div class="section-label"><span>National Interagency Fire Center · IRWIN</span><span id="fire-status" class="fire-status">NOT LOADED</span></div>' +
+      '<div class="fire-toolbar"><select id="fire-category" aria-label="Fire category"><option value="WF,CX">Wildfires & complexes</option><option value="WF">Wildfires only</option><option value="WF,CX,RX">Include prescribed fires</option></select><input id="fire-search" type="search" placeholder="Search incident, city or state" aria-label="Search fires"><button class="pill-btn" id="fire-refresh" type="button">↻ Refresh</button></div>' +
+      '<div class="fire-summary"><div class="fire-stat"><b id="fire-count">—</b><small>Active incidents</small></div><div class="fire-stat"><b id="fire-acres">—</b><small>Reported acres</small></div><div class="fire-stat"><b id="fire-largest">—</b><small>Largest incident</small></div></div>' +
+      '<div id="fire-updated" class="quake-source-note" style="font:9px var(--mono);color:var(--muted);">Source: NIFC WFIGS current incident locations. No simulated fires.</div></div>' +
+      '<div class="section"><div class="section-label"><span>Active Incidents</span><span id="fire-list-count" style="font:9px var(--mono);color:var(--muted);">0 incidents</span></div><div class="fire-layout"><div class="fire-list" id="fire-list"><div class="fire-empty">Open this tool to load current incident data.</div></div><div class="fire-detail" id="fire-detail">Select an incident to inspect its reported size, location, discovery date and containment information.</div></div></div>' +
+      '<div class="wx-source-note">Operational incident locations are updated from IRWIN by NIFC. Reported size and containment can lag field conditions. Not an emergency alert or evacuation system.</div>'
+    );
     panels.earthquakes.insertAdjacentHTML('beforeend',
       '<div class="section"><div class="section-label"><span>USGS Earthquake Feed</span><span id="quake-status" class="quake-status">NOT LOADED</span></div>' +
       '<div class="quake-toolbar"><select id="quake-feed" aria-label="Earthquake feed range"><option value="all_day">All earthquakes · 24 hours</option><option value="all_hour">All earthquakes · 1 hour</option><option value="all_week">All earthquakes · 7 days</option><option value="significant_day">Significant · 24 hours</option></select><button class="pill-btn" id="quake-refresh" type="button">↻ Refresh</button></div>' +
@@ -1465,8 +1492,8 @@
   }
 
 
-  const ATMOS_TOOL_INVENTORY = [["MAPS & NAVIGATION","map",[["Map","⌖","map"],["3D Earth","🌐","earth"],["Satellite View","▧","earth"],["Map Layers","▤","earth"],["Navigation","➤","map"],["Locations","⌖","map"],["Routes","⇢",null],["Compass","✥","map"],["Full Screen","⛶","interface"]]],["WEATHER CENTER","weather",[["Weather","☁","weather"],["Radar","◉","radar"],["Storms","ϟ","effects"],["Wind","≋","wxdetails"],["Temperature","°","wxdetails"],["Clouds","☁","wxdetails"],["Rainfall","☂","wxdetails"],["Snow","❄","wxdetails"],["UV Index","☀","wxdetails"],["Weather Alerts","⚠","alerts"],["Forecast","▥","forecast"],["Saved Cities","⌂","weather"]]],["CAMERAS & OBSERVATION","cams",[["Live Cameras","▣","cams"],["Camera View","▣","cams"],["Camera Grid","▦",null],["Camera Sources","⌁","cams"],["Observation","◎","cams"],["Camera Search","⌕","cams"]]],["AVIATION & FLIGHT TRACKING","aviation",[["Aircraft","✈",null],["Departures","↗",null],["Arrivals","↘",null],["Flight Radar","◉",null],["Airports","▦",null],["Flight Paths","⌁",null]]],["SPACE & ASTRONOMY","space",[["Space Tracker","✦",null],["Sky Viewer","✧",null],["Satellites","⌁",null],["Moon","☾",null],["Sun","☼",null],["Planets","◎",null],["ISS Tracker","⌖",null],["Space Images","▧",null],["Astronomy Events","✧",null]]],["NATURAL EVENTS & ENVIRONMENT","environment",[["Wildfires","♨",null],["Earthquakes","〰","earthquakes"],["Ocean Conditions","≈",null],["Tsunami Alerts","⚠",null],["Volcanoes","♨",null],["Environment","♧",null],["Climate","◒",null],["Air Quality","◌",null],["Severe Events","⚠",null]]],["DATA & INFORMATION","data",[["Live Data","◉",null],["Charts","▥","wxdetails"],["Data Sources","⌘","performance"],["Downloads","⇩",null],["History","◷",null],["Reports","▤",null],["Research","⌕",null],["Notifications","♢",null],["Saved Items","☆",null]]],["SYSTEM & CUSTOMIZATION","system",[["Settings","⚙","interface"],["Interface","▦","interface"],["Performance","◌","performance"],["Layouts","▤","interface"],["Themes","◐","interface"],["Move Icons","✥","interface"],["Display","▣","interface"],["Shortcuts","⌘","interface"],["About","ⓘ","interface"]]]];
-  const TOOL_WINDOW_TITLES = {earthquakes:'Earthquakes',map:'Map & Navigation',earth:'3D Earth & Satellite',weather:'Current Weather',forecast:'Forecast',wxdetails:'Weather Details & Charts',alerts:'Weather Alerts',radar:'Radar',effects:'Weather Effects',cams:'Cameras & Observation',performance:'Performance & Diagnostics',interface:'Interface & Customization'};
+  const ATMOS_TOOL_INVENTORY = [["MAPS & NAVIGATION","map",[["Map","⌖","map"],["3D Earth","🌐","earth"],["Satellite View","▧","earth"],["Map Layers","▤","earth"],["Navigation","➤","map"],["Locations","⌖","map"],["Routes","⇢",null],["Compass","✥","map"],["Full Screen","⛶","interface"]]],["WEATHER CENTER","weather",[["Weather","☁","weather"],["Radar","◉","radar"],["Storms","ϟ","effects"],["Wind","≋","wxdetails"],["Temperature","°","wxdetails"],["Clouds","☁","wxdetails"],["Rainfall","☂","wxdetails"],["Snow","❄","wxdetails"],["UV Index","☀","wxdetails"],["Weather Alerts","⚠","alerts"],["Forecast","▥","forecast"],["Saved Cities","⌂","weather"]]],["CAMERAS & OBSERVATION","cams",[["Live Cameras","▣","cams"],["Camera View","▣","cams"],["Camera Grid","▦",null],["Camera Sources","⌁","cams"],["Observation","◎","cams"],["Camera Search","⌕","cams"]]],["AVIATION & FLIGHT TRACKING","aviation",[["Aircraft","✈",null],["Departures","↗",null],["Arrivals","↘",null],["Flight Radar","◉",null],["Airports","▦",null],["Flight Paths","⌁",null]]],["SPACE & ASTRONOMY","space",[["Space Tracker","✦",null],["Sky Viewer","✧",null],["Satellites","⌁",null],["Moon","☾",null],["Sun","☼",null],["Planets","◎",null],["ISS Tracker","⌖",null],["Space Images","▧",null],["Astronomy Events","✧",null]]],["NATURAL EVENTS & ENVIRONMENT","environment",[["Wildfires","♨","wildfires"],["Earthquakes","〰","earthquakes"],["Ocean Conditions","≈",null],["Tsunami Alerts","⚠",null],["Volcanoes","♨",null],["Environment","♧",null],["Climate","◒",null],["Air Quality","◌",null],["Severe Events","⚠",null]]],["DATA & INFORMATION","data",[["Live Data","◉",null],["Charts","▥","wxdetails"],["Data Sources","⌘","performance"],["Downloads","⇩",null],["History","◷",null],["Reports","▤",null],["Research","⌕",null],["Notifications","♢",null],["Saved Items","☆",null]]],["SYSTEM & CUSTOMIZATION","system",[["Settings","⚙","interface"],["Interface","▦","interface"],["Performance","◌","performance"],["Layouts","▤","interface"],["Themes","◐","interface"],["Move Icons","✥","interface"],["Display","▣","interface"],["Shortcuts","⌘","interface"],["About","ⓘ","interface"]]]];
+  const TOOL_WINDOW_TITLES = {wildfires:'Wildfire Tracking',earthquakes:'Earthquakes',map:'Map & Navigation',earth:'3D Earth & Satellite',weather:'Current Weather',forecast:'Forecast',wxdetails:'Weather Details & Charts',alerts:'Weather Alerts',radar:'Radar',effects:'Weather Effects',cams:'Cameras & Observation',performance:'Performance & Diagnostics',interface:'Interface & Customization'};
   const toolWindows = {};
   let toolWindowZ = 50;
   function buildWorkspaceWindows() {
@@ -1542,6 +1569,8 @@
     saveToolWindowState(key);
     if (key === 'cams') { updateCamStats(); renderActiveCamInfo(); renderNearbyCameras(); }
     if (key === 'earthquakes' && (!earthquakeLastSuccess || Date.now()-earthquakeLastSuccess>180000)) fetchEarthquakes();
+    if (key === 'wildfires' && (!wildfireLastSuccess || Date.now()-wildfireLastSuccess>180000)) fetchWildfires();
+    if (key === 'wildfires' && (!wildfireLastSuccess || Date.now()-wildfireLastSuccess>180000)) fetchWildfires();
   }
   function closeToolWindow(key) {
     const win = toolWindows[key]; if (!win) return;
@@ -1696,6 +1725,151 @@
     window.setInterval(()=>{
       const win=toolWindows.earthquakes;
       if (win?.classList.contains('open') && document.visibilityState==='visible' && Date.now()-earthquakeLastSuccess>240000) fetchEarthquakes(true);
+    },300000);
+  }
+
+  const WILDFIRE_LAYER_URL = 'https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Incident_Locations_Current/FeatureServer/0/query?where=1%3D1&outFields=*&returnGeometry=true&outSR=4326&f=geojson&resultRecordCount=2000';
+  const WILDFIRE_SOURCE_URL = 'https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Incident_Locations_Current/FeatureServer/0';
+  let wildfireFeatures = [], wildfireLastSuccess = 0, wildfireSelectedId = null, wildfireLoading = false;
+  function fireStatus(message, kind = '') {
+    const el=$('fire-status'); if(!el) return;
+    el.textContent=message; el.className='fire-status'+(kind?' '+kind:'');
+  }
+  function fireDate(value) {
+    if(value===null || value===undefined || value==='') return 'Not reported';
+    const date=new Date(typeof value==='number'?value:String(value));
+    return Number.isFinite(date.getTime())?date.toLocaleString([], {dateStyle:'medium',timeStyle:'short'}):'Not reported';
+  }
+  function fireNumber(value, decimals=0) {
+    const n=Number(value); return Number.isFinite(n)?n.toLocaleString([], {maximumFractionDigits:decimals}):'Not reported';
+  }
+  function filteredWildfires() {
+    const categories=($('fire-category')?.value||'WF,CX').split(',');
+    const term=($('fire-search')?.value||'').trim().toLowerCase();
+    return wildfireFeatures.filter(f=>{
+      const p=f.properties||{}, category=String(p.IncidentTypeCategory||'WF');
+      if(!categories.includes(category)) return false;
+      if(!term) return true;
+      return [p.IncidentName,p.POOCity,p.POOCounty,p.POOState,p.POOJurisdictionalAgency].some(v=>String(v||'').toLowerCase().includes(term));
+    });
+  }
+  function renderWildfireDetail(feature) {
+    const el=$('fire-detail'); if(!el) return;
+    if(!feature){el.textContent='Select an incident to inspect its reported size, location, discovery date and containment information.';return;}
+    const p=feature.properties||{}, coords=feature.geometry?.coordinates||[];
+    el.replaceChildren();
+    const heading=document.createElement('strong'); heading.textContent=p.IncidentName||'Unnamed incident'; el.appendChild(heading);
+    const type=({WF:'Wildfire',CX:'Incident complex',RX:'Prescribed fire'})[p.IncidentTypeCategory]||'Incident';
+    const rows=[
+      'Type: '+type,
+      'Reported size: '+(Number.isFinite(Number(p.IncidentSize))?fireNumber(p.IncidentSize)+' acres':'Not reported'),
+      'Containment: '+(Number.isFinite(Number(p.PercentContained))?fireNumber(p.PercentContained,1)+'%':'Not reported'),
+      'Location: '+[p.POOCity,p.POOCounty,p.POOState].filter(Boolean).join(', '),
+      'Discovered: '+fireDate(p.FireDiscoveryDateTime),
+      'Last modified: '+fireDate(p.ModifiedOnDateTime_dt),
+      'Cause: '+(p.FireCauseGeneral||p.FireCause||'Not reported'),
+      'Managing agency: '+(p.POOJurisdictionalAgency||'Not reported'),
+      'Personnel reported: '+(p.TotalIncidentPersonnel!=null?fireNumber(p.TotalIncidentPersonnel):'Not reported'),
+      'Coordinates: '+(Number.isFinite(coords[0])&&Number.isFinite(coords[1])?coords[1].toFixed(4)+', '+coords[0].toFixed(4):'Not reported'),
+      'IRWIN ID: '+(p.IrwinID||'Not supplied')
+    ];
+    rows.forEach(row=>{const div=document.createElement('div');div.textContent=row;el.appendChild(div);});
+    const a=document.createElement('a');a.href='https://data-nifc.opendata.arcgis.com/datasets/4181a117dc9e43db8598533e29972015_0/explore';a.target='_blank';a.rel='noopener noreferrer';a.textContent='Open official NIFC incident dataset ↗';el.appendChild(a);
+  }
+  function selectWildfire(id,focusMap=false) {
+    const feature=wildfireFeatures.find(f=>String(f.id)===String(id));if(!feature)return;
+    wildfireSelectedId=feature.id;
+    document.querySelectorAll('.fire-item').forEach(b=>b.classList.toggle('active',String(b.dataset.fireId)===String(id)));
+    renderWildfireDetail(feature);
+    if(mapReady&&map&&map.getSource('nifc-wildfires')) map.setFilter('nifc-wildfires-selected',['==',['id'],feature.id]);
+    const coords=feature.geometry?.coordinates||[];
+    if(focusMap&&Number.isFinite(coords[0])&&Number.isFinite(coords[1])){
+      if(state.view==='globe') exitGlobeMode();
+      if(map&&!mapFallbackActive) map.flyTo({center:[coords[0],coords[1]],zoom:Math.max(5,Math.min(9,Math.max(map.getZoom(),5.5))),essential:true,speed:1.1});
+      else flyToTarget(coords[1],coords[0],6,0,feature.properties?.IncidentName||'Wildfire');
+    }
+  }
+  function renderWildfires() {
+    const list=$('fire-list');if(!list)return;
+    list.replaceChildren();
+    const filtered=filteredWildfires().sort((a,b)=>(Number(b.properties?.IncidentSize)||0)-(Number(a.properties?.IncidentSize)||0));
+    const totalAcres=filtered.reduce((sum,f)=>sum+(Number(f.properties?.IncidentSize)||0),0);
+    const largest=filtered[0],largestSize=Number(largest?.properties?.IncidentSize);
+    $('fire-count').textContent=String(filtered.length);
+    $('fire-acres').textContent=totalAcres?fireNumber(totalAcres):'—';
+    $('fire-largest').textContent=largest&&Number.isFinite(largestSize)?fireNumber(largestSize)+' ac':'—';
+    $('fire-list-count').textContent=filtered.length+' incidents';
+    if(!filtered.length){const empty=document.createElement('div');empty.className='fire-empty';empty.textContent=wildfireFeatures.length?'No incidents match these filters.':'No incident records were returned.';list.appendChild(empty);}
+    filtered.slice(0,150).forEach(feature=>{
+      const p=feature.properties||{},button=document.createElement('button');button.type='button';button.className='fire-item';button.dataset.fireId=feature.id;
+      const title=document.createElement('strong');title.textContent=(p.IncidentName||'Unnamed incident')+' · '+(Number.isFinite(Number(p.IncidentSize))?' '+fireNumber(p.IncidentSize)+' ac':'size n/r');button.appendChild(title);
+      const meta=document.createElement('span');meta.textContent=[p.POOCity,p.POOState].filter(Boolean).join(', ')+' · '+(Number.isFinite(Number(p.PercentContained))?fireNumber(p.PercentContained,1)+'% contained':'containment n/r');button.appendChild(meta);
+      button.addEventListener('click',()=>selectWildfire(feature.id,true));list.appendChild(button);
+    });
+    const stillExists=filtered.some(f=>String(f.id)===String(wildfireSelectedId));
+    if(stillExists)selectWildfire(wildfireSelectedId,false);
+    else if(filtered.length)selectWildfire(filtered[0].id,false);
+    else {wildfireSelectedId=null;renderWildfireDetail(null);}
+    updateWildfireMap(filtered);
+  }
+  function ensureWildfireMapLayer() {
+    if(!mapReady||!map||map.getSource('nifc-wildfires'))return;
+    map.addSource('nifc-wildfires',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+    map.addLayer({id:'nifc-wildfires-points',type:'circle',source:'nifc-wildfires',paint:{
+      'circle-radius':['interpolate',['linear'],['coalesce',['get','IncidentSize'],0],0,4,100,5,1000,7,10000,10,100000,13],
+      'circle-color':['match',['get','IncidentTypeCategory'],'RX','#f59e0b','CX','#a78bfa','#f04438'],
+      'circle-opacity':0.88,'circle-stroke-color':'#fff7ed','circle-stroke-width':1
+    }});
+    map.addLayer({id:'nifc-wildfires-selected',type:'circle',source:'nifc-wildfires',filter:['==',['id'],''],paint:{'circle-radius':17,'circle-color':'rgba(0,0,0,0)','circle-stroke-color':'#fde68a','circle-stroke-width':2.5}});
+    map.on('click','nifc-wildfires-points',event=>{
+      const feature=event.features&&event.features[0];if(feature){openToolWindow('wildfires');selectWildfire(feature.id,true);}
+    });
+    map.on('mouseenter','nifc-wildfires-points',()=>{map.getCanvas().style.cursor='pointer';});
+    map.on('mouseleave','nifc-wildfires-points',()=>{map.getCanvas().style.cursor='';});
+  }
+  function updateWildfireMap(features=filteredWildfires()) {
+    if(!mapReady||!map)return;
+    ensureWildfireMapLayer();
+    const source=map.getSource('nifc-wildfires');
+    if(source)source.setData({type:'FeatureCollection',features});
+    if(wildfireSelectedId&&map.getLayer('nifc-wildfires-selected'))map.setFilter('nifc-wildfires-selected',['==',['id'],wildfireSelectedId]);
+  }
+  async function fetchWildfires(force=false) {
+    if(wildfireLoading)return;
+    const win=toolWindows.wildfires;if(!force&&win&&!win.classList.contains('open'))return;
+    wildfireLoading=true;fireStatus('LOADING');
+    if($('fire-category'))$('fire-category').disabled=true;
+    if($('fire-search'))$('fire-search').disabled=true;
+    if($('fire-refresh'))$('fire-refresh').disabled=true;
+    try{
+      const response=await fetchWithTimeout(WILDFIRE_LAYER_URL,15000,{headers:{Accept:'application/geo+json, application/json'}});
+      if(!response.ok)throw new Error('NIFC service returned HTTP '+response.status);
+      const data=await response.json();
+      if(data.error)throw new Error(data.error.message||'NIFC service error');
+      if(data.type!=='FeatureCollection'||!Array.isArray(data.features))throw new Error('Unexpected NIFC GeoJSON response');
+      wildfireFeatures=data.features.filter(f=>f&&f.geometry?.type==='Point'&&Array.isArray(f.geometry.coordinates)&&Number.isFinite(f.geometry.coordinates[0])&&Number.isFinite(f.geometry.coordinates[1])).map(f=>({...f,id:f.id??f.properties?.OBJECTID}));
+      wildfireLastSuccess=Date.now();
+      const serviceTime=Number(data.properties?.lastEditDate||data.metadata?.generated);
+      $('fire-updated').textContent='NIFC WFIGS / IRWIN · Retrieved '+new Date(wildfireLastSuccess).toLocaleString()+(serviceTime?' · Service update '+new Date(serviceTime).toLocaleString():'')+' · Source refresh cycle approx. 5 min.';
+      fireStatus('LIVE · '+wildfireFeatures.length+' RECORDS','live');
+      renderWildfires();
+    }catch(error){
+      fireStatus(wildfireLastSuccess?'STALE · UPDATE FAILED':'OFFLINE · NO DATA','error');
+      $('fire-updated').textContent='NIFC incident feed unavailable: '+String(error.message||error)+' · '+(wildfireLastSuccess?'Showing last successful response.':'No simulated incidents are shown.');
+    }finally{
+      wildfireLoading=false;
+      if($('fire-category'))$('fire-category').disabled=false;
+      if($('fire-search'))$('fire-search').disabled=false;
+      if($('fire-refresh'))$('fire-refresh').disabled=false;
+    }
+  }
+  function setupWildfireTool() {
+    $('fire-refresh')?.addEventListener('click',()=>fetchWildfires(true));
+    $('fire-category')?.addEventListener('change',renderWildfires);
+    $('fire-search')?.addEventListener('input',renderWildfires);
+    window.setInterval(()=>{
+      const win=toolWindows.wildfires;
+      if(win?.classList.contains('open')&&document.visibilityState==='visible'&&Date.now()-wildfireLastSuccess>300000)fetchWildfires(true);
     },300000);
   }
 
@@ -2294,9 +2468,9 @@
       map.on('load', () => {
         mapReady = true; applyTerrain(); applySky();
         if (state.buildingsOn) toggleBuildings(true);
-        updateCameraMapLayers(); updateTelemetry(); ensureEarthquakeMapLayer(); updateEarthquakeMap();
+        updateCameraMapLayers(); updateTelemetry(); ensureEarthquakeMapLayer(); updateEarthquakeMap(); ensureWildfireMapLayer(); updateWildfireMap();
       });
-      map.on('style.load', () => { if (mapReady) { ensureEarthquakeMapLayer(); updateEarthquakeMap(); } });
+      map.on('style.load', () => { if (mapReady) { ensureEarthquakeMapLayer(); updateEarthquakeMap(); ensureWildfireMapLayer(); updateWildfireMap(); } });
       map.on('move', updateTelemetry);
       map.on('moveend', () => {
         const c = map.getCenter();
@@ -3170,7 +3344,7 @@
   }
 
   async function boot() {
-    resizeFx(); seedParticles(); buildToolPanels(); buildWorkspaceWindows(); setupEarthquakeTool(); bindEvents(); requestAnimationFrame(renderFx);
+    resizeFx(); seedParticles(); buildToolPanels(); buildWorkspaceWindows(); setupEarthquakeTool(); setupWildfireTool(); bindEvents(); requestAnimationFrame(renderFx);
     fetchWeather(state.lat, state.lon, state.locationName);
     loadUcsdCameras();
 
