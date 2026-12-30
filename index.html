@@ -2186,6 +2186,7 @@
   function satelliteGlobeVector(lat,lon,radius){const phi=(lon+180)*Math.PI/180,theta=(90-lat)*Math.PI/180;return new THREE.Vector3(-radius*Math.cos(phi)*Math.sin(theta),radius*Math.cos(theta),radius*Math.sin(phi)*Math.sin(theta));}
   function updateSatelliteGlobe(){
     if(!window.THREE||!gEarth)return;
+    const lib=window.__atmosSatelliteModule,now=new Date();satellitesOnGlobe.forEach(sat=>{if(sat===selectedSatellite&&sat._position)return;if(!lib||!sat._satrec)return;try{const pv=lib.propagate(sat._satrec,now);if(!pv||!pv.position||!pv.velocity)return;const geo=lib.eciToGeodetic(pv.position,lib.gstime(now));const latitude=geo.latitude*180/Math.PI,longitude=geo.longitude*180/Math.PI,height=Number(geo.height),speed=Math.hypot(pv.velocity.x,pv.velocity.y,pv.velocity.z);if(Number.isFinite(latitude)&&Number.isFinite(longitude)&&Number.isFinite(height)&&Number.isFinite(speed))sat._position={latitude,longitude,height,speed,at:Date.now()};}catch(error){}});
     if(gSatelliteMarker){gEarth.remove(gSatelliteMarker);gSatelliteMarker.geometry.dispose();gSatelliteMarker.material.dispose();gSatelliteMarker=null;}
     if(gSatelliteTrack){gEarth.remove(gSatelliteTrack);gSatelliteTrack.geometry.dispose();gSatelliteTrack.material.dispose();gSatelliteTrack=null;}
     const palette=[0xe9d5ff,0x67e8f9,0xfbbf24,0x86efac,0xfda4af,0xa5b4fc,0xf0abfc,0xffffff];
