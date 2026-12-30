@@ -895,6 +895,7 @@
             <span class="diag-k">Wildfire Incidents</span><span class="diag-v warn" id="health-wildfires">NOT CHECKED</span>
             <span class="diag-k">Fire Perimeters</span><span class="diag-v warn" id="health-perimeters">NOT CHECKED</span>
             <span class="diag-k">NASA FIRMS</span><span class="diag-v warn" id="health-firms">NOT CHECKED</span>
+            <span class="diag-k">Air Quality</span><span class="diag-v warn" id="health-airquality">NOT CHECKED</span>
             <span class="diag-k">Last Status Check</span><span class="diag-v" id="health-checked">Waiting...</span>
           </div>
           <div class="hint" style="margin-top:7px;">Status reflects the latest successful retrieval known in this browser session. “Ready” or “key saved” does not mean a live feed has been tested.</div>
@@ -1454,7 +1455,7 @@
     buffer: 'ALERTCalifornia Buffer Layer'
   };
 
-  const TOOL_PANEL_TITLES = { wildfires:'Wildfire Tracking', firms:'NASA Satellite Fire Detections', earthquakes:'Earthquakes', map:'Map & Navigation', earth:'3D Earth & Satellite', weather:'Current Weather', forecast:'Forecast', wxdetails:'Weather Details & Charts', alerts:'Weather Alerts', radar:'Radar', effects:'Weather Effects', cams:'Cameras & Observation', performance:'Performance & Diagnostics', interface:'Interface & Customization' };
+  const TOOL_PANEL_TITLES = { wildfires:'Wildfire Tracking', firms:'NASA Satellite Fire Detections', earthquakes:'Earthquakes', map:'Map & Navigation', earth:'3D Earth & Satellite', weather:'Current Weather', forecast:'Forecast', wxdetails:'Weather Details & Charts', alerts:'Weather Alerts', radar:'Radar', effects:'Weather Effects', cams:'Cameras & Observation', performance:'Performance & Diagnostics', interface:'Interface & Customization', airquality:'Air Quality' };
   function setDrawerTab(tab) {
     const target = TOOL_PANEL_TITLES[tab] ? tab : 'map';
     state.drawerTab = target;
@@ -1522,6 +1523,21 @@
       '<div class="section"><div class="section-label"><span>48-Hour Temperature Trend</span></div><div class="wx-chart" id="wx-temp-chart"></div><div class="wx-chart-labels"><span>Now</span><span>+12h</span><span>+24h</span><span>+36h</span><span>+48h</span></div></div>' +
       '<div class="wx-source-note">Forecast: Open-Meteo. Measurements use the selected forecast location.</div>'
     );
+    panels.airquality.insertAdjacentHTML('beforeend',
+      '<div class="section"><div class="section-label"><span>Air Quality · Current Location</span><span class="fire-status" id="air-quality-status">NOT LOADED</span></div><div class="wx-source-note" id="air-quality-location">Waiting for map location…</div><div class="wx-detail-grid" style="margin-top:9px;">' +
+      '<div class="wx-detail-card"><div class="k">U.S. AQI</div><div class="v" id="air-aqi">—</div></div>' +
+      '<div class="wx-detail-card"><div class="k">PM2.5</div><div class="v" id="air-pm25">—</div></div>' +
+      '<div class="wx-detail-card"><div class="k">PM10</div><div class="v" id="air-pm10">—</div></div>' +
+      '<div class="wx-detail-card"><div class="k">Ozone</div><div class="v" id="air-ozone">—</div></div>' +
+      '<div class="wx-detail-card"><div class="k">Nitrogen dioxide</div><div class="v" id="air-no2">—</div></div>' +
+      '<div class="wx-detail-card"><div class="k">Carbon monoxide</div><div class="v" id="air-co">—</div></div>' +
+      '<div class="wx-detail-card"><div class="k">Sulphur dioxide</div><div class="v" id="air-so2">—</div></div>' +
+      '<div class="wx-detail-card"><div class="k">UV index</div><div class="v" id="air-uv">—</div></div></div>' +
+      '<div class="wx-source-note" id="air-quality-guidance" style="margin-top:9px;">Air quality guidance will appear after a successful reading.</div>' +
+      '<div class="wx-source-note" id="air-quality-updated" style="margin-top:5px;">No successful retrieval yet.</div>' +
+      '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;"><button class="pill-btn" id="air-quality-refresh">Refresh Readings</button><button class="pill-btn" id="air-quality-center">Use Map Center</button></div></div>' +
+      '<div class="wx-source-note">Source: Open-Meteo Air Quality API. Regional model estimates, not a substitute for official local monitoring or health guidance.</div>'
+    );
     panels.alerts.insertAdjacentHTML('beforeend',
       '<div class="section"><div class="section-label"><span>Official Weather Alerts</span><span id="wx-alert-status" style="font:9px var(--mono);color:var(--muted);">Checking</span></div><div class="wx-alert-list" id="wx-alert-list"><div class="wx-source-note">Checking active alerts...</div></div></div>' +
       '<div class="wx-source-note">U.S. watches and warnings: National Weather Service. Follow official emergency instructions.</div>'
@@ -1556,8 +1572,8 @@
   }
 
 
-  const ATMOS_TOOL_INVENTORY = [["MAPS & NAVIGATION","map",[["Map","⌖","map"],["3D Earth","🌐","earth"],["Satellite View","▧","earth"],["Map Layers","▤","earth"],["Navigation","➤","map"],["Locations","⌖","map"],["Routes","⇢",null],["Compass","✥","map"],["Full Screen","⛶","interface"]]],["WEATHER CENTER","weather",[["Weather","☁","weather"],["Radar","◉","radar"],["Storms","ϟ","effects"],["Wind","≋","wxdetails"],["Temperature","°","wxdetails"],["Clouds","☁","wxdetails"],["Rainfall","☂","wxdetails"],["Snow","❄","wxdetails"],["UV Index","☀","wxdetails"],["Weather Alerts","⚠","alerts"],["Forecast","▥","forecast"],["Saved Cities","⌂","weather"]]],["CAMERAS & OBSERVATION","cams",[["Live Cameras","▣","cams"],["Camera View","▣","cams"],["Camera Grid","▦",null],["Camera Sources","⌁","cams"],["Observation","◎","cams"],["Camera Search","⌕","cams"]]],["AVIATION & FLIGHT TRACKING","aviation",[["Aircraft","✈",null],["Departures","↗",null],["Arrivals","↘",null],["Flight Radar","◉",null],["Airports","▦",null],["Flight Paths","⌁",null]]],["SPACE & ASTRONOMY","space",[["Space Tracker","✦",null],["Sky Viewer","✧",null],["Satellites","⌁",null],["Moon","☾",null],["Sun","☼",null],["Planets","◎",null],["ISS Tracker","⌖",null],["Space Images","▧",null],["Astronomy Events","✧",null]]],["NATURAL EVENTS & ENVIRONMENT","environment",[["Wildfires","♨","wildfires"],["Satellite Fire Detections","◉","firms"],["Earthquakes","〰","earthquakes"],["Ocean Conditions","≈",null],["Tsunami Alerts","⚠",null],["Volcanoes","♨",null],["Environment","♧",null],["Climate","◒",null],["Air Quality","◌",null],["Severe Events","⚠",null]]],["DATA & INFORMATION","data",[["Live Data","◉",null],["Charts","▥","wxdetails"],["Data Sources","⌘","performance"],["Downloads","⇩",null],["History","◷",null],["Reports","▤",null],["Research","⌕",null],["Notifications","♢",null],["Saved Items","☆",null]]],["SYSTEM & CUSTOMIZATION","system",[["Settings","⚙","interface"],["Interface","▦","interface"],["Performance","◌","performance"],["Layouts","▤","interface"],["Themes","◐","interface"],["Move Icons","✥","interface"],["Display","▣","interface"],["Shortcuts","⌘","interface"],["About","ⓘ","interface"]]]];
-  const TOOL_WINDOW_TITLES = {wildfires:'Wildfire Tracking',firms:'NASA Satellite Fire Detections',earthquakes:'Earthquakes',map:'Map & Navigation',earth:'3D Earth & Satellite',weather:'Current Weather',forecast:'Forecast',wxdetails:'Weather Details & Charts',alerts:'Weather Alerts',radar:'Radar',effects:'Weather Effects',cams:'Cameras & Observation',performance:'Performance & Diagnostics',interface:'Interface & Customization'};
+  const ATMOS_TOOL_INVENTORY = [["MAPS & NAVIGATION","map",[["Map","⌖","map"],["3D Earth","🌐","earth"],["Satellite View","▧","earth"],["Map Layers","▤","earth"],["Navigation","➤","map"],["Locations","⌖","map"],["Routes","⇢",null],["Compass","✥","map"],["Full Screen","⛶","interface"]]],["WEATHER CENTER","weather",[["Weather","☁","weather"],["Radar","◉","radar"],["Storms","ϟ","effects"],["Wind","≋","wxdetails"],["Temperature","°","wxdetails"],["Clouds","☁","wxdetails"],["Rainfall","☂","wxdetails"],["Snow","❄","wxdetails"],["UV Index","☀","wxdetails"],["Weather Alerts","⚠","alerts"],["Forecast","▥","forecast"],["Saved Cities","⌂","weather"]]],["CAMERAS & OBSERVATION","cams",[["Live Cameras","▣","cams"],["Camera View","▣","cams"],["Camera Grid","▦",null],["Camera Sources","⌁","cams"],["Observation","◎","cams"],["Camera Search","⌕","cams"]]],["AVIATION & FLIGHT TRACKING","aviation",[["Aircraft","✈",null],["Departures","↗",null],["Arrivals","↘",null],["Flight Radar","◉",null],["Airports","▦",null],["Flight Paths","⌁",null]]],["SPACE & ASTRONOMY","space",[["Space Tracker","✦",null],["Sky Viewer","✧",null],["Satellites","⌁",null],["Moon","☾",null],["Sun","☼",null],["Planets","◎",null],["ISS Tracker","⌖",null],["Space Images","▧",null],["Astronomy Events","✧",null]]],["NATURAL EVENTS & ENVIRONMENT","environment",[["Wildfires","♨","wildfires"],["Satellite Fire Detections","◉","firms"],["Earthquakes","〰","earthquakes"],["Ocean Conditions","≈",null],["Tsunami Alerts","⚠",null],["Volcanoes","♨",null],["Environment","♧",null],["Climate","◒",null],["Air Quality","◌","airquality"],["Severe Events","⚠",null]]],["DATA & INFORMATION","data",[["Live Data","◉",null],["Charts","▥","wxdetails"],["Data Sources","⌘","performance"],["Downloads","⇩",null],["History","◷",null],["Reports","▤",null],["Research","⌕",null],["Notifications","♢",null],["Saved Items","☆",null]]],["SYSTEM & CUSTOMIZATION","system",[["Settings","⚙","interface"],["Interface","▦","interface"],["Performance","◌","performance"],["Layouts","▤","interface"],["Themes","◐","interface"],["Move Icons","✥","interface"],["Display","▣","interface"],["Shortcuts","⌘","interface"],["About","ⓘ","interface"]]]];
+  const TOOL_WINDOW_TITLES = {airquality:'Air Quality', wildfires:'Wildfire Tracking',firms:'NASA Satellite Fire Detections',earthquakes:'Earthquakes',map:'Map & Navigation',earth:'3D Earth & Satellite',weather:'Current Weather',forecast:'Forecast',wxdetails:'Weather Details & Charts',alerts:'Weather Alerts',radar:'Radar',effects:'Weather Effects',cams:'Cameras & Observation',performance:'Performance & Diagnostics',interface:'Interface & Customization'};
   const toolWindows = {};
   let toolWindowZ = 50;
   const DOCK_FAV_KEY='atmos3d_favorite_tools_v1', DOCK_RECENT_KEY='atmos3d_recent_tools_v1';
@@ -1594,6 +1610,7 @@
     'Wildfires':'Browse reported wildfire incidents and available perimeter overlays.',
     'Satellite Fire Detections':'Inspect satellite thermal-anomaly detections. A detection is not a confirmed fire.',
     'Earthquakes':'Browse recent earthquake events and event details.',
+    'Air Quality':'View current U.S. Air Quality Index and pollutant readings for the map center.',
     'Charts':'Open available weather charts and condition summaries.',
     'Data Sources':'Inspect diagnostics and data-source availability.',
     'Settings':'Adjust interface and application settings.',
@@ -1613,6 +1630,7 @@
     earthquakes:'USGS real-time GeoJSON feeds',
     wildfires:'NIFC / WFIGS incident and perimeter services',
     firms:'NASA FIRMS; requires your private MAP_KEY',
+    airquality:'Open-Meteo Air Quality API',
     performance:'Browser and application diagnostics',
     interface:'Local interface and layout controls'
   };
@@ -1724,6 +1742,7 @@
     saveToolWindowState(key);
     if (key === 'cams') { updateCamStats(); renderActiveCamInfo(); renderNearbyCameras(); }
     if (key === 'performance') renderSystemHealth();
+    if (key === 'airquality' && (!airQualityLastSuccess || Date.now()-airQualityLastSuccess>900000)) fetchAirQuality();
     if (key === 'earthquakes' && (!earthquakeLastSuccess || Date.now()-earthquakeLastSuccess>180000)) fetchEarthquakes();
     if (key === 'wildfires' && (!wildfireLastSuccess || Date.now()-wildfireLastSuccess>180000)) fetchWildfires();
     if (key === 'firms' && (!firmsLastSuccess || Date.now()-firmsLastSuccess>180000)) fetchFirmsDetections();
@@ -1758,6 +1777,60 @@
     } catch (e) {}
   }
 
+  let airQualityData=null, airQualityLastSuccess=0, airQualityLastLocation=null, airQualityError='';
+  function airQualityBand(aqi){
+    if(!Number.isFinite(aqi))return {label:'Unavailable',guidance:'The AQI value is not available for this location.'};
+    if(aqi<=50)return {label:'Good',guidance:'Air quality is satisfactory. Normal outdoor activity is generally appropriate.'};
+    if(aqi<=100)return {label:'Moderate',guidance:'Air quality is acceptable. Unusually sensitive people may wish to limit prolonged heavy exertion.'};
+    if(aqi<=150)return {label:'Unhealthy for sensitive groups',guidance:'Sensitive groups should reduce prolonged or heavy outdoor exertion.'};
+    if(aqi<=200)return {label:'Unhealthy',guidance:'Everyone may begin to experience effects. Reduce prolonged outdoor exertion.'};
+    if(aqi<=300)return {label:'Very unhealthy',guidance:'Health alert: reduce outdoor activity and follow local health guidance.'};
+    return {label:'Hazardous',guidance:'Health warning: avoid outdoor exertion and follow official local guidance.'};
+  }
+  function renderAirQuality(){
+    const status=$('air-quality-status');if(!status)return;
+    const set=(id,value)=>{const el=$(id);if(el)el.textContent=value===null||value===undefined||value===''?'—':String(value);};
+    if(!airQualityData){status.textContent=airQualityError?'OFFLINE':'NOT LOADED';set('air-quality-guidance',airQualityError?'Unable to retrieve current air quality. '+airQualityError:'Open this workspace to retrieve readings.');return;}
+    const current=airQualityData.current||{},units=airQualityData.current_units||{};
+    const fmt=(key)=>current[key]!==null&&current[key]!==undefined&&current[key]!==''&&Number.isFinite(Number(current[key]))?Number(current[key]).toLocaleString(undefined,{maximumFractionDigits:1})+' '+(units[key]||''):'—';
+    const aqi=current.us_aqi!==null&&current.us_aqi!==undefined&&current.us_aqi!==''?Number(current.us_aqi):NaN,band=airQualityBand(Number.isFinite(aqi)?aqi:NaN);
+    status.textContent=Date.now()-airQualityLastSuccess>1800000?'STALE':'LIVE';
+    set('air-aqi',Number.isFinite(aqi)?Math.round(aqi)+' · '+band.label:'—');
+    set('air-pm25',fmt('pm2_5'));set('air-pm10',fmt('pm10'));set('air-ozone',fmt('ozone'));
+    set('air-no2',fmt('nitrogen_dioxide'));set('air-co',fmt('carbon_monoxide'));set('air-so2',fmt('sulphur_dioxide'));set('air-uv',fmt('uv_index'));
+    set('air-quality-guidance',band.guidance);
+    set('air-quality-updated','Model reading: '+(current.time||'time unavailable')+' · Retrieved '+new Date(airQualityLastSuccess).toLocaleTimeString());
+    const loc=airQualityLastLocation;
+    set('air-quality-location',loc?loc.label+' · '+loc.lat.toFixed(3)+', '+loc.lon.toFixed(3):'Map location');
+  }
+  async function fetchAirQuality(force=false){
+    const center=map&&typeof map.getCenter==='function'?map.getCenter():{lat:state.lat,lng:state.lon};
+    const lat=Number(center.lat),lon=Number(center.lng);
+    const sameArea=airQualityLastLocation&&Math.abs(airQualityLastLocation.lat-lat)<0.05&&Math.abs(airQualityLastLocation.lon-lon)<0.05;
+    if(!force&&sameArea&&airQualityLastSuccess&&Date.now()-airQualityLastSuccess<900000)return;
+    if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180){airQualityError='Invalid map coordinates';renderAirQuality();return;}
+    const label='Map center';
+    const status=$('air-quality-status');if(status)status.textContent='LOADING';
+    airQualityError='';
+    const url='https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+lat.toFixed(4)+'&longitude='+lon.toFixed(4)+'&current=us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide,carbon_monoxide,sulphur_dioxide,uv_index&timezone=auto';
+    try{
+      const response=await fetchWithTimeout(url,10000);
+      if(!response.ok)throw new Error('HTTP '+response.status);
+      const data=await response.json();
+      if(!data||!data.current||typeof data.current!=='object')throw new Error('No current readings returned');
+      airQualityData=data;airQualityLastSuccess=Date.now();airQualityLastLocation={lat,lon,label};airQualityError='';
+      renderAirQuality();
+    }catch(error){
+      airQualityError=String(error&&error.message||'Request failed').slice(0,100);
+      if(airQualityData){const statusEl=$('air-quality-status');if(statusEl)statusEl.textContent='STALE';const updated=$('air-quality-updated');if(updated)updated.textContent='Last successful retrieval '+new Date(airQualityLastSuccess).toLocaleTimeString()+' · Refresh failed: '+airQualityError;}
+      else renderAirQuality();
+    }
+  }
+  function setupAirQualityTool(){
+    $('air-quality-refresh')?.addEventListener('click',()=>fetchAirQuality(true));
+    $('air-quality-center')?.addEventListener('click',()=>fetchAirQuality(true));
+  }
+
   function renderSystemHealth() {
     const now=Date.now(), age=stamp=>stamp?Math.max(0,now-stamp):Infinity;
     const stampText=stamp=>stamp?new Date(stamp).toLocaleTimeString():'never';
@@ -1778,6 +1851,7 @@
     set('health-perimeters',wildfirePerimeterLastSuccess?(recent(wildfirePerimeterLastSuccess,3600000)?'LIVE':'STALE'):'NOT LOADED',recent(wildfirePerimeterLastSuccess,3600000)?'ok':'warn',wildfirePerimeterLastSuccess?'last success '+stampText(wildfirePerimeterLastSuccess):'optional layer has not loaded');
     let firmsKey=false;try{firmsKey=!!localStorage.getItem(FIRMS_KEY_STORAGE);}catch(e){}
     set('health-firms',firmsLastSuccess?(recent(firmsLastSuccess,1800000)?'LIVE':'STALE'):(firmsKey?'KEY SAVED · NOT TESTED':'NOT CONFIGURED'),recent(firmsLastSuccess,1800000)?'ok':'warn',firmsLastSuccess?'last success '+stampText(firmsLastSuccess):(firmsKey?'no successful query yet':'MAP_KEY required'));
+    set('health-airquality',airQualityLastSuccess?(recent(airQualityLastSuccess,1800000)?'LIVE':'STALE'):'NOT CHECKED',recent(airQualityLastSuccess,1800000)?'ok':'warn',airQualityLastSuccess?'last success '+stampText(airQualityLastSuccess):'no successful query');
     set('health-checked','CHECKED','ok',new Date(now).toLocaleTimeString());
   }
   function setupSystemHealthMonitor() {
@@ -3809,7 +3883,7 @@
   }
 
   async function boot() {
-    resizeFx(); seedParticles(); buildToolPanels(); buildWorkspaceWindows(); setupEarthquakeTool(); setupWildfireTool(); setupFirmsTool(); setupSystemHealthMonitor(); bindEvents(); requestAnimationFrame(renderFx);
+    resizeFx(); seedParticles(); buildToolPanels(); buildWorkspaceWindows(); setupEarthquakeTool(); setupWildfireTool(); setupFirmsTool(); setupSystemHealthMonitor(); setupAirQualityTool(); bindEvents(); requestAnimationFrame(renderFx);
     fetchWeather(state.lat, state.lon, state.locationName);
     loadUcsdCameras();
 
