@@ -2193,7 +2193,8 @@
       const data=await response.json();
       if(data.error)throw new Error(data.error.message||'NIFC perimeter service error');
       if(data.type!=='FeatureCollection'||!Array.isArray(data.features))throw new Error('Unexpected perimeter GeoJSON response');
-      wildfirePerimeterFeatures=data.features.filter(f=>f&&['Polygon','MultiPolygon'].includes(f.geometry?.type)&&Array.isArray(f.geometry.coordinates)).map(f=>({...f,id:f.id??f.properties?.OBJECTID??f.properties?.GlobalID??f.properties?.poly_IncidentName}));
+      const seenPerimeterIds=new Set();
+      wildfirePerimeterFeatures=data.features.filter(f=>f&&['Polygon','MultiPolygon'].includes(f.geometry?.type)&&Array.isArray(f.geometry.coordinates)&&f.geometry.coordinates.length>0).map((f,index)=>({...f,id:String(f.id??f.properties?.OBJECTID??f.properties?.GlobalID??f.properties?.poly_IncidentName??index)})).filter(f=>{if(seenPerimeterIds.has(f.id))return false;seenPerimeterIds.add(f.id);return true;});
       wildfirePerimeterLastSuccess=Date.now();updateWildfirePerimeterMap();
       perimeterStatus('LIVE · '+wildfirePerimeterFeatures.length+' reported boundaries · Retrieved '+new Date(wildfirePerimeterLastSuccess).toLocaleTimeString()+(data.exceededTransferLimit?' · result limit reached; coverage may be incomplete':''),'live');
     }catch(error){
@@ -2215,7 +2216,11 @@
       const data=await response.json();
       if(data.error)throw new Error(data.error.message||'NIFC service error');
       if(data.type!=='FeatureCollection'||!Array.isArray(data.features))throw new Error('Unexpected NIFC GeoJSON response');
-      wildfireFeatures=data.features.filter(f=>f&&f.geometry?.type==='Point'&&Array.isArray(f.geometry.coordinates)&&Number.isFinite(f.geometry.coordinates[0])&&Number.isFinite(f.geometry.coordinates[1])).map(f=>({...f,id:f.id??f.properties?.OBJECTID??f.properties?.GlobalID??f.properties?.IrwinID??f.geometry.coordinates.join(',')}));
+      const seenIncidentIds=new Set();
+      wildfireFeatures=data.features.filter(f=>{
+        const coords=f?.geometry?.coordinates;
+        return f?.geometry?.type==='Point'&&Array.isArray(coords)&&coords.length>=2&&Number.isFinite(coords[0])&&Number.isFinite(coords[1])&&Math.abs(coords[0])<=180&&Math.abs(coords[1])<=90;
+      }).map((f,index)=>({...f,id:String(f.id??f.properties?.OBJECTID??f.properties?.GlobalID??f.properties?.IrwinID??[f.properties?.IncidentName,...f.geometry.coordinates,index].join('-'))})).filter(f=>{if(seenIncidentIds.has(f.id))return false;seenIncidentIds.add(f.id);return true;});
       wildfireLastSuccess=Date.now();
       const serviceTime=Number(data.properties?.lastEditDate||data.metadata?.generated);
       $('fire-updated').textContent='NIFC WFIGS / IRWIN · Retrieved '+new Date(wildfireLastSuccess).toLocaleString()+(serviceTime?' · Service update '+new Date(serviceTime).toLocaleString():'')+' · Source refresh cycle approx. 5 min.'+(data.exceededTransferLimit?' · Service result limit reached; list may be incomplete.':'')+(mapFallbackActive?' · Map markers unavailable in 2D fallback; list remains available.':'');
@@ -2223,7 +2228,7 @@
       renderWildfires();
     }catch(error){
       fireStatus(wildfireLastSuccess?'STALE · UPDATE FAILED':'OFFLINE · NO DATA','error');
-      $('fire-updated').textContent='NIFC incident feed unavailable: '+String(error.message||error)+' · '+(wildfireLastSuccess?'Showing last successful response.':'No simulated incidents are shown.');
+      $('fire-updated').textContent='NIFC incident feed unavailable: '+String(error.message||error)+' · '+(wildfireLastSuccess?'Showing last successful incident records retrieved '+new Date(wildfireLastSuccess).toLocaleString()+'.':'No simulated incidents are shown.');
     }finally{
       wildfireLoading=false;
       if($('fire-category'))$('fire-category').disabled=false;
