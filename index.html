@@ -1824,7 +1824,7 @@
     'Navigation':'Use map navigation and orientation controls.',
     'Locations':'Search and navigate to geographic locations.',
     'Routes':'Plan road routes between places or coordinates, view the route on the map, and inspect distance, estimated travel time and turn guidance.',
-    'Aircraft':'Open a live external aircraft-tracking map. In-app ADS-B tracking is not yet connected because the public feeds block direct browser access.',
+    'Aircraft':'Show live ADS-B aircraft symbols directly on the map when the ATMOS aircraft proxy is configured.',
     'Flight Radar':'Open a live external aircraft-tracking map. Flight positions are provided by the external tracker, not by ATMOS.',
     'Airports':'Search worldwide airports by name, city, IATA or ICAO code and plot selected airports on the map.',
     'ISS Tracker':'Track the International Space Station with current position, altitude, orbital speed, visibility and a live map marker.','Space Tracker':'Open the space workspace for live ISS position, upcoming rocket launches and spaceflight events.','Astronomy Events':'Browse upcoming spaceflight events and launch schedule entries from Launch Library 2.','Satellites':'Search selected CelesTrak satellite groups and calculate predicted ground positions with SGP4.',
@@ -3703,21 +3703,56 @@
     ];
     await Promise.all(icons.map(([name,svg]) => addAtmosMapIcon(name,svg)));
     if (!map || !mapReady) return;
-    const defs = [
-      {source:'ucsd-cam-pts',layer:'atmos-camera-symbols',icon:'atmos-camera-icon'},
-      {source:'atmos-aircraft-live',layer:'atmos-aircraft-symbols',icon:'atmos-aircraft-icon'},
-      {source:'atmos-vessels-live',layer:'atmos-vessel-symbols',icon:'atmos-vessel-icon'}
-    ];
-    for (const d of defs) {
-      if (!map.getSource(d.source)) map.addSource(d.source,{type:'geojson',data:{type:'FeatureCollection',features:[]}});
-      if (!map.getLayer(d.layer) && map.hasImage(d.icon)) map.addLayer({id:d.layer,type:'symbol',source:d.source,layout:{'icon-image':d.icon,'icon-size':['interpolate',['linear'],['zoom'],3,0.28,7,0.42,12,0.58],'icon-allow-overlap':true,'icon-ignore-placement':true}});
+    if (!map.getSource('ucsd-cam-pts')) map.addSource('ucsd-cam-pts',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+    if (!map.getLayer('atmos-camera-symbols') && map.hasImage('atmos-camera-icon')) map.addLayer({id:'atmos-camera-symbols',type:'symbol',source:'ucsd-cam-pts',layout:{'icon-image':'atmos-camera-icon','icon-size':['interpolate',['linear'],['zoom'],3,0.28,7,0.42,12,0.58],'icon-allow-overlap':true,'icon-ignore-placement':true}});
+    // Open Waters publishes live AIS positions as browser-readable MapLibre vector tiles.
+    if (!map.getSource('atmos-vessels-live')) map.addSource('atmos-vessels-live',{type:'vector',url:'https://ais.openwaters.io/v1/vessels/tiles.json'});
+    if (!map.getLayer('atmos-vessel-symbols') && map.hasImage('atmos-vessel-icon')) map.addLayer({id:'atmos-vessel-symbols',type:'symbol',source:'atmos-vessels-live','source-layer':'vessels',filter:['==',['get','kind'],'vessel'],layout:{'icon-image':'atmos-vessel-icon','icon-size':['interpolate',['linear'],['zoom'],3,0.20,6,0.30,9,0.40,12,0.48],'icon-rotate':['coalesce',['get','hdg'],['get','cog'],0],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}});
+    if (!map.getSource('atmos-aircraft-live')) map.addSource('atmos-aircraft-live',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+    if (!map.getLayer('atmos-aircraft-symbols') && map.hasImage('atmos-aircraft-icon')) map.addLayer({id:'atmos-aircraft-symbols',type:'symbol',source:'atmos-aircraft-live',layout:{'icon-image':'atmos-aircraft-icon','icon-size':['interpolate',['linear'],['zoom'],3,0.20,6,0.30,9,0.40,12,0.48],'icon-rotate':['coalesce',['get','track'],0],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}});
+    if (!window.atmosTrafficClickBound) {
+      window.atmosTrafficClickBound = true;
+      map.on('click','atmos-vessel-symbols',(e)=>{const p=e.features&&e.features[0]&&e.features[0].properties;if(!p)return;const name=escHtml(p.name||('Vessel '+(p.mmsi||'unknown')));const mmsi=escHtml(p.mmsi||'Unavailable');const speed=Number.isFinite(Number(p.sog))?Number(p.sog).toFixed(1)+' kn':'Unavailable';const course=Number.isFinite(Number(p.hdg))?Math.round(Number(p.hdg))+'°':'Unavailable';new maplibregl.Popup({closeButton:true,maxWidth:'240px'}).setLngLat(e.lngLat).setHTML('<div style="color:#dcecff"><b>'+name+'</b><br>MMSI: '+mmsi+'<br>Speed: '+speed+'<br>Heading: '+course+'<br><small>Source: Open Waters AIS</small></div>').addTo(map);});
+      map.on('mouseenter','atmos-vessel-symbols',()=>{map.getCanvas().style.cursor='pointer';});
+      map.on('mouseleave','atmos-vessel-symbols',()=>{map.getCanvas().style.cursor='';});
+      map.on('click','atmos-aircraft-symbols',(e)=>{const p=e.features&&e.features[0]&&e.features[0].properties;if(!p)return;const call=escHtml((p.flight||'').trim()||p.hex||'Aircraft');const alt=Number.isFinite(Number(p.alt_baro))?Number(p.alt_baro).toLocaleString()+' ft':'Unavailable';const speed=Number.isFinite(Number(p.gs))?Number(p.gs).toFixed(0)+' kn':'Unavailable';new maplibregl.Popup({closeButton:true,maxWidth:'240px'}).setLngLat(e.lngLat).setHTML('<div style="color:#dcecff"><b>'+call+'</b><br>Registration: '+escHtml(p.r||'Unavailable')+'<br>Type: '+escHtml(p.t||'Unavailable')+'<br>Altitude: '+alt+'<br>Speed: '+speed+'<br><small>Source: ADS-B community network</small></div>').addTo(map);});
+      map.on('mouseenter','atmos-aircraft-symbols',()=>{map.getCanvas().style.cursor='pointer';});
+      map.on('mouseleave','atmos-aircraft-symbols',()=>{map.getCanvas().style.cursor='';});
     }
+    if (!window.atmosVesselTileRefresh) window.atmosVesselTileRefresh=setInterval(()=>{try{if(map&&map.getSource('atmos-vessels-live')){if(typeof map.refreshTiles==='function')map.refreshTiles('atmos-vessels-live');else if(map.getSource('atmos-vessels-live').setUrl)map.getSource('atmos-vessels-live').setUrl('https://ais.openwaters.io/v1/vessels/tiles.json?refresh='+Date.now());}}catch(e){}},15000);
+    if (!window.atmosAircraftRefresh) window.atmosAircraftRefresh=setInterval(refreshAtmosAircraft,true?30000:30000);
     if (map.getLayer('atmos-camera-symbols')) {
       map.on('click','atmos-camera-symbols',(e)=>{const f=e.features&&e.features[0];if(!f)return;const cam=state.cams.find(x=>x.id===f.properties.id);if(cam)openCamViewer(cam,true);});
       map.on('mouseenter','atmos-camera-symbols',()=>{map.getCanvas().style.cursor='pointer';});
       map.on('mouseleave','atmos-camera-symbols',()=>{map.getCanvas().style.cursor='';});
       map.setLayoutProperty('atmos-camera-symbols','visibility',state.camsOn?'visible':'none');
     }
+  }
+
+  let atmosAircraftTimer = null;
+  let atmosAircraftBusy = false;
+  let atmosAircraftLastFetch = 0;
+  function atmosAircraftProxyUrl() {
+    try { return String(localStorage.getItem('atmos3d_aircraft_proxy_url') || '').trim().replace(/\/$/,''); } catch(e) { return ''; }
+  }
+  async function refreshAtmosAircraft(force=false) {
+    if (!mapReady || !map || atmosAircraftBusy || !map.getSource('atmos-aircraft-live')) return;
+    const endpoint=atmosAircraftProxyUrl();
+    if (!endpoint) return;
+    if (!force && Date.now()-atmosAircraftLastFetch<25000) return;
+    atmosAircraftBusy=true; atmosAircraftLastFetch=Date.now();
+    try {
+      const c=map.getCenter();
+      const url=endpoint+'/api/aircraft?lat='+encodeURIComponent(c.lat.toFixed(2))+'&lon='+encodeURIComponent(c.lng.toFixed(2))+'&radius=250';
+      const res=await fetch(url,{headers:{'Accept':'application/json'},cache:'no-store'});
+      if(!res.ok)throw new Error('Aircraft feed HTTP '+res.status);
+      const data=await res.json();
+      const list=Array.isArray(data.ac)?data.ac:[];
+      const features=list.filter(a=>Number.isFinite(Number(a.lat))&&Number.isFinite(Number(a.lon))&&Number(a.seen||0)<90).map(a=>({type:'Feature',properties:{hex:String(a.hex||''),flight:String(a.flight||'').trim(),r:String(a.r||''),t:String(a.t||''),alt_baro:a.alt_baro,gs:a.gs,track:a.track,seen:a.seen},geometry:{type:'Point',coordinates:[Number(a.lon),Number(a.lat)]}}));
+      const src=map.getSource('atmos-aircraft-live');if(src)src.setData({type:'FeatureCollection',features});
+      setDiag('aviation','ADS-B LIVE · '+features.length,'ok');
+    } catch(e) { setDiag('aviation','ADS-B OFFLINE','warn'); }
+    finally { atmosAircraftBusy=false; }
   }
 
   function updateCameraMapLayers() {
@@ -4088,7 +4123,7 @@
       map.on('moveend', () => {
         const c = map.getCenter();
         state.lat = c.lat; state.lon = c.lng; state.zoom = map.getZoom(); state.pitch = map.getPitch(); state.bearing = map.getBearing();
-        writeHash(); if (state.drawerTab === 'cams') renderActiveCamInfo(); renderNearbyCameras(); autoFetchIfMovedFar(c.lat, c.lng);
+        writeHash(); if (state.drawerTab === 'cams') renderActiveCamInfo(); renderNearbyCameras(); autoFetchIfMovedFar(c.lat, c.lng); refreshAtmosAircraft(true);
       });
     } catch (err) {
       if (allowRetry) return initMapLibre(false);
