@@ -1839,8 +1839,9 @@
           const left=Math.max(4,Math.min(maxLeft,rect.left)),top=Math.max(4,Math.min(maxTop,rect.top));
           if(Math.abs(left-rect.left)>1||Math.abs(top-rect.top)>1){win.style.left=left+'px';win.style.top=top+'px';saveToolWindowState(key);}
         });
-        const nextDevice=getWorkspaceDevice();if(nextDevice!==lastWorkspaceDevice){lastWorkspaceDevice=nextDevice;applyDeviceWorkspaceProfile(nextDevice);}
+        const nextDevice=getWorkspaceDevice();if(nextDevice!==lastWorkspaceDevice){lastWorkspaceDevice=nextDevice;applyDeviceWorkspaceProfile(nextDevice,true);}
       });
+      applyDeviceWorkspaceProfile(lastWorkspaceDevice,false);
       dockToggle.addEventListener('click',()=>{toolDock.classList.toggle('collapsed');try{localStorage.setItem('atmos3d_dock_mode',toolDock.classList.contains('collapsed')?'collapsed':'expanded');}catch(e){}syncDockToggle();updateMaximizedPanelOffset();});
     }
     const search=$('dock-tool-search');if(search&&!search.dataset.bound){search.dataset.bound='1';search.addEventListener('input',()=>{dockQuery=search.value.trim().toLowerCase();updateDockInventory();});}
@@ -1937,11 +1938,11 @@
     try{const data=readDeviceWorkspaceProfiles();data.profiles[device]={windows,savedAt:Date.now()};localStorage.setItem(WORKSPACE_PROFILE_KEY,JSON.stringify(data));syncDeviceWorkspaceProfileStatus();showToast((device==='mobile'?'Phone':'PC')+' layout saved on this device');}
     catch(e){alert('This browser could not save the device layout. Check its site storage settings.');}
   }
-  function applyDeviceWorkspaceProfile(device){
+  function applyDeviceWorkspaceProfile(device,notify){
     const profile=readDeviceWorkspaceProfiles().profiles[device];syncDeviceWorkspaceProfileStatus();
     if(!profile||!Array.isArray(profile.windows))return;
     applyWorkspaceLayout([],profile.windows);
-    showToast((device==='mobile'?'Phone':'PC')+' workspace profile loaded');
+    if(notify)showToast((device==='mobile'?'Phone':'PC')+' workspace profile loaded');
   }
   const WORKSPACE_DISPLAY_KEY='atmos3d_workspace_display_settings_v1';
   function readWorkspaceDisplaySettings(){
