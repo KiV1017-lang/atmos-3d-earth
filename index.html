@@ -555,7 +555,7 @@
     background:rgba(7,14,28,.96); border:1px solid rgba(92,165,220,.38); border-radius:14px;
     box-shadow:0 20px 55px rgba(0,0,0,.58); backdrop-filter:blur(18px); pointer-events:auto; }
   .tool-window.open { display:flex; }
-  .tool-window.maximized { left:270px !important; top:64px !important; width:calc(100vw - 286px) !important; height:calc(100vh - 78px) !important; max-width:none; max-height:none; }
+  .tool-window.maximized { left:var(--atmos-max-panel-left,270px) !important; top:64px !important; width:calc(100vw - var(--atmos-max-panel-left,270px) - 16px) !important; height:calc(100vh - 78px) !important; max-width:none; max-height:none; }
   .tool-window-header { display:flex; align-items:center; gap:8px; padding:8px 10px; min-height:39px; cursor:move; touch-action:none;
     background:rgba(18,36,61,.82); border-bottom:1px solid var(--border); }
   .tool-window-title { flex:1; min-width:0; font-size:11px; font-weight:800; letter-spacing:.07em; color:#e4f3ff; }
@@ -1641,6 +1641,12 @@
   const TOOL_WINDOW_TITLES = {space:'Space & Astronomy',aviation:'Aviation & Flight Tracking',routes:'Routes & Navigation',airquality:'Air Quality', wildfires:'Wildfire Tracking',firms:'NASA Satellite Fire Detections',earthquakes:'Earthquakes',map:'Map & Navigation',earth:'3D Earth & Satellite',weather:'Current Weather',forecast:'Forecast',wxdetails:'Weather Details & Charts',alerts:'Weather Alerts',radar:'Radar',effects:'Weather Effects',cams:'Cameras & Observation',performance:'Performance & Diagnostics',interface:'Interface & Customization'};
   const toolWindows = {};
   let toolWindowZ = 50;
+  const toolWindowResizeObservers = new WeakMap();
+  function updateMaximizedPanelOffset() {
+    const dock=$('atmos-tool-dock'),mobile=window.innerWidth<=600;
+    const left=mobile?8:Math.max(8,(dock?dock.getBoundingClientRect().right:258)+12);
+    document.documentElement.style.setProperty('--atmos-max-panel-left',left+'px');
+  }
   const DOCK_FAV_KEY='atmos3d_favorite_tools_v1', DOCK_RECENT_KEY='atmos3d_recent_tools_v1';
   let dockFilter='all', dockQuery='';
   let selectedDockTool=null;
@@ -1778,11 +1784,19 @@
       win.querySelector('.tool-window-content').appendChild(panes[key]);
       document.body.appendChild(win);
       toolWindows[key] = win;
+      if(typeof ResizeObserver!=='undefined'){
+        const observer=new ResizeObserver(()=>{
+          if(win.classList.contains('maximized')||!win.classList.contains('open'))return;
+          if(win._atmosResizeSaveFrame)return;
+          win._atmosResizeSaveFrame=requestAnimationFrame(()=>{win._atmosResizeSaveFrame=0;saveToolWindowState(key);});
+        });
+        observer.observe(win);toolWindowResizeObservers.set(win,observer);
+      }
       win.addEventListener('pointerdown', () => { win.style.zIndex = String(++toolWindowZ); });
       win.addEventListener('pointerup', () => saveToolWindowState(key));
       win.querySelector('[data-win-close]').addEventListener('click', () => closeToolWindow(key));
       win.querySelector('[data-win-min]').addEventListener('click', () => { win.classList.remove('open','maximized'); if (key === 'cams') $('cam-viewer').classList.remove('open','expanded'); if (key === 'space') { stopIssRefresh(); stopSatellitePositionRefresh(); } syncDockWindowStates(); saveToolWindowState(key); });
-      win.querySelector('[data-win-max]').addEventListener('click', () => { win.classList.toggle('maximized'); win.classList.add('open'); win.style.zIndex = String(++toolWindowZ); syncDockWindowStates(); saveToolWindowState(key); });
+      win.querySelector('[data-win-max]').addEventListener('click', () => { updateMaximizedPanelOffset(); win.classList.toggle('maximized'); win.classList.add('open'); win.style.zIndex = String(++toolWindowZ); syncDockWindowStates(); saveToolWindowState(key); });
       const header = win.querySelector('.tool-window-header');
       let drag = null;
       header.addEventListener('pointerdown', (event) => {
@@ -1802,6 +1816,7 @@
     });
     if (drawer) drawer.classList.remove('open');
     syncDockWindowStates();
+    updateMaximizedPanelOffset();
     const toolDock=$('atmos-tool-dock'),dockToggle=$('dock-toggle');
     if(toolDock&&dockToggle){
       let savedDockMode='';try{savedDockMode=localStorage.getItem('atmos3d_dock_mode')||'';}catch(e){}
@@ -1809,7 +1824,9 @@
       toolDock.classList.toggle('collapsed',collapsed);
       const syncDockToggle=()=>{const isExpanded=!toolDock.classList.contains('collapsed');dockToggle.setAttribute('aria-expanded',String(isExpanded));dockToggle.title=isExpanded?'Collapse tool inventory':'Expand tool inventory';dockToggle.setAttribute('aria-label',dockToggle.title);dockToggle.textContent=isExpanded?'‹':'☰';};
       syncDockToggle();
+      updateMaximizedPanelOffset();
       window.addEventListener('resize',()=>{
+        updateMaximizedPanelOffset();
         if(window.innerWidth<=600&&toolDock.classList.contains('collapsed')){toolDock.classList.remove('collapsed');syncDockToggle();}
         Object.keys(toolWindows).forEach(key=>{
           const win=toolWindows[key];if(!win||!win.classList.contains('open')||win.classList.contains('maximized'))return;
@@ -1818,7 +1835,7 @@
           if(Math.abs(left-rect.left)>1||Math.abs(top-rect.top)>1){win.style.left=left+'px';win.style.top=top+'px';saveToolWindowState(key);}
         });
       });
-      dockToggle.addEventListener('click',()=>{toolDock.classList.toggle('collapsed');try{localStorage.setItem('atmos3d_dock_mode',toolDock.classList.contains('collapsed')?'collapsed':'expanded');}catch(e){}syncDockToggle();});
+      dockToggle.addEventListener('click',()=>{toolDock.classList.toggle('collapsed');try{localStorage.setItem('atmos3d_dock_mode',toolDock.classList.contains('collapsed')?'collapsed':'expanded');}catch(e){}syncDockToggle();updateMaximizedPanelOffset();});
     }
     const search=$('dock-tool-search');if(search&&!search.dataset.bound){search.dataset.bound='1';search.addEventListener('input',()=>{dockQuery=search.value.trim().toLowerCase();updateDockInventory();});}
     const workspaceSelect=$('dock-workspace-select');if(workspaceSelect&&!workspaceSelect.dataset.bound){workspaceSelect.dataset.bound='1';workspaceSelect.addEventListener('change',()=>loadWorkspaceSelection(workspaceSelect.value));}
