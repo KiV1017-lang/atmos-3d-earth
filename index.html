@@ -2404,8 +2404,16 @@
       '<div class="cam-info-card empty" id="aviation-status" role="status" aria-live="polite">Airport directory is ready. Search to load reference records.</div>'+
       '<div id="aviation-airport-results" style="display:flex;flex-direction:column;gap:6px"></div>'+
       '<div class="cam-info-card" id="aviation-airport-detail" hidden></div>'+
-      '<div class="cam-info-card"><div class="cam-info-sub">Airport reference data: FreeAirportDB. Data is informational and may be incomplete or out of date. It is not for flight planning or operational decisions. Aircraft map: ADS-B community tracking via adsb.lol. ATMOS currently opens that map externally because the public ADS-B endpoints do not permit direct browser access from this website. Aircraft coverage depends on receiver availability; not every aircraft is visible.</div></div>';
+      '<div class="section-label">LIVE MAP TRAFFIC</div>'+
+      '<div class="cam-info-sub">Aircraft symbols use community ADS-B reports. To enable them, deploy the ATMOS aircraft proxy and paste its Worker URL below. Vessel symbols use Open Waters AIS vector tiles and refresh automatically.</div>'+
+      '<div class="cam-dir-search"><input id="atmos-aircraft-proxy-url" type="url" autocomplete="url" placeholder="https://your-worker.workers.dev" style="min-width:0;flex:1">'+
+      '<button class="pill-btn" type="button" id="atmos-aircraft-proxy-save">Connect</button></div>'+
+      '<div class="cam-info-card" id="aviation-live-status" role="status" aria-live="polite">Aircraft proxy not configured. Vessel layer connects independently when map tiles load.</div>'+
+      '<div class="cam-info-card"><div class="cam-info-sub">Airport reference data: FreeAirportDB. ADS-B data: adsb.lol community network (ODbL 1.0). Vessel data: Open Waters AIS, subject to each source\'s license and attribution. Coverage depends on receiver availability; not every aircraft or vessel is visible. Not for operational flight or navigation decisions.</div></div>';
     pane.appendChild(section);
+    const proxyInput=$('atmos-aircraft-proxy-url');
+    if(proxyInput)proxyInput.value=atmosAircraftProxyUrl();
+    $('atmos-aircraft-proxy-save').addEventListener('click',()=>{const v=String(proxyInput.value||'').trim().replace(/\\/$/,'');try{if(v)localStorage.setItem('atmos3d_aircraft_proxy_url',v);else localStorage.removeItem('atmos3d_aircraft_proxy_url');}catch(e){};refreshAtmosAircraft(true);const st=$('aviation-live-status');if(st)st.textContent=v?'Aircraft proxy saved. Checking live ADS-B feed…':'Aircraft proxy disconnected.';});
     $('aviation-open-radar').addEventListener('click',openExternalAircraftMap);
     $('aviation-airport-search').addEventListener('click',searchAviationAirports);
     $('aviation-airport-query').addEventListener('keydown',e=>{if(e.key==='Enter')searchAviationAirports();});
@@ -3720,7 +3728,7 @@
       map.on('mouseleave','atmos-aircraft-symbols',()=>{map.getCanvas().style.cursor='';});
     }
     if (!window.atmosVesselTileRefresh) window.atmosVesselTileRefresh=setInterval(()=>{try{if(map&&map.getSource('atmos-vessels-live')){if(typeof map.refreshTiles==='function')map.refreshTiles('atmos-vessels-live');else if(map.getSource('atmos-vessels-live').setUrl)map.getSource('atmos-vessels-live').setUrl('https://ais.openwaters.io/v1/vessels/tiles.json?refresh='+Date.now());}}catch(e){}},15000);
-    if (!window.atmosAircraftRefresh) window.atmosAircraftRefresh=setInterval(refreshAtmosAircraft,true?30000:30000);
+    if (!window.atmosAircraftRefresh) window.atmosAircraftRefresh=setInterval(refreshAtmosAircraft,30000);
     if (map.getLayer('atmos-camera-symbols')) {
       map.on('click','atmos-camera-symbols',(e)=>{const f=e.features&&e.features[0];if(!f)return;const cam=state.cams.find(x=>x.id===f.properties.id);if(cam)openCamViewer(cam,true);});
       map.on('mouseenter','atmos-camera-symbols',()=>{map.getCanvas().style.cursor='pointer';});
@@ -3750,8 +3758,8 @@
       const list=Array.isArray(data.ac)?data.ac:[];
       const features=list.filter(a=>Number.isFinite(Number(a.lat))&&Number.isFinite(Number(a.lon))&&Number(a.seen||0)<90).map(a=>({type:'Feature',properties:{hex:String(a.hex||''),flight:String(a.flight||'').trim(),r:String(a.r||''),t:String(a.t||''),alt_baro:a.alt_baro,gs:a.gs,track:a.track,seen:a.seen},geometry:{type:'Point',coordinates:[Number(a.lon),Number(a.lat)]}}));
       const src=map.getSource('atmos-aircraft-live');if(src)src.setData({type:'FeatureCollection',features});
-      setDiag('aviation','ADS-B LIVE · '+features.length,'ok');
-    } catch(e) { setDiag('aviation','ADS-B OFFLINE','warn'); }
+      setDiag('aviation','ADS-B LIVE · '+features.length,'ok'); const status=$('aviation-live-status');if(status)status.textContent='ADS-B LIVE · '+features.length+' aircraft in the 250 NM search radius.';
+    } catch(e) { setDiag('aviation','ADS-B OFFLINE','warn'); const status=$('aviation-live-status');if(status)status.textContent='Aircraft feed unavailable. Check the proxy URL and try again.'; }
     finally { atmosAircraftBusy=false; }
   }
 
