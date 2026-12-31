@@ -1769,7 +1769,7 @@
     });
     if (drawer) drawer.classList.remove('open');
     const toolDock=$('atmos-tool-dock'),dockToggle=$('dock-toggle');
-    if(dock&&dockToggle){
+    if(toolDock&&dockToggle){
       let savedDockMode='';try{savedDockMode=localStorage.getItem('atmos3d_dock_mode')||'';}catch(e){}
       const collapsed=window.innerWidth>600&&(savedDockMode?savedDockMode==='collapsed':true);
       toolDock.classList.toggle('collapsed',collapsed);
