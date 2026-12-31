@@ -533,9 +533,6 @@
   .tool-info-close { border:1px solid var(--border); border-radius:7px; background:rgba(255,255,255,.05); color:var(--text); padding:3px 7px; cursor:pointer; }
   .dock-tool-wrap { position:relative; min-width:0; }
   .dock-tool { padding-right:13px; width:100%; }
-  .dock-fav { position:absolute; top:2px; right:3px; width:18px; height:18px; display:grid; place-items:center; border:0; border-radius:5px; padding:0; background:rgba(5,12,25,.72); color:#94a3b8; font:12px/1 var(--font); cursor:pointer; z-index:3; }
-  .dock-fav:hover,.dock-fav:focus-visible { color:#fbbf24; outline:1px solid var(--accent); }
-  .dock-fav[aria-pressed=true] { color:#fbbf24; }
   .dock-category[hidden], .dock-tool-wrap[hidden], .dock-tool[hidden] { display:none !important; }
   .dock-category { padding:7px 0 8px; border-top:1px solid rgba(148,184,232,.12); }
   .dock-category:first-of-type { border-top:0; }
@@ -669,7 +666,6 @@
   #atmos-tool-dock.collapsed .dock-shortcuts,
   #atmos-tool-dock.collapsed .dock-category-title,
   #atmos-tool-dock.collapsed .dock-tool-label,
-  #atmos-tool-dock.collapsed .dock-fav { display:none !important; }
   #atmos-tool-dock.collapsed .dock-category { padding:4px 0; }
   #atmos-tool-dock.collapsed .dock-tools { grid-template-columns:1fr; gap:5px; }
   #atmos-tool-dock.collapsed .dock-tool { min-height:43px; border-radius:11px; }
@@ -732,10 +728,6 @@
     }
     #atmos-tool-dock .dock-tool-label,
     #atmos-tool-dock.collapsed .dock-tool-label,
-    #atmos-tool-dock .dock-fav,
-    #atmos-tool-dock.collapsed .dock-fav {
-      display:block !important;
-    }
   }
 
   /* Refined platform identity: the header describes the whole ATMOS workspace. */
@@ -766,7 +758,6 @@
     #atmos-tool-dock.collapsed .dock-tool-wrap { flex:initial; width:auto; min-width:0; }
     #atmos-tool-dock.collapsed .dock-tool { min-height:48px; }
     #atmos-tool-dock.collapsed .dock-tool-label { display:block !important; }
-    #atmos-tool-dock.collapsed .dock-fav { display:grid !important; }
   }
 
   /* Keep panel resize affordances visible and the workspace usable on touch screens. */
@@ -792,7 +783,7 @@
 <nav id="atmos-tool-dock" aria-label="ATMOS categorized tools">
   <div class="dock-heading"><button type="button" id="dock-toggle" class="dock-toggle" aria-expanded="true" aria-controls="atmos-tool-categories" title="Collapse tool inventory">☰</button><strong>ATMOS TOOL INVENTORY</strong><span>8 CATEGORIES</span></div>
   <input id="dock-tool-search" class="dock-search" type="search" placeholder="Search all tools..." aria-label="Search ATMOS tools">
-  <div class="dock-shortcuts" role="group" aria-label="Tool filters"><button type="button" data-dock-filter="all" class="active">All tools</button><button type="button" data-dock-filter="favorites">★ Favorites</button><button type="button" data-dock-filter="recent">Recent</button><button type="button" data-tool-info-toggle aria-pressed="false">ⓘ Info</button></div>
+  <div class="dock-shortcuts" role="group" aria-label="Tool filters"><button type="button" data-dock-filter="all" class="active">All tools</button><button type="button" data-dock-filter="recent">Recent</button><button type="button" data-tool-info-toggle aria-pressed="false">ⓘ Info</button></div>
   <div class="dock-workspaces" role="group" aria-label="Saved workspace layouts"><label for="dock-workspace-select">WORKSPACE</label><select id="dock-workspace-select" aria-label="Choose workspace layout"><option value="">Choose a layout...</option><option value="weather">Weather Desk</option><option value="emergency">Emergency Watch</option><option value="aviation">Aviation Desk</option><option value="space">Space Operations</option></select><input id="dock-workspace-name" type="text" maxlength="32" placeholder="Name new layout" aria-label="Name new workspace layout"><button type="button" id="dock-workspace-save" title="Save current panels as a named workspace">Save layout</button><button type="button" id="dock-workspace-tile" title="Arrange all open panels into a tidy grid">Tile panels</button><button type="button" id="dock-workspace-delete" title="Delete the selected saved workspace">Delete</button><label for="dock-layout-columns">TILE COLUMNS</label><select id="dock-layout-columns" aria-label="Tile panel columns"><option value="auto">Automatic</option><option value="1">1 column</option><option value="2">2 columns</option><option value="3">3 columns</option><option value="4">4 columns</option></select><label for="dock-layout-gap">PANEL GAP</label><select id="dock-layout-gap" aria-label="Panel spacing"><option value="6">Compact</option><option value="10">Standard</option><option value="16">Relaxed</option><option value="22">Wide</option></select><button type="button" id="dock-workspace-sizes" title="Restore default dimensions for all panels">Restore panel sizes</button><button type="button" id="dock-workspace-reset" title="Close all panels and reset the current workspace without deleting saved layouts">Reset workspace</button><label for="dock-workspace-profile-status">DEVICE PROFILES</label><div id="dock-workspace-profile-status" class="dock-profile-status" role="status">No saved profile for this device</div><button type="button" id="dock-workspace-profile-save" title="Save the current panel arrangement for this device type">Save this device layout</button></div>
   <div id="atmos-tool-categories"></div>
 </nav>
@@ -1721,7 +1712,7 @@
     const left=mobile?8:Math.max(8,(dock?dock.getBoundingClientRect().right:258)+12);
     document.documentElement.style.setProperty('--atmos-max-panel-left',left+'px');
   }
-  const DOCK_FAV_KEY='atmos3d_favorite_tools_v1', DOCK_RECENT_KEY='atmos3d_recent_tools_v1';
+  const DOCK_RECENT_KEY='atmos3d_recent_tools_v1';
   let dockFilter='all', dockQuery='';
   let selectedDockTool=null;
   const TOOL_INFO_DESCRIPTIONS={
@@ -1802,7 +1793,7 @@
   }
   function readDockList(key){try{const v=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(v)?v.filter(x=>typeof x==='string'):[];}catch(e){return[];}}
   function writeDockList(key,items){try{localStorage.setItem(key,JSON.stringify(items));}catch(e){}}
-  function updateDockInventory(){const favorites=readDockList(DOCK_FAV_KEY),recent=readDockList(DOCK_RECENT_KEY);document.querySelectorAll('.dock-category').forEach(section=>{let visible=0;section.querySelectorAll('.dock-tool').forEach(button=>{const label=(button.dataset.toolLabel||'').toLowerCase(),category=(button.dataset.toolCategory||'').toLowerCase();const qm=!dockQuery||label.includes(dockQuery)||category.includes(dockQuery);const fm=dockFilter==='all'||(dockFilter==='favorites'&&favorites.includes(button.dataset.toolId))||(dockFilter==='recent'&&recent.includes(button.dataset.toolId));button.hidden=!(qm&&fm);if(button.parentElement)button.parentElement.hidden=button.hidden;if(!button.hidden)visible++;const star=button.parentElement&&button.parentElement.querySelector('.dock-fav');if(star){const on=favorites.includes(button.dataset.toolId);star.setAttribute('aria-pressed',String(on));star.setAttribute('aria-label',(on?'Remove ':'Add ')+(button.querySelector('.dock-tool-label')?.textContent||'tool')+' '+(on?'from':'to')+' favorites');star.textContent=on?'★':'☆';star.title=on?'Remove favorite':'Add favorite';}});section.hidden=visible===0;});document.querySelectorAll('[data-dock-filter]').forEach(b=>b.classList.toggle('active',b.dataset.dockFilter===dockFilter));}
+  function updateDockInventory(){const recent=readDockList(DOCK_RECENT_KEY);document.querySelectorAll('.dock-category').forEach(section=>{let visible=0;section.querySelectorAll('.dock-tool').forEach(button=>{const label=(button.dataset.toolLabel||'').toLowerCase(),category=(button.dataset.toolCategory||'').toLowerCase();const qm=!dockQuery||label.includes(dockQuery)||category.includes(dockQuery);const fm=dockFilter==='all'||(dockFilter==='recent'&&recent.includes(button.dataset.toolId));button.hidden=!(qm&&fm);if(button.parentElement)button.parentElement.hidden=button.hidden;if(!button.hidden)visible++;});section.hidden=visible===0;});document.querySelectorAll('[data-dock-filter]').forEach(b=>b.classList.toggle('active',b.dataset.dockFilter===dockFilter));}
   function recordDockUse(id){if(!id)return;const recent=readDockList(DOCK_RECENT_KEY).filter(x=>x!==id);recent.unshift(id);writeDockList(DOCK_RECENT_KEY,recent.slice(0,12));if(dockFilter==='recent')updateDockInventory();}
   function buildWorkspaceWindows() {
     const dock = $('atmos-tool-categories');
@@ -1832,8 +1823,7 @@
         button.querySelector('.dock-glyph').textContent = glyph;
         button.querySelector('.dock-tool-label').textContent = label;button.title=label;button.setAttribute('aria-label',label);
         const toolId=category+'::'+label;button.dataset.toolId=toolId;button.dataset.toolLabel=label.toLowerCase();button.dataset.toolCategory=category.toLowerCase();
-        const favorite=document.createElement('button');favorite.type='button';favorite.className='dock-fav';favorite.setAttribute('aria-label','Add '+label+' to favorites');favorite.setAttribute('aria-pressed','false');favorite.textContent='☆';
-        const toggleFavorite=event=>{event.stopPropagation();const list=readDockList(DOCK_FAV_KEY);writeDockList(DOCK_FAV_KEY,list.includes(toolId)?list.filter(x=>x!==toolId):list.concat(toolId));updateDockInventory();};favorite.addEventListener('click',toggleFavorite);wrap.appendChild(button);wrap.appendChild(favorite);
+        wrap.appendChild(button);
         if (target && panes[target]) {
           button.dataset.window = target;
           button.title = label + ' • Opens ' + TOOL_WINDOW_TITLES[target];
