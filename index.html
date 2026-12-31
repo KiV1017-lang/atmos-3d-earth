@@ -3682,6 +3682,44 @@
   }
 
   let camLayersAdded = false;
+  function addAtmosMapIcon(name, svg) {
+    if (!map || map.hasImage(name)) return Promise.resolve();
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        try { if (map && !map.hasImage(name)) map.addImage(name, img, { pixelRatio: 2 }); } catch (e) {}
+        resolve();
+      };
+      img.onerror = () => resolve();
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    });
+  }
+  async function ensureAtmosTrackingIcons() {
+    if (!mapReady || !map || !window.maplibregl) return;
+    const icons = [
+      ['atmos-camera-icon','<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><path d="M8 15h8l3-5h10l3 5h8a3 3 0 0 1 3 3v19a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V18a3 3 0 0 1 3-3Z" fill="#071827" stroke="#35e4f2" stroke-width="3"/><circle cx="24" cy="27" r="8" fill="#0d3042" stroke="#35e4f2" stroke-width="3"/><circle cx="24" cy="27" r="3" fill="#35e4f2"/></svg>'],
+      ['atmos-aircraft-icon','<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><path d="M24 3c2 0 3 2 3 5l1 12 15 9v4l-15-4-1 10 6 4v3l-9-2-9 2v-3l6-4-1-10-15 4v-4l15-9 1-12c0-3 1-5 3-5Z" fill="#071827" stroke="#38d9ff" stroke-width="2.5" stroke-linejoin="round"/></svg>'],
+      ['atmos-vessel-icon','<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><path d="M7 27h34l-5 10H14L7 27Z" fill="#071827" stroke="#ffd166" stroke-width="3" stroke-linejoin="round"/><path d="M18 26V12h12v14M24 12V7" fill="none" stroke="#ffd166" stroke-width="3" stroke-linecap="round"/><path d="M8 41c4-3 7 3 11 0s7 3 11 0 7 3 10 0" fill="none" stroke="#ffd166" stroke-width="2.5" stroke-linecap="round"/></svg>']
+    ];
+    await Promise.all(icons.map(([name,svg]) => addAtmosMapIcon(name,svg)));
+    if (!map || !mapReady) return;
+    const defs = [
+      {source:'ucsd-cam-pts',layer:'atmos-camera-symbols',icon:'atmos-camera-icon'},
+      {source:'atmos-aircraft-live',layer:'atmos-aircraft-symbols',icon:'atmos-aircraft-icon'},
+      {source:'atmos-vessels-live',layer:'atmos-vessel-symbols',icon:'atmos-vessel-icon'}
+    ];
+    for (const d of defs) {
+      if (!map.getSource(d.source)) map.addSource(d.source,{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+      if (!map.getLayer(d.layer) && map.hasImage(d.icon)) map.addLayer({id:d.layer,type:'symbol',source:d.source,layout:{'icon-image':d.icon,'icon-size':['interpolate',['linear'],['zoom'],3,0.28,7,0.42,12,0.58],'icon-allow-overlap':true,'icon-ignore-placement':true}});
+    }
+    if (map.getLayer('atmos-camera-symbols')) {
+      map.on('click','atmos-camera-symbols',(e)=>{const f=e.features&&e.features[0];if(!f)return;const cam=state.cams.find(x=>x.id===f.properties.id);if(cam)openCamViewer(cam,true);});
+      map.on('mouseenter','atmos-camera-symbols',()=>{map.getCanvas().style.cursor='pointer';});
+      map.on('mouseleave','atmos-camera-symbols',()=>{map.getCanvas().style.cursor='';});
+      map.setLayoutProperty('atmos-camera-symbols','visibility',state.camsOn?'visible':'none');
+    }
+  }
+
   function updateCameraMapLayers() {
     updateCamBadge();
     if (mapFallbackActive) { drawFallbackMap(); return; }
@@ -3716,6 +3754,7 @@
           'circle-opacity': 0.94
         }
       });
+
       const onPick = (e) => {
         if (!e.features || !e.features.length) return;
         const id = e.features[0].properties.id;
@@ -4040,11 +4079,11 @@
         }
       });
       map.on('load', () => {
-        mapReady = true; applyTerrain(); applySky();
+        mapReady = true; applyTerrain(); applySky(); ensureAtmosTrackingIcons();
         if (state.buildingsOn) toggleBuildings(true);
         updateCameraMapLayers(); updateTelemetry(); ensureEarthquakeMapLayer(); updateEarthquakeMap(); ensureWildfireMapLayer(); updateWildfireMap(); ensureWildfirePerimeterLayer(); updateWildfirePerimeterMap(); ensureFirmsMapLayer(); updateFirmsMap(); ensureRouteMapLayer(); ensureAviationMapLayer(); ensureIssMapLayer(); ensureSatelliteMapLayer();
       });
-      map.on('style.load', () => { if (mapReady) { ensureEarthquakeMapLayer(); updateEarthquakeMap(); ensureWildfireMapLayer(); updateWildfireMap(); ensureWildfirePerimeterLayer(); updateWildfirePerimeterMap(); ensureFirmsMapLayer(); updateFirmsMap(); ensureRouteMapLayer(); ensureAviationMapLayer(); ensureIssMapLayer(); ensureSatelliteMapLayer(); } });
+      map.on('style.load', () => { if (mapReady) { ensureAtmosTrackingIcons(); ensureEarthquakeMapLayer(); updateEarthquakeMap(); ensureWildfireMapLayer(); updateWildfireMap(); ensureWildfirePerimeterLayer(); updateWildfirePerimeterMap(); ensureFirmsMapLayer(); updateFirmsMap(); ensureRouteMapLayer(); ensureAviationMapLayer(); ensureIssMapLayer(); ensureSatelliteMapLayer(); } });
       map.on('move', updateTelemetry);
       map.on('moveend', () => {
         const c = map.getCenter();
