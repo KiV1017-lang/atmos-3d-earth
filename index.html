@@ -512,6 +512,7 @@
   .dock-workspaces select { min-width:0; width:100%; padding:7px 6px; border:1px solid rgba(148,184,232,.2); border-radius:7px; background:#0a1728; color:var(--text); font:10px var(--font); }
   .dock-workspaces button { padding:6px 8px; border:1px solid rgba(56,189,248,.28); border-radius:7px; background:rgba(56,189,248,.1); color:#dff5ff; font:600 9px var(--font); cursor:pointer; }
   .dock-workspaces button:hover,.dock-workspaces button:focus-visible { border-color:var(--accent); outline:none; }
+  .dock-profile-status { grid-column:1 / -1; padding:5px 7px; border:1px solid rgba(148,184,232,.14); border-radius:7px; color:var(--muted); font:10px var(--font); }
   .dock-workspaces select { min-width:0; max-width:150px; flex:1 1 100px; }
   .dock-workspaces label:not(:first-child) { margin-left:4px; }
   @media (max-width:600px) { .dock-workspaces { gap:5px; } .dock-workspaces select { max-width:none; } .dock-workspaces button { flex:1 1 auto; } }
@@ -722,7 +723,7 @@
   <div class="dock-heading"><button type="button" id="dock-toggle" class="dock-toggle" aria-expanded="true" aria-controls="atmos-tool-categories" title="Collapse tool inventory">☰</button><strong>ATMOS TOOL INVENTORY</strong><span>8 CATEGORIES</span></div>
   <input id="dock-tool-search" class="dock-search" type="search" placeholder="Search all tools..." aria-label="Search ATMOS tools">
   <div class="dock-shortcuts" role="group" aria-label="Tool filters"><button type="button" data-dock-filter="all" class="active">All tools</button><button type="button" data-dock-filter="favorites">★ Favorites</button><button type="button" data-dock-filter="recent">Recent</button><button type="button" data-tool-info-toggle aria-pressed="false">ⓘ Info</button></div>
-  <div class="dock-workspaces" role="group" aria-label="Saved workspace layouts"><label for="dock-workspace-select">WORKSPACE</label><select id="dock-workspace-select" aria-label="Choose workspace layout"><option value="">Choose a layout...</option><option value="weather">Weather Desk</option><option value="emergency">Emergency Watch</option><option value="aviation">Aviation Desk</option><option value="space">Space Operations</option></select><input id="dock-workspace-name" type="text" maxlength="32" placeholder="Name new layout" aria-label="Name new workspace layout"><button type="button" id="dock-workspace-save" title="Save current panels as a named workspace">Save layout</button><button type="button" id="dock-workspace-tile" title="Arrange all open panels into a tidy grid">Tile panels</button><button type="button" id="dock-workspace-delete" title="Delete the selected saved workspace">Delete</button><label for="dock-layout-columns">TILE COLUMNS</label><select id="dock-layout-columns" aria-label="Tile panel columns"><option value="auto">Automatic</option><option value="1">1 column</option><option value="2">2 columns</option><option value="3">3 columns</option><option value="4">4 columns</option></select><label for="dock-layout-gap">PANEL GAP</label><select id="dock-layout-gap" aria-label="Panel spacing"><option value="6">Compact</option><option value="10">Standard</option><option value="16">Relaxed</option><option value="22">Wide</option></select><button type="button" id="dock-workspace-sizes" title="Restore default dimensions for all panels">Restore panel sizes</button><button type="button" id="dock-workspace-reset" title="Close all panels and reset the current workspace without deleting saved layouts">Reset workspace</button></div>
+  <div class="dock-workspaces" role="group" aria-label="Saved workspace layouts"><label for="dock-workspace-select">WORKSPACE</label><select id="dock-workspace-select" aria-label="Choose workspace layout"><option value="">Choose a layout...</option><option value="weather">Weather Desk</option><option value="emergency">Emergency Watch</option><option value="aviation">Aviation Desk</option><option value="space">Space Operations</option></select><input id="dock-workspace-name" type="text" maxlength="32" placeholder="Name new layout" aria-label="Name new workspace layout"><button type="button" id="dock-workspace-save" title="Save current panels as a named workspace">Save layout</button><button type="button" id="dock-workspace-tile" title="Arrange all open panels into a tidy grid">Tile panels</button><button type="button" id="dock-workspace-delete" title="Delete the selected saved workspace">Delete</button><label for="dock-layout-columns">TILE COLUMNS</label><select id="dock-layout-columns" aria-label="Tile panel columns"><option value="auto">Automatic</option><option value="1">1 column</option><option value="2">2 columns</option><option value="3">3 columns</option><option value="4">4 columns</option></select><label for="dock-layout-gap">PANEL GAP</label><select id="dock-layout-gap" aria-label="Panel spacing"><option value="6">Compact</option><option value="10">Standard</option><option value="16">Relaxed</option><option value="22">Wide</option></select><button type="button" id="dock-workspace-sizes" title="Restore default dimensions for all panels">Restore panel sizes</button><button type="button" id="dock-workspace-reset" title="Close all panels and reset the current workspace without deleting saved layouts">Reset workspace</button><label for="dock-workspace-profile-status">DEVICE PROFILES</label><div id="dock-workspace-profile-status" class="dock-profile-status" role="status">No saved profile for this device</div><button type="button" id="dock-workspace-profile-save" title="Save the current panel arrangement for this device type">Save this device layout</button></div>
   <div id="atmos-tool-categories"></div>
 </nav>
 <button class="icon-btn mapwx-map-control" id="btn-drawer" type="button" aria-label="Open interface settings" title="Interface & Layout"><img src="assets/atmos-filter-logo.webp" alt="" /></button>
@@ -1828,6 +1829,7 @@
       const syncDockToggle=()=>{const isExpanded=!toolDock.classList.contains('collapsed');dockToggle.setAttribute('aria-expanded',String(isExpanded));dockToggle.title=isExpanded?'Collapse tool inventory':'Expand tool inventory';dockToggle.setAttribute('aria-label',dockToggle.title);dockToggle.textContent=isExpanded?'‹':'☰';};
       syncDockToggle();
       updateMaximizedPanelOffset();
+      let lastWorkspaceDevice=getWorkspaceDevice();
       window.addEventListener('resize',()=>{
         updateMaximizedPanelOffset();
         if(window.innerWidth<=600&&toolDock.classList.contains('collapsed')){toolDock.classList.remove('collapsed');syncDockToggle();}
@@ -1837,7 +1839,9 @@
           const left=Math.max(4,Math.min(maxLeft,rect.left)),top=Math.max(4,Math.min(maxTop,rect.top));
           if(Math.abs(left-rect.left)>1||Math.abs(top-rect.top)>1){win.style.left=left+'px';win.style.top=top+'px';saveToolWindowState(key);}
         });
+        const nextDevice=getWorkspaceDevice();if(nextDevice!==lastWorkspaceDevice){lastWorkspaceDevice=nextDevice;applyDeviceWorkspaceProfile(nextDevice,true);}
       });
+      applyDeviceWorkspaceProfile(lastWorkspaceDevice,false);
       dockToggle.addEventListener('click',()=>{toolDock.classList.toggle('collapsed');try{localStorage.setItem('atmos3d_dock_mode',toolDock.classList.contains('collapsed')?'collapsed':'expanded');}catch(e){}syncDockToggle();updateMaximizedPanelOffset();});
     }
     const search=$('dock-tool-search');if(search&&!search.dataset.bound){search.dataset.bound='1';search.addEventListener('input',()=>{dockQuery=search.value.trim().toLowerCase();updateDockInventory();});}
@@ -1845,7 +1849,7 @@
     const workspaceSave=$('dock-workspace-save');if(workspaceSave&&!workspaceSave.dataset.bound){workspaceSave.dataset.bound='1';workspaceSave.addEventListener('click',saveCurrentWorkspaceLayout);}
     const tileButton=$('dock-workspace-tile');if(tileButton&&!tileButton.dataset.bound){tileButton.dataset.bound='1';tileButton.addEventListener('click',tileOpenToolWindows);}
     const deleteButton=$('dock-workspace-delete');if(deleteButton&&!deleteButton.dataset.bound){deleteButton.dataset.bound='1';deleteButton.addEventListener('click',deleteSelectedWorkspace);}
-    const columnSelect=$('dock-layout-columns'),gapSelect=$('dock-layout-gap');loadWorkspaceDisplaySettings();if(columnSelect&&!columnSelect.dataset.bound){columnSelect.dataset.bound='1';columnSelect.addEventListener('change',saveWorkspaceDisplaySettings);}if(gapSelect&&!gapSelect.dataset.bound){gapSelect.dataset.bound='1';gapSelect.addEventListener('change',saveWorkspaceDisplaySettings);}const sizeButton=$('dock-workspace-sizes');if(sizeButton&&!sizeButton.dataset.bound){sizeButton.dataset.bound='1';sizeButton.addEventListener('click',restoreDefaultPanelSizes);}const resetButton=$('dock-workspace-reset');if(resetButton&&!resetButton.dataset.bound){resetButton.dataset.bound='1';resetButton.addEventListener('click',resetCurrentWorkspace);}
+    const columnSelect=$('dock-layout-columns'),gapSelect=$('dock-layout-gap');loadWorkspaceDisplaySettings();if(columnSelect&&!columnSelect.dataset.bound){columnSelect.dataset.bound='1';columnSelect.addEventListener('change',saveWorkspaceDisplaySettings);}if(gapSelect&&!gapSelect.dataset.bound){gapSelect.dataset.bound='1';gapSelect.addEventListener('change',saveWorkspaceDisplaySettings);}const profileSaveButton=$('dock-workspace-profile-save');if(profileSaveButton&&!profileSaveButton.dataset.bound){profileSaveButton.dataset.bound='1';profileSaveButton.addEventListener('click',saveDeviceWorkspaceProfile);}syncDeviceWorkspaceProfileStatus();const sizeButton=$('dock-workspace-sizes');if(sizeButton&&!sizeButton.dataset.bound){sizeButton.dataset.bound='1';sizeButton.addEventListener('click',restoreDefaultPanelSizes);}const resetButton=$('dock-workspace-reset');if(resetButton&&!resetButton.dataset.bound){resetButton.dataset.bound='1';resetButton.addEventListener('click',resetCurrentWorkspace);}
     syncWorkspacePicker();
     document.querySelectorAll('[data-dock-filter]').forEach(b=>{if(!b.dataset.bound){b.dataset.bound='1';b.addEventListener('click',()=>{dockFilter=b.dataset.dockFilter;updateDockInventory();});}});const infoToggle=document.querySelector('[data-tool-info-toggle]');if(infoToggle&&!infoToggle.dataset.bound){infoToggle.dataset.bound='1';infoToggle.addEventListener('click',()=>{const panel=$('tool-info-panel');if(panel.hidden){if(selectedDockTool)showDockToolInfo(selectedDockTool.label,selectedDockTool.category,selectedDockTool.target);else showDockToolInfo('Tool information','ATMOS',null);}else closeDockToolInfo();});}updateDockInventory();
   }
@@ -1913,6 +1917,32 @@
     if(!layout||!confirm('Delete the saved workspace "'+layout.name+'"?'))return;
     data.layouts=data.layouts.filter(item=>item.id!==id);data.selectedId='';
     localStorage.setItem(SAVED_WORKSPACES_KEY,JSON.stringify(data));syncWorkspacePicker();if(select)select.value='';
+  }
+  const WORKSPACE_PROFILE_KEY='atmos3d_device_workspace_profiles_v1';
+  function getWorkspaceDevice(){return window.innerWidth<=600?'mobile':'desktop';}
+  function readDeviceWorkspaceProfiles(){
+    try{const value=JSON.parse(localStorage.getItem(WORKSPACE_PROFILE_KEY)||'null');if(value&&value.version===1&&value.profiles&&typeof value.profiles==='object')return value;}catch(e){}
+    return {version:1,profiles:{}};
+  }
+  function captureDeviceWorkspaceWindows(){
+    return Object.entries(toolWindows).filter(([,win])=>win.classList.contains('open')).map(([key,win])=>{const rect=win.getBoundingClientRect();return {key,left:rect.left,top:rect.top,width:rect.width,height:rect.height,maximized:win.classList.contains('maximized')};});
+  }
+  function syncDeviceWorkspaceProfileStatus(){
+    const status=$('dock-workspace-profile-status');if(!status)return;
+    const device=getWorkspaceDevice(),profile=readDeviceWorkspaceProfiles().profiles[device];
+    status.textContent=device==='mobile'?'Phone layout: '+(profile?'saved '+new Date(profile.savedAt).toLocaleString():'not saved'):'PC layout: '+(profile?'saved '+new Date(profile.savedAt).toLocaleString():'not saved');
+  }
+  function saveDeviceWorkspaceProfile(){
+    const device=getWorkspaceDevice(),windows=captureDeviceWorkspaceWindows();
+    if(!windows.length){alert('Open at least one tool panel before saving this device layout.');return;}
+    try{const data=readDeviceWorkspaceProfiles();data.profiles[device]={windows,savedAt:Date.now()};localStorage.setItem(WORKSPACE_PROFILE_KEY,JSON.stringify(data));syncDeviceWorkspaceProfileStatus();showToast((device==='mobile'?'Phone':'PC')+' layout saved on this device');}
+    catch(e){alert('This browser could not save the device layout. Check its site storage settings.');}
+  }
+  function applyDeviceWorkspaceProfile(device,notify){
+    const profile=readDeviceWorkspaceProfiles().profiles[device];syncDeviceWorkspaceProfileStatus();
+    if(!profile||!Array.isArray(profile.windows))return;
+    applyWorkspaceLayout([],profile.windows);
+    if(notify)showToast((device==='mobile'?'Phone':'PC')+' workspace profile loaded');
   }
   const WORKSPACE_DISPLAY_KEY='atmos3d_workspace_display_settings_v1';
   function readWorkspaceDisplaySettings(){
