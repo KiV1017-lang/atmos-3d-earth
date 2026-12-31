@@ -664,8 +664,12 @@
   #atmos-tool-dock.collapsed .dock-heading span,
   #atmos-tool-dock.collapsed .dock-search,
   #atmos-tool-dock.collapsed .dock-shortcuts,
+  #atmos-tool-dock.collapsed .dock-heading strong,
+  #atmos-tool-dock.collapsed .dock-heading span,
+  #atmos-tool-dock.collapsed .dock-search,
+  #atmos-tool-dock.collapsed .dock-shortcuts,
   #atmos-tool-dock.collapsed .dock-category-title,
-  #atmos-tool-dock.collapsed .dock-tool-label,
+  #atmos-tool-dock.collapsed .dock-tool-label { display:none !important; }
   #atmos-tool-dock.collapsed .dock-category { padding:4px 0; }
   #atmos-tool-dock.collapsed .dock-tools { grid-template-columns:1fr; gap:5px; }
   #atmos-tool-dock.collapsed .dock-tool { min-height:43px; border-radius:11px; }
@@ -727,7 +731,7 @@
       min-height:48px;
     }
     #atmos-tool-dock .dock-tool-label,
-    #atmos-tool-dock.collapsed .dock-tool-label,
+    #atmos-tool-dock.collapsed .dock-tool-label { display:block !important; }
   }
 
   /* Refined platform identity: the header describes the whole ATMOS workspace. */
