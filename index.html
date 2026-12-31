@@ -547,6 +547,9 @@
   .dock-tool.coming-soon { opacity:.48; cursor:help; }
   .dock-tool.coming-soon::after { content:"SOON"; position:absolute; top:2px; right:3px; font:7px var(--mono); color:#fbbf24; }
   .dock-tool-label { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .dock-workspaces { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+  .dock-workspaces #dock-workspace-name { min-width:100px; flex:1 1 112px; width:112px; padding:7px 8px; border:1px solid var(--border); border-radius:8px; background:#0b172a; color:var(--text); font:11px var(--font); }
+  .dock-workspaces button { padding:7px 9px; border:1px solid var(--border); border-radius:8px; background:rgba(56,189,248,.1); color:var(--text); font:700 10px var(--font); cursor:pointer; }
   .tool-window { position:fixed; z-index:46; display:none; flex-direction:column; min-width:290px; width:min(390px,calc(100vw - 28px));
     max-width:calc(100vw - 20px); max-height:calc(100vh - 32px); min-height:180px; overflow:hidden; resize:both;
     background:rgba(7,14,28,.96); border:1px solid rgba(92,165,220,.38); border-radius:14px;
@@ -716,7 +719,7 @@
   <div class="dock-heading"><button type="button" id="dock-toggle" class="dock-toggle" aria-expanded="true" aria-controls="atmos-tool-categories" title="Collapse tool inventory">☰</button><strong>ATMOS TOOL INVENTORY</strong><span>8 CATEGORIES</span></div>
   <input id="dock-tool-search" class="dock-search" type="search" placeholder="Search all tools..." aria-label="Search ATMOS tools">
   <div class="dock-shortcuts" role="group" aria-label="Tool filters"><button type="button" data-dock-filter="all" class="active">All tools</button><button type="button" data-dock-filter="favorites">★ Favorites</button><button type="button" data-dock-filter="recent">Recent</button><button type="button" data-tool-info-toggle aria-pressed="false">ⓘ Info</button></div>
-  <div class="dock-workspaces" role="group" aria-label="Saved workspace layouts"><label for="dock-workspace-select">WORKSPACE</label><select id="dock-workspace-select" aria-label="Choose workspace layout"><option value="">Choose a layout...</option><option value="weather">Weather Desk</option><option value="emergency">Emergency Watch</option><option value="aviation">Aviation Desk</option><option value="space">Space Operations</option><option value="custom">My Saved Layout</option></select><button type="button" id="dock-workspace-save" title="Save currently open panels and their positions">Save current layout</button></div>
+  <div class="dock-workspaces" role="group" aria-label="Saved workspace layouts"><label for="dock-workspace-select">WORKSPACE</label><select id="dock-workspace-select" aria-label="Choose workspace layout"><option value="">Choose a layout...</option><option value="weather">Weather Desk</option><option value="emergency">Emergency Watch</option><option value="aviation">Aviation Desk</option><option value="space">Space Operations</option></select><input id="dock-workspace-name" type="text" maxlength="32" placeholder="Name new layout" aria-label="Name new workspace layout"><button type="button" id="dock-workspace-save" title="Save current panels as a named workspace">Save layout</button><button type="button" id="dock-workspace-tile" title="Arrange all open panels into a tidy grid">Tile panels</button><button type="button" id="dock-workspace-delete" title="Delete the selected saved workspace">Delete</button></div>
   <div id="atmos-tool-categories"></div>
 </nav>
 <button class="icon-btn mapwx-map-control" id="btn-drawer" type="button" aria-label="Open interface settings" title="Interface & Layout"><img src="assets/atmos-filter-logo.webp" alt="" /></button>
@@ -1793,7 +1796,7 @@
         const top = Math.max(4,Math.min(window.innerHeight - 90,drag.top + event.clientY - drag.y));
         win.style.left = left + 'px'; win.style.top = top + 'px';
       });
-      const stopDrag = (event) => { if (drag && drag.id === event.pointerId) { drag = null; saveToolWindowState(key); } };
+      const stopDrag = (event) => { if (drag && drag.id === event.pointerId) { const rect=win.getBoundingClientRect(),snap=24; if(rect.left<=snap)win.style.left='8px';else if(window.innerWidth-rect.right<=snap)win.style.left=Math.max(8,window.innerWidth-win.offsetWidth-8)+'px';if(rect.top<=snap)win.style.top='8px';drag=null;saveToolWindowState(key); } };
       header.addEventListener('pointerup',stopDrag); header.addEventListener('pointercancel',stopDrag);
       restoreToolWindowState(key);
     });
@@ -1820,6 +1823,8 @@
     const search=$('dock-tool-search');if(search&&!search.dataset.bound){search.dataset.bound='1';search.addEventListener('input',()=>{dockQuery=search.value.trim().toLowerCase();updateDockInventory();});}
     const workspaceSelect=$('dock-workspace-select');if(workspaceSelect&&!workspaceSelect.dataset.bound){workspaceSelect.dataset.bound='1';workspaceSelect.addEventListener('change',()=>loadWorkspaceSelection(workspaceSelect.value));}
     const workspaceSave=$('dock-workspace-save');if(workspaceSave&&!workspaceSave.dataset.bound){workspaceSave.dataset.bound='1';workspaceSave.addEventListener('click',saveCurrentWorkspaceLayout);}
+    const tileButton=$('dock-workspace-tile');if(tileButton&&!tileButton.dataset.bound){tileButton.dataset.bound='1';tileButton.addEventListener('click',tileOpenToolWindows);}
+    const deleteButton=$('dock-workspace-delete');if(deleteButton&&!deleteButton.dataset.bound){deleteButton.dataset.bound='1';deleteButton.addEventListener('click',deleteSelectedWorkspace);}
     syncWorkspacePicker();
     document.querySelectorAll('[data-dock-filter]').forEach(b=>{if(!b.dataset.bound){b.dataset.bound='1';b.addEventListener('click',()=>{dockFilter=b.dataset.dockFilter;updateDockInventory();});}});const infoToggle=document.querySelector('[data-tool-info-toggle]');if(infoToggle&&!infoToggle.dataset.bound){infoToggle.dataset.bound='1';infoToggle.addEventListener('click',()=>{const panel=$('tool-info-panel');if(panel.hidden){if(selectedDockTool)showDockToolInfo(selectedDockTool.label,selectedDockTool.category,selectedDockTool.target);else showDockToolInfo('Tool information','ATMOS',null);}else closeDockToolInfo();});}updateDockInventory();
   }
@@ -1837,53 +1842,68 @@
     space: {label:'Space Operations',keys:['space','earth','map']}
   };
   const SAVED_WORKSPACE_KEY = 'atmos3d_saved_workspace_layout_v1';
-  function syncWorkspacePicker() {
-    const select=$('dock-workspace-select'); if(!select)return;
-    let saved=null;try{saved=JSON.parse(localStorage.getItem(SAVED_WORKSPACE_KEY)||'null');}catch(e){}
-    const option=select.querySelector('option[value="custom"]');
-    if(option)option.textContent=saved&&Array.isArray(saved.windows)&&saved.windows.length?'My Saved Layout ('+saved.windows.length+' panels)':'My Saved Layout (not saved yet)';
+  const SAVED_WORKSPACES_KEY = 'atmos3d_saved_workspaces_v2';
+  function readSavedWorkspaces() {
+    try {
+      const parsed=JSON.parse(localStorage.getItem(SAVED_WORKSPACES_KEY)||'null');
+      if(parsed&&Array.isArray(parsed.layouts))return parsed;
+      const legacy=JSON.parse(localStorage.getItem(SAVED_WORKSPACE_KEY)||'null');
+      if(legacy&&Array.isArray(legacy.windows)&&legacy.windows.length){
+        const migrated={version:2,selectedId:'legacy-default',layouts:[{id:'legacy-default',name:'My Saved Layout',savedAt:legacy.savedAt||Date.now(),windows:legacy.windows}]};
+        localStorage.setItem(SAVED_WORKSPACES_KEY,JSON.stringify(migrated));return migrated;
+      }
+    }catch(e){}
+    return {version:2,selectedId:'',layouts:[]};
   }
-  function applyWorkspaceLayout(keys, savedWindows) {
+  function syncWorkspacePicker() {
+    const select=$('dock-workspace-select');if(!select)return;
+    const data=readSavedWorkspaces();
+    Array.from(select.querySelectorAll('option[data-saved-layout]')).forEach(option=>option.remove());
+    data.layouts.forEach(layout=>{const option=document.createElement('option');option.value='saved:'+layout.id;option.dataset.savedLayout='1';option.textContent=layout.name+' ('+layout.windows.length+')';select.appendChild(option);});
+    const selected=data.layouts.find(layout=>layout.id===data.selectedId);if(selected)select.value='saved:'+selected.id;
+  }
+  function applyWorkspaceLayout(keys,savedWindows) {
     const entries=Array.isArray(savedWindows)?savedWindows:null;
     Object.keys(toolWindows).forEach(key=>{if(toolWindows[key]&&toolWindows[key].classList.contains('open'))closeToolWindow(key);});
     const source=entries?entries.filter(item=>item&&typeof item.key==='string'&&toolWindows[item.key]):keys.map(key=>({key}));
-    const minPanelWidth=Math.min(290,Math.max(180,window.innerWidth-16));
-    const width=Math.max(minPanelWidth,Math.min(390,window.innerWidth-20));
-    const mobile=window.innerWidth<=600;
-    const columns=mobile?1:2;
-    const leftBase=mobile?10:Math.min(278,Math.max(10,window.innerWidth-width-10));
-    const topBase=mobile?Math.max(12,Math.min(90,window.innerHeight*.08)):76;
-    source.forEach((item,index)=>{
-      const win=toolWindows[item.key];if(!win)return;
-      const col=index%columns,row=Math.floor(index/columns);
-      const left=entries&&Number.isFinite(item.left)?item.left:leftBase+col*(width+12);
-      const top=entries&&Number.isFinite(item.top)?item.top:topBase+row*54;
+    const minPanelWidth=Math.min(290,Math.max(180,window.innerWidth-16)),width=Math.max(minPanelWidth,Math.min(390,window.innerWidth-20));
+    const mobile=window.innerWidth<=600,columns=mobile?1:2,leftBase=mobile?10:Math.min(278,Math.max(10,window.innerWidth-width-10)),topBase=mobile?Math.max(12,Math.min(90,window.innerHeight*.08)):76;
+    source.forEach((item,index)=>{const win=toolWindows[item.key];if(!win)return;const col=index%columns,row=Math.floor(index/columns);
+      const left=entries&&Number.isFinite(item.left)?item.left:leftBase+col*(width+12),top=entries&&Number.isFinite(item.top)?item.top:topBase+row*54;
       const panelWidth=entries&&Number.isFinite(item.width)?Math.max(minPanelWidth,Math.min(window.innerWidth-16,item.width)):width;
-      win.classList.toggle('maximized',!!(entries&&item.maximized));
-      win.style.width=panelWidth+'px';
-      win.style.left=Math.max(4,Math.min(window.innerWidth-panelWidth-4,left))+'px';
-      win.style.top=Math.max(4,Math.min(window.innerHeight-110,top))+'px';
-      if(entries&&Number.isFinite(item.height))win.style.height=Math.max(180,Math.min(window.innerHeight-16,item.height))+'px';
-      openToolWindow(item.key);
-    });
-    syncDockWindowStates();
+      win.classList.toggle('maximized',!!(entries&&item.maximized));win.style.width=panelWidth+'px';win.style.left=Math.max(4,Math.min(window.innerWidth-panelWidth-4,left))+'px';win.style.top=Math.max(4,Math.min(window.innerHeight-110,top))+'px';
+      if(entries&&Number.isFinite(item.height))win.style.height=Math.max(180,Math.min(window.innerHeight-16,item.height))+'px';openToolWindow(item.key);
+    });syncDockWindowStates();
   }
   function saveCurrentWorkspaceLayout() {
-    const windows=Object.entries(toolWindows).filter(([,win])=>win.classList.contains('open')).map(([key,win])=>{
-      const rect=win.getBoundingClientRect();
-      return {key,left:rect.left,top:rect.top,width:rect.width,height:rect.height,maximized:win.classList.contains('maximized')};
-    });
+    const windows=Object.entries(toolWindows).filter(([,win])=>win.classList.contains('open')).map(([key,win])=>{const rect=win.getBoundingClientRect();return {key,left:rect.left,top:rect.top,width:rect.width,height:rect.height,maximized:win.classList.contains('maximized')};});
     if(!windows.length){alert('Open at least one tool panel before saving a workspace.');return;}
-    try{localStorage.setItem(SAVED_WORKSPACE_KEY,JSON.stringify({version:1,savedAt:Date.now(),windows}));syncWorkspacePicker();const select=$('dock-workspace-select');if(select)select.value='custom';}
-    catch(e){alert('This browser could not save the workspace. Check its site storage settings.');}
+    const nameInput=$('dock-workspace-name'),name=(nameInput&&nameInput.value.trim())||'Workspace '+(readSavedWorkspaces().layouts.length+1);
+    try{const data=readSavedWorkspaces(),select=$('dock-workspace-select'),existingId=select&&select.value.startsWith('saved:')?select.value.slice(6):'',existing=data.layouts.find(layout=>layout.id===existingId);
+      if(existing&&confirm('Update "'+existing.name+'" with the current open panels?')){existing.windows=windows;existing.savedAt=Date.now();data.selectedId=existing.id;}
+      else{if(data.layouts.length>=10){alert('You can save up to 10 named workspaces.');return;}const id='ws-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);data.layouts.push({id,name:name.slice(0,32),savedAt:Date.now(),windows});data.selectedId=id;}
+      localStorage.setItem(SAVED_WORKSPACES_KEY,JSON.stringify(data));if(nameInput)nameInput.value='';syncWorkspacePicker();
+    }catch(e){alert('This browser could not save the workspace. Check its site storage settings.');}
+  }
+  function deleteSelectedWorkspace() {
+    const select=$('dock-workspace-select'),value=select&&select.value;
+    if(!value||!value.startsWith('saved:')){alert('Choose one of your saved workspaces first.');return;}
+    const data=readSavedWorkspaces(),id=value.slice(6),layout=data.layouts.find(item=>item.id===id);
+    if(!layout||!confirm('Delete the saved workspace "'+layout.name+'"?'))return;
+    data.layouts=data.layouts.filter(item=>item.id!==id);data.selectedId='';
+    localStorage.setItem(SAVED_WORKSPACES_KEY,JSON.stringify(data));syncWorkspacePicker();if(select)select.value='';
+  }
+  function tileOpenToolWindows() {
+    const entries=Object.entries(toolWindows).filter(([,win])=>win.classList.contains('open'));if(!entries.length){alert('Open at least one tool panel before tiling.');return;}
+    const mobile=window.innerWidth<=600,dockWidth=mobile?0:Math.min(258,Math.max(0,parseFloat(getComputedStyle($('tool-inventory')).width)||258));
+    const left=mobile?8:Math.max(8,dockWidth+12),top=mobile?72:70,availableWidth=Math.max(220,window.innerWidth-left-12),availableHeight=Math.max(220,window.innerHeight-top-12);
+    const columns=mobile?1:Math.min(entries.length,Math.max(1,Math.floor((availableWidth+12)/372))),rows=Math.ceil(entries.length/columns),gap=10;
+    const cellWidth=Math.max(220,(availableWidth-gap*(columns-1))/columns),cellHeight=Math.max(190,(availableHeight-gap*(rows-1))/rows);
+    entries.forEach(([key,win],index)=>{const col=index%columns,row=Math.floor(index/columns);win.classList.remove('maximized');win.style.width=Math.min(cellWidth,window.innerWidth-16)+'px';win.style.height=Math.max(190,Math.min(cellHeight,window.innerHeight-90))+'px';win.style.left=(left+col*(cellWidth+gap))+'px';win.style.top=(top+row*(cellHeight+gap))+'px';win.style.zIndex=String(++toolWindowZ);saveToolWindowState(key);});syncDockWindowStates();
   }
   function loadWorkspaceSelection(value) {
     if(WORKSPACE_PRESETS[value]){applyWorkspaceLayout(WORKSPACE_PRESETS[value].keys);return;}
-    if(value==='custom'){
-      let saved=null;try{saved=JSON.parse(localStorage.getItem(SAVED_WORKSPACE_KEY)||'null');}catch(e){}
-      if(saved&&Array.isArray(saved.windows))applyWorkspaceLayout([],saved.windows);
-      else alert('Save a current layout first, then you can restore it here.');
-    }
+    if(value.startsWith('saved:')){const id=value.slice(6),data=readSavedWorkspaces(),layout=data.layouts.find(item=>item.id===id);if(layout){data.selectedId=id;localStorage.setItem(SAVED_WORKSPACES_KEY,JSON.stringify(data));applyWorkspaceLayout([],layout.windows);}}
   }
   function openToolWindow(key) {
     const win = toolWindows[key]; if (!win) return;
