@@ -2306,6 +2306,33 @@
   }
   function stopSatellitePositionRefresh(){if(satelliteRefreshTimer!==null){window.clearInterval(satelliteRefreshTimer);satelliteRefreshTimer=null;}}
 
+  function satelliteSunPositionEci(date){
+    const jd=date.getTime()/86400000+2440587.5,n=jd-2451545.0,rad=Math.PI/180;
+    const g=(357.529+0.98560028*n)*rad,q=(280.459+0.98564736*n)*rad;
+    const lambda=q+(1.915*Math.sin(g)+0.020*Math.sin(2*g))*rad,epsilon=(23.439-0.00000036*n)*rad;
+    const distanceAu=1.00014-0.01671*Math.cos(g)-0.00014*Math.cos(2*g),distance=distanceAu*149597870.7;
+    return {x:distance*Math.cos(lambda),y:distance*Math.cos(epsilon)*Math.sin(lambda),z:distance*Math.sin(epsilon)*Math.sin(lambda)};
+  }
+  function satelliteSunlightFraction(position,sunPosition){
+    const earthRadius=6378.137,sunRadius=695700,rx=position.x,ry=position.y,rz=position.z;
+    const sx=sunPosition.x-rx,sy=sunPosition.y-ry,sz=sunPosition.z-rz;
+    const earthDistance=Math.hypot(rx,ry,rz),sunDistance=Math.hypot(sx,sy,sz);
+    if(!Number.isFinite(earthDistance)||!Number.isFinite(sunDistance)||earthDistance<=earthRadius)return null;
+    const dot=(-rx*sx-ry*sy-rz*sz)/(earthDistance*sunDistance),separation=Math.acos(Math.max(-1,Math.min(1,dot)));
+    const earthAngle=Math.asin(Math.min(1,earthRadius/earthDistance)),sunAngle=Math.asin(Math.min(1,sunRadius/sunDistance));
+    if(separation>=earthAngle+sunAngle)return 1;
+    if(separation<=earthAngle-sunAngle)return 0;
+    const d=separation,re=earthAngle,rs=sunAngle;
+    const x1=Math.max(-1,Math.min(1,(d*d+rs*rs-re*re)/(2*d*rs)));
+    const x2=Math.max(-1,Math.min(1,(d*d+re*re-rs*rs)/(2*d*re)));
+    const radicand=Math.max(0,(-d+rs+re)*(d+rs-re)*(d-rs+re)*(d+rs+re));
+    const overlap=rs*rs*Math.acos(x1)+re*re*Math.acos(x2)-0.5*Math.sqrt(radicand);
+    return Math.max(0,Math.min(1,1-overlap/(Math.PI*rs*rs)));
+  }
+  function satelliteObserverSunElevation(lib,observer,date,sunEci){
+    const sunEcf=lib.eciToEcf(sunEci,lib.gstime(date)),look=lib.ecfToLookAngles(observer,sunEcf);
+    return Number.isFinite(look.elevation)?look.elevation*180/Math.PI:null;
+  }
   function satelliteLookAtObserver(sat,lib,observer,date){
     const pv=lib.propagate(sat._satrec,date);
     if(!pv||!pv.position) return null;
@@ -2326,57 +2353,70 @@
     return Math.floor((lo+hi)/2);
   }
   async function calculateSatellitePasses(){
-    const status=$('satellite-pass-status'),host=$('satellite-pass-results');
+    const status=$('satellite-pass-status'),host=$('satellite-pass-results'),button=$('satellite-pass-calculate');
     const latRaw=$('satellite-observer-lat')?.value.trim(),lonRaw=$('satellite-observer-lon')?.value.trim();
-    const lat=latRaw===''?NaN:Number(latRaw),lon=lonRaw===''?NaN:Number(lonRaw);
+    const lat=latRaw===''?NaN:Number(latRaw),lon=lonRaw===''?NaN:Number(lonRaw),twilight=Number($('satellite-twilight-threshold')?.value??-6);
     if(!Number.isFinite(lat)||lat < -90||lat > 90||!Number.isFinite(lon)||lon < -180||lon > 180){
-      if(status)status.textContent='Enter a valid latitude (−90 to 90) and longitude (−180 to 180).';
-      return;
+      if(status)status.textContent='Enter a valid latitude (−90 to 90) and longitude (−180 to 180).';return;
     }
     if(!selectedSatellite){if(status)status.textContent='Select a satellite from the catalog first.';return;}
-    if(status)status.textContent='CALCULATING · Checking the next 24 hours…';
-    if(host)host.replaceChildren();
+    if(button)button.disabled=true;if(status)status.textContent='CALCULATING · Checking orbital passes, sunlight and local twilight…';if(host)host.replaceChildren();
     try{
       const lib=await loadSatelliteModule(),sat=selectedSatellite;
       if(!sat._satrec)sat._satrec=lib.json2satrec(sat);
       const observer={latitude:lat*Math.PI/180,longitude:lon*Math.PI/180,height:0};
-      const start=Date.now(),end=start+24*60*60*1000,step=60000;
-      let previous=null,openPass=null;const passes=[];
+      const start=Date.now(),end=start+24*60*60*1000,step=60000;let previous=null,openPass=null;const passes=[];
       for(let t=start;t<=end;t+=step){
-        const look=satelliteLookAtObserver(sat,lib,observer,new Date(t));
-        if(!look){previous=null;if(openPass){openPass=null;}continue;}
-        const visible=look.elevation>0;
+        const date=new Date(t),pv=lib.propagate(sat._satrec,date),look=pv&&pv.position?satelliteLookAtObserver(sat,lib,observer,date):null;
+        if(!look||!pv||!pv.position){previous=null;if(openPass){openPass.set=t;passes.push(openPass);openPass=null;}continue;}
+        const sunEci=satelliteSunPositionEci(date),illumination=satelliteSunlightFraction(pv.position,sunEci);
+        const sunElevation=satelliteObserverSunElevation(lib,observer,date,sunEci);
+        if(illumination===null||sunElevation===null){previous=null;if(openPass){openPass.set=t;passes.push(openPass);openPass=null;}continue;}
+        const visible=look.elevation>0,wasVisible=!!previous&&previous.visible;
         if(visible&&!openPass){
           const rise=previous&&!previous.visible?refineSatellitePassBoundary(sat,lib,observer,previous.time,t,true):t;
-          openPass={rise,set:end,maxElevation:look.elevation,peakTime:t,peakAzimuth:look.azimuth};
+          openPass={rise,set:end,maxElevation:look.elevation,peakTime:t,peakAzimuth:look.azimuth,sunlit:false,bestViewing:null,maxIllumination:illumination,minSunElevation:sunElevation};
         }
-        if(visible&&openPass&&look.elevation>openPass.maxElevation){
-          openPass.maxElevation=look.elevation;openPass.peakTime=t;openPass.peakAzimuth=look.azimuth;
+        if(visible&&openPass){
+          if(look.elevation>openPass.maxElevation){openPass.maxElevation=look.elevation;openPass.peakTime=t;openPass.peakAzimuth=look.azimuth;}
+          openPass.maxIllumination=Math.max(openPass.maxIllumination,illumination);
+          openPass.minSunElevation=Math.min(openPass.minSunElevation,sunElevation);
+          if(illumination>=0.5)openPass.sunlit=true;
+          if(illumination>=0.5&&sunElevation<=twilight&&(!openPass.bestViewing||look.elevation>openPass.bestViewing.elevation)){
+            openPass.bestViewing={time:t,elevation:look.elevation,azimuth:look.azimuth,illumination,sunElevation};
+          }
         }
         if(!visible&&openPass){
-          openPass.set=previous&&previous.visible?refineSatellitePassBoundary(sat,lib,observer,previous.time,t,false):t;
+          openPass.set=wasVisible?refineSatellitePassBoundary(sat,lib,observer,previous.time,t,false):t;
           passes.push(openPass);openPass=null;
         }
         previous={time:t,visible};
       }
       if(openPass)passes.push(openPass);
-      if(!passes.length){
-        if(status)status.textContent='NO PASSES FOUND · No above-horizon pass in the next 24 hours for these coordinates.';
-        return;
-      }
+      if(!passes.length){if(status)status.textContent='NO PASSES FOUND · No above-horizon pass in the next 24 hours for these coordinates.';return;}
       const fmt=t=>new Date(t).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'short'});
-      passes.forEach((pass,index)=>{
+      let favorableCount=0;
+      passes.slice(0,12).forEach((pass,index)=>{
         const card=document.createElement('div');card.className='cam-info-card';
-        const heading=document.createElement('div');heading.className='cam-info-title';heading.textContent=(index+1)+'. '+(pass.rise<=start?'Already above horizon':'Rise')+' · '+fmt(pass.rise);
-        const detail=document.createElement('div');detail.className='cam-info-sub';
-        detail.textContent='Peak elevation '+pass.maxElevation.toFixed(1)+'° · '+fmt(pass.peakTime)+' · Peak azimuth '+pass.peakAzimuth.toFixed(0)+'° · Set '+fmt(pass.set);
-        const duration=document.createElement('div');duration.className='cam-info-sub';duration.textContent='Above-horizon duration: '+Math.max(0,(pass.set-pass.rise)/60000).toFixed(1)+' min';
-        card.append(heading,detail,duration);host.appendChild(card);
+        const favorable=!!pass.bestViewing;if(favorable)favorableCount++;
+        const title=document.createElement('div');title.className='cam-info-title';
+        title.textContent=(index+1)+'. '+(favorable?'POTENTIAL VIEWING WINDOW':!pass.sunlit?'EARTH’S SHADOW':pass.minSunElevation>twilight?'DAYLIGHT / TWILIGHT':'LIMITED SUNLIGHT');
+        card.appendChild(title);
+        const timing=document.createElement('div');timing.className='cam-info-sub';
+        timing.textContent=(pass.rise<=start?'Already above horizon':'Rise: '+fmt(pass.rise))+' · Set: '+fmt(pass.set)+' · Maximum elevation: '+pass.maxElevation.toFixed(1)+'°';card.appendChild(timing);
+        const visibility=document.createElement('div');visibility.className='cam-info-sub';
+        if(favorable){
+          const best=pass.bestViewing;
+          visibility.textContent='Best estimated viewing moment: '+fmt(best.time)+' · Elevation '+best.elevation.toFixed(1)+'° · Satellite illuminated '+(best.illumination*100).toFixed(0)+'% · Sun altitude '+best.sunElevation.toFixed(1)+'° · Azimuth '+best.azimuth.toFixed(0)+'°';
+        }else{
+          visibility.textContent='Peak sunlight fraction: '+(pass.maxIllumination*100).toFixed(0)+'% · Lowest Sun altitude during pass: '+pass.minSunElevation.toFixed(1)+'° · '+(!pass.sunlit?'Satellite remains mostly in Earth’s shadow.':pass.minSunElevation>twilight?'The sky does not reach the selected darkness threshold during this pass.':'No strong overlap of darkness and satellite illumination was found.');
+        }
+        card.appendChild(visibility);
+        const duration=document.createElement('div');duration.className='cam-info-sub';duration.textContent='Above horizon for approximately '+Math.max(0,(pass.set-pass.rise)/60000).toFixed(1)+' min. Times are local to your device.';card.appendChild(duration);host.appendChild(card);
       });
-      if(status)status.textContent='PREDICTION COMPLETE · '+passes.length+' pass window(s) found · 24-hour horizon · UTC-based orbital propagation displayed in your local time.';
-    }catch(error){
-      if(status)status.textContent='PASS CALCULATION ERROR · '+String(error&&error.message||error).slice(0,150);
-    }
+      if(status)status.textContent='FORECAST COMPLETE · '+passes.length+' pass(es) · '+favorableCount+' potential viewing window(s) · Twilight threshold: Sun below '+Math.abs(twilight)+'° · Estimates only, not a brightness or naked-eye guarantee.';
+    }catch(error){if(status)status.textContent='VISIBILITY FORECAST ERROR · '+String(error&&error.message||error).slice(0,150);}
+    finally{if(button)button.disabled=false;}
   }
   function useMapCenterForSatelliteObserver(){
     if(!mapReady||!map){showToast('Map center is not available yet. Enter coordinates manually.');return;}
@@ -2423,10 +2463,11 @@
       '<div class="cam-info-card"><div class="cam-info-sub" id="satellite-epoch">—</div><div class="cam-info-sub" id="satellite-epoch-age">Element age unavailable</div></div>'+
       '<div class="cam-stats-grid"><div class="cam-stat-card"><div class="cam-stat-val" id="satellite-eccentricity">—</div><div class="cam-stat-lbl">Eccentricity</div></div><div class="cam-stat-card"><div class="cam-stat-val" id="satellite-raan">—</div><div class="cam-stat-lbl">RAAN</div></div><div class="cam-stat-card"><div class="cam-stat-val" id="satellite-arg-perigee">—</div><div class="cam-stat-lbl">Argument of perigee</div></div><div class="cam-stat-card"><div class="cam-stat-val" id="satellite-mean-anomaly">—</div><div class="cam-stat-lbl">Mean anomaly</div></div></div>'+
       '<div class="section-label">SATELLITE PASS PREDICTIONS</div>'+
-      '<div class="cam-info-card"><div class="cam-info-sub">Estimate when the focused satellite is above your local horizon during the next 24 hours. Enter observer coordinates or copy the current map center. Times display in your device time zone.</div></div>'+
+      '<div class="cam-info-card"><div class="cam-info-sub">Estimate above-horizon passes, satellite illumination and local twilight over the next 24 hours. A potential viewing window requires the satellite to be at least 50% sunlit while your sky is darker than the selected twilight threshold. This does not predict clouds, satellite brightness or naked-eye visibility.</div></div>'+
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">'+
       '<label class="cam-info-sub">Latitude (°)<input id="satellite-observer-lat" class="pill-btn" type="number" min="-90" max="90" step="any" placeholder="e.g. 35.3733" style="width:100%;margin-top:4px"></label>'+
       '<label class="cam-info-sub">Longitude (°)<input id="satellite-observer-lon" class="pill-btn" type="number" min="-180" max="180" step="any" placeholder="e.g. -119.0187" style="width:100%;margin-top:4px"></label></div>'+
+      '<label class="cam-info-sub" style="display:block;margin-top:8px">Dark-sky threshold<select id="satellite-twilight-threshold" class="pill-btn" style="width:100%;margin-top:4px"><option value="-6">Civil twilight · Sun below −6°</option><option value="-12">Nautical twilight · Sun below −12°</option><option value="-18">Astronomical twilight · Sun below −18°</option></select></label>'+
       '<div style="display:flex;gap:7px;flex-wrap:wrap"><button class="pill-btn" type="button" id="satellite-observer-map">Use Map Center</button><button class="pill-btn active" type="button" id="satellite-pass-calculate">Calculate Next 24 Hours</button></div>'+
       '<div class="cam-info-card empty" id="satellite-pass-status" role="status" aria-live="polite">Select a satellite and enter observer coordinates to calculate pass windows.</div>'+
       '<div id="satellite-pass-results" class="drawer-pane"></div>'+
