@@ -3704,12 +3704,19 @@
     await Promise.all(icons.map(([name,svg]) => addAtmosMapIcon(name,svg)));
     if (!map || !mapReady) return;
     const defs = [
+      {source:'ucsd-cam-pts',layer:'atmos-camera-symbols',icon:'atmos-camera-icon'},
       {source:'atmos-aircraft-live',layer:'atmos-aircraft-symbols',icon:'atmos-aircraft-icon'},
       {source:'atmos-vessels-live',layer:'atmos-vessel-symbols',icon:'atmos-vessel-icon'}
     ];
     for (const d of defs) {
       if (!map.getSource(d.source)) map.addSource(d.source,{type:'geojson',data:{type:'FeatureCollection',features:[]}});
       if (!map.getLayer(d.layer) && map.hasImage(d.icon)) map.addLayer({id:d.layer,type:'symbol',source:d.source,layout:{'icon-image':d.icon,'icon-size':['interpolate',['linear'],['zoom'],3,0.28,7,0.42,12,0.58],'icon-allow-overlap':true,'icon-ignore-placement':true}});
+    }
+    if (map.getLayer('atmos-camera-symbols')) {
+      map.on('click','atmos-camera-symbols',(e)=>{const f=e.features&&e.features[0];if(!f)return;const cam=state.cams.find(x=>x.id===f.properties.id);if(cam)openCamViewer(cam,true);});
+      map.on('mouseenter','atmos-camera-symbols',()=>{map.getCanvas().style.cursor='pointer';});
+      map.on('mouseleave','atmos-camera-symbols',()=>{map.getCanvas().style.cursor='';});
+      map.setLayoutProperty('atmos-camera-symbols','visibility',state.camsOn?'visible':'none');
     }
   }
 
@@ -3747,11 +3754,7 @@
           'circle-opacity': 0.94
         }
       });
-      map.addLayer({
-        id: 'ucsd-pts-camera-icon', type: 'symbol', source: 'ucsd-cam-pts',
-        layout: {'text-field':'▣','text-font':['Open Sans Bold','Arial Unicode MS Bold'],'text-size':['interpolate',['linear'],['zoom'],4,10,8,14,12,17],'text-allow-overlap':true,'text-ignore-placement':true},
-        paint: {'text-color':['case',['==',['get','offline'],1],'#94a3b8',['==',['get','network'],'hpwren'],'#5df2c0','#43e6ff'],'text-halo-color':'#061522','text-halo-width':1.5}
-      });
+
       const onPick = (e) => {
         if (!e.features || !e.features.length) return;
         const id = e.features[0].properties.id;
@@ -3759,12 +3762,9 @@
         if (cam) openCamViewer(cam, true);
       };
       map.on('click', 'ucsd-pts-circle', onPick);
-      map.on('click', 'ucsd-pts-camera-icon', onPick);
       map.on('click', 'ucsd-cones-fill', onPick);
       map.on('mouseenter', 'ucsd-pts-circle', () => { map.getCanvas().style.cursor = 'pointer'; });
-      map.on('mouseenter', 'ucsd-pts-camera-icon', () => { map.getCanvas().style.cursor = 'pointer'; });
       map.on('mouseleave', 'ucsd-pts-circle', () => { map.getCanvas().style.cursor = ''; });
-      map.on('mouseleave', 'ucsd-pts-camera-icon', () => { map.getCanvas().style.cursor = ''; });
       camLayersAdded = true;
     } else {
       map.getSource('ucsd-cam-pts').setData(ptsFc);
@@ -3774,7 +3774,6 @@
     const vis = state.camsOn ? 'visible' : 'none';
     const coneVis = (state.camsOn && state.camConesOn) ? 'visible' : 'none';
     if (map.getLayer('ucsd-pts-circle')) map.setLayoutProperty('ucsd-pts-circle', 'visibility', vis);
-    if (map.getLayer('ucsd-pts-camera-icon')) map.setLayoutProperty('ucsd-pts-camera-icon', 'visibility', vis);
     if (map.getLayer('ucsd-cones-fill')) map.setLayoutProperty('ucsd-cones-fill', 'visibility', coneVis);
     if (map.getLayer('ucsd-cones-line')) map.setLayoutProperty('ucsd-cones-line', 'visibility', coneVis);
   }
