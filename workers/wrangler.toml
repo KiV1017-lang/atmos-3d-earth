@@ -1,0 +1,3 @@
+name = "atmos3d-aircraft-proxy"
+main = "aircraft-proxy.js"
+compatibility_date = "2026-12-31"
