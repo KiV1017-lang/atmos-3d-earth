@@ -3711,8 +3711,7 @@
     ];
     await Promise.all(icons.map(([name,svg]) => addAtmosMapIcon(name,svg)));
     if (!map || !mapReady) return;
-    if (!map.getSource('ucsd-cam-pts')) map.addSource('ucsd-cam-pts',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
-    if (!map.getLayer('atmos-camera-symbols') && map.hasImage('atmos-camera-icon')) map.addLayer({id:'atmos-camera-symbols',type:'symbol',source:'ucsd-cam-pts',layout:{'icon-image':'atmos-camera-icon','icon-size':['interpolate',['linear'],['zoom'],3,0.28,7,0.42,12,0.58],'icon-allow-overlap':true,'icon-ignore-placement':true}});
+    if (map.getSource('ucsd-cam-pts') && !map.getLayer('atmos-camera-symbols') && map.hasImage('atmos-camera-icon')) map.addLayer({id:'atmos-camera-symbols',type:'symbol',source:'ucsd-cam-pts',layout:{'icon-image':'atmos-camera-icon','icon-size':['interpolate',['linear'],['zoom'],3,0.28,7,0.42,12,0.58],'icon-allow-overlap':true,'icon-ignore-placement':true}});
     // Open Waters publishes live AIS positions as browser-readable MapLibre vector tiles.
     if (!map.getSource('atmos-vessels-live')) map.addSource('atmos-vessels-live',{type:'vector',url:'https://ais.openwaters.io/v1/vessels/tiles.json'});
     if (!map.getLayer('atmos-vessel-symbols') && map.hasImage('atmos-vessel-icon')) map.addLayer({id:'atmos-vessel-symbols',type:'symbol',source:'atmos-vessels-live','source-layer':'vessels',filter:['==',['get','kind'],'vessel'],layout:{'icon-image':'atmos-vessel-icon','icon-size':['interpolate',['linear'],['zoom'],3,0.20,6,0.30,9,0.40,12,0.48],'icon-rotate':['coalesce',['get','hdg'],['get','cog'],0],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}});
