@@ -1857,9 +1857,10 @@
       const col=index%columns,row=Math.floor(index/columns);
       const left=entries&&Number.isFinite(item.left)?item.left:leftBase+col*(width+12);
       const top=entries&&Number.isFinite(item.top)?item.top:topBase+row*54;
+      const panelWidth=entries&&Number.isFinite(item.width)?Math.max(290,Math.min(window.innerWidth-16,item.width)):width;
       win.classList.remove('maximized');
-      win.style.width=(entries&&Number.isFinite(item.width)?Math.max(290,Math.min(window.innerWidth-16,item.width)):width)+'px';
-      win.style.left=Math.max(4,Math.min(window.innerWidth-width-4,left))+'px';
+      win.style.width=panelWidth+'px';
+      win.style.left=Math.max(4,Math.min(window.innerWidth-panelWidth-4,left))+'px';
       win.style.top=Math.max(4,Math.min(window.innerHeight-110,top))+'px';
       if(entries&&Number.isFinite(item.height))win.style.height=Math.max(180,Math.min(window.innerHeight-16,item.height))+'px';
       openToolWindow(item.key);
