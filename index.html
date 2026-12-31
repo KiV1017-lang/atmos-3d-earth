@@ -1768,14 +1768,14 @@
       restoreToolWindowState(key);
     });
     if (drawer) drawer.classList.remove('open');
-    const dock=$('atmos-tool-dock'),dockToggle=$('dock-toggle');
+    const toolDock=$('atmos-tool-dock'),dockToggle=$('dock-toggle');
     if(dock&&dockToggle){
       let savedDockMode='';try{savedDockMode=localStorage.getItem('atmos3d_dock_mode')||'';}catch(e){}
       const collapsed=savedDockMode?savedDockMode==='collapsed':window.innerWidth>600;
-      dock.classList.toggle('collapsed',collapsed);
-      const syncDockToggle=()=>{const isExpanded=!dock.classList.contains('collapsed');dockToggle.setAttribute('aria-expanded',String(isExpanded));dockToggle.title=isExpanded?'Collapse tool inventory':'Expand tool inventory';dockToggle.setAttribute('aria-label',dockToggle.title);dockToggle.textContent=isExpanded?'‹':'☰';};
+      toolDock.classList.toggle('collapsed',collapsed);
+      const syncDockToggle=()=>{const isExpanded=!toolDock.classList.contains('collapsed');dockToggle.setAttribute('aria-expanded',String(isExpanded));dockToggle.title=isExpanded?'Collapse tool inventory':'Expand tool inventory';dockToggle.setAttribute('aria-label',dockToggle.title);dockToggle.textContent=isExpanded?'‹':'☰';};
       syncDockToggle();
-      dockToggle.addEventListener('click',()=>{dock.classList.toggle('collapsed');try{localStorage.setItem('atmos3d_dock_mode',dock.classList.contains('collapsed')?'collapsed':'expanded');}catch(e){}syncDockToggle();});
+      dockToggle.addEventListener('click',()=>{toolDock.classList.toggle('collapsed');try{localStorage.setItem('atmos3d_dock_mode',toolDock.classList.contains('collapsed')?'collapsed':'expanded');}catch(e){}syncDockToggle();});
     }
     const search=$('dock-tool-search');if(search&&!search.dataset.bound){search.dataset.bound='1';search.addEventListener('input',()=>{dockQuery=search.value.trim().toLowerCase();updateDockInventory();});}
     document.querySelectorAll('[data-dock-filter]').forEach(b=>{if(!b.dataset.bound){b.dataset.bound='1';b.addEventListener('click',()=>{dockFilter=b.dataset.dockFilter;updateDockInventory();});}});const infoToggle=document.querySelector('[data-tool-info-toggle]');if(infoToggle&&!infoToggle.dataset.bound){infoToggle.dataset.bound='1';infoToggle.addEventListener('click',()=>{const panel=$('tool-info-panel');if(panel.hidden){if(selectedDockTool)showDockToolInfo(selectedDockTool.label,selectedDockTool.category,selectedDockTool.target);else showDockToolInfo('Tool information','ATMOS',null);}else closeDockToolInfo();});}updateDockInventory();
