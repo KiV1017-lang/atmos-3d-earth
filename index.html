@@ -674,6 +674,16 @@
     #atmos-tool-dock.collapsed .dock-tool-label { display:block !important; }
   }
 
+
+  /* Refined platform identity: the header describes the whole ATMOS workspace. */
+  .brand-sub { white-space:nowrap; font-size:9px; letter-spacing:.045em; }
+  @media (max-width:420px) {
+    .brand-row { gap:7px; padding:7px 9px; }
+    .brand-title { font-size:12px; }
+    .brand-sub { font-size:8px; letter-spacing:.025em; }
+    .status-pill { padding:3px 6px; font-size:9px; }
+  }
+
 </style>
 </head>
 <body style="background:#050911;color:#edf4ff;">
@@ -684,7 +694,7 @@
 <canvas id="globe-fallback-canvas"></canvas>
 <canvas id="fx-canvas"></canvas>
 <div id="flash-overlay"></div>
-<nav id="atmos-tool-dock" aria-label="Permanent ATMOS tool inventory">
+<nav id="atmos-tool-dock" aria-label="ATMOS categorized tools">
   <div class="dock-heading"><button type="button" id="dock-toggle" class="dock-toggle" aria-expanded="true" aria-controls="atmos-tool-categories" title="Collapse tool inventory">☰</button><strong>ATMOS TOOL INVENTORY</strong><span>8 CATEGORIES</span></div>
   <input id="dock-tool-search" class="dock-search" type="search" placeholder="Search all tools..." aria-label="Search ATMOS tools">
   <div class="dock-shortcuts" role="group" aria-label="Tool filters"><button type="button" data-dock-filter="all" class="active">All tools</button><button type="button" data-dock-filter="favorites">★ Favorites</button><button type="button" data-dock-filter="recent">Recent</button><button type="button" data-tool-info-toggle aria-pressed="false">ⓘ Info</button></div>
@@ -709,7 +719,7 @@
       </div>
       <div>
         <div class="brand-title">ATMOS 3D EARTH</div>
-        <div class="brand-sub">Satellite &bull; Radar &bull; UC San Diego Cams</div>
+        <div class="brand-sub">EARTH &bull; WEATHER &bull; ENVIRONMENT &bull; SPACE</div>
       </div>
       <div class="status-pill" id="live-status"><span class="status-dot"></span><span id="live-status-text">SYNC</span></div>
     </div>
@@ -717,7 +727,7 @@
     <div class="search-wrap">
       <div class="glass search-bar">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#93a7c4" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        <input id="search-input" type="text" placeholder="Search address, camera, city, or lat, lon..." autocomplete="off" spellcheck="false" />
+        <input id="search-input" type="text" placeholder="Search places, cameras, or coordinates..." autocomplete="off" spellcheck="false" />
         <button class="icon-btn" id="btn-search-go" title="Search">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
         </button>
