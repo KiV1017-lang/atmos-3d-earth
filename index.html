@@ -1858,7 +1858,7 @@
       const left=entries&&Number.isFinite(item.left)?item.left:leftBase+col*(width+12);
       const top=entries&&Number.isFinite(item.top)?item.top:topBase+row*54;
       const panelWidth=entries&&Number.isFinite(item.width)?Math.max(290,Math.min(window.innerWidth-16,item.width)):width;
-      win.classList.remove('maximized');
+      win.classList.toggle('maximized',!!(entries&&item.maximized));
       win.style.width=panelWidth+'px';
       win.style.left=Math.max(4,Math.min(window.innerWidth-panelWidth-4,left))+'px';
       win.style.top=Math.max(4,Math.min(window.innerHeight-110,top))+'px';
@@ -1870,7 +1870,7 @@
   function saveCurrentWorkspaceLayout() {
     const windows=Object.entries(toolWindows).filter(([,win])=>win.classList.contains('open')).map(([key,win])=>{
       const rect=win.getBoundingClientRect();
-      return {key,left:rect.left,top:rect.top,width:rect.width,height:rect.height};
+      return {key,left:rect.left,top:rect.top,width:rect.width,height:rect.height,maximized:win.classList.contains('maximized')};
     });
     if(!windows.length){alert('Open at least one tool panel before saving a workspace.');return;}
     try{localStorage.setItem(SAVED_WORKSPACE_KEY,JSON.stringify({version:1,savedAt:Date.now(),windows}));syncWorkspacePicker();const select=$('dock-workspace-select');if(select)select.value='custom';}
