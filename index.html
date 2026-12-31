@@ -684,6 +684,17 @@
     .status-pill { padding:3px 6px; font-size:9px; }
   }
 
+
+  /* Keep panel resize affordances visible and the workspace usable on touch screens. */
+  .tool-window { min-width:min(290px,calc(100vw - 16px)); }
+  .tool-window:not(.maximized) { max-height:calc(100vh - 16px); }
+  .tool-window:focus-within { border-color:rgba(56,189,248,.58); }
+  .tool-window-header { user-select:none; -webkit-user-select:none; }
+  @media (max-width:600px) {
+    .tool-window { min-width:min(290px,calc(100vw - 16px)); }
+    .tool-window.maximized { left:8px !important; top:8px !important; width:calc(100vw - 16px) !important; height:calc(100vh - 16px) !important; }
+  }
+
 </style>
 </head>
 <body style="background:#050911;color:#edf4ff;">
@@ -1785,7 +1796,15 @@
       toolDock.classList.toggle('collapsed',collapsed);
       const syncDockToggle=()=>{const isExpanded=!toolDock.classList.contains('collapsed');dockToggle.setAttribute('aria-expanded',String(isExpanded));dockToggle.title=isExpanded?'Collapse tool inventory':'Expand tool inventory';dockToggle.setAttribute('aria-label',dockToggle.title);dockToggle.textContent=isExpanded?'‹':'☰';};
       syncDockToggle();
-      window.addEventListener('resize',()=>{if(window.innerWidth<=600&&toolDock.classList.contains('collapsed')){toolDock.classList.remove('collapsed');syncDockToggle();}});
+      window.addEventListener('resize',()=>{
+        if(window.innerWidth<=600&&toolDock.classList.contains('collapsed')){toolDock.classList.remove('collapsed');syncDockToggle();}
+        Object.keys(toolWindows).forEach(key=>{
+          const win=toolWindows[key];if(!win||!win.classList.contains('open')||win.classList.contains('maximized'))return;
+          const rect=win.getBoundingClientRect(),maxLeft=Math.max(4,window.innerWidth-rect.width-4),maxTop=Math.max(4,window.innerHeight-Math.min(rect.height,window.innerHeight-12)-4);
+          const left=Math.max(4,Math.min(maxLeft,rect.left)),top=Math.max(4,Math.min(maxTop,rect.top));
+          if(Math.abs(left-rect.left)>1||Math.abs(top-rect.top)>1){win.style.left=left+'px';win.style.top=top+'px';saveToolWindowState(key);}
+        });
+      });
       dockToggle.addEventListener('click',()=>{toolDock.classList.toggle('collapsed');try{localStorage.setItem('atmos3d_dock_mode',toolDock.classList.contains('collapsed')?'collapsed':'expanded');}catch(e){}syncDockToggle();});
     }
     const search=$('dock-tool-search');if(search&&!search.dataset.bound){search.dataset.bound='1';search.addEventListener('input',()=>{dockQuery=search.value.trim().toLowerCase();updateDockInventory();});}
