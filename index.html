@@ -1771,7 +1771,7 @@
       win.addEventListener('pointerup', () => saveToolWindowState(key));
       win.querySelector('[data-win-close]').addEventListener('click', () => closeToolWindow(key));
       win.querySelector('[data-win-min]').addEventListener('click', () => { win.classList.remove('open','maximized'); if (key === 'cams') $('cam-viewer').classList.remove('open','expanded'); if (key === 'space') { stopIssRefresh(); stopSatellitePositionRefresh(); } syncDockWindowStates(); saveToolWindowState(key); });
-      win.querySelector('[data-win-max]').addEventListener('click', () => { win.classList.toggle('maximized'); win.classList.add('open'); win.style.zIndex = String(++toolWindowZ); saveToolWindowState(key); });
+      win.querySelector('[data-win-max]').addEventListener('click', () => { win.classList.toggle('maximized'); win.classList.add('open'); win.style.zIndex = String(++toolWindowZ); syncDockWindowStates(); saveToolWindowState(key); });
       const header = win.querySelector('.tool-window-header');
       let drag = null;
       header.addEventListener('pointerdown', (event) => {
