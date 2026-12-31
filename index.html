@@ -1824,6 +1824,7 @@
       toolDock.classList.toggle('collapsed',collapsed);
       const syncDockToggle=()=>{const isExpanded=!toolDock.classList.contains('collapsed');dockToggle.setAttribute('aria-expanded',String(isExpanded));dockToggle.title=isExpanded?'Collapse tool inventory':'Expand tool inventory';dockToggle.setAttribute('aria-label',dockToggle.title);dockToggle.textContent=isExpanded?'‹':'☰';};
       syncDockToggle();
+      updateMaximizedPanelOffset();
       window.addEventListener('resize',()=>{
         updateMaximizedPanelOffset();
         if(window.innerWidth<=600&&toolDock.classList.contains('collapsed')){toolDock.classList.remove('collapsed');syncDockToggle();}
@@ -1834,7 +1835,7 @@
           if(Math.abs(left-rect.left)>1||Math.abs(top-rect.top)>1){win.style.left=left+'px';win.style.top=top+'px';saveToolWindowState(key);}
         });
       });
-      dockToggle.addEventListener('click',()=>{toolDock.classList.toggle('collapsed');try{localStorage.setItem('atmos3d_dock_mode',toolDock.classList.contains('collapsed')?'collapsed':'expanded');}catch(e){}syncDockToggle();});
+      dockToggle.addEventListener('click',()=>{toolDock.classList.toggle('collapsed');try{localStorage.setItem('atmos3d_dock_mode',toolDock.classList.contains('collapsed')?'collapsed':'expanded');}catch(e){}syncDockToggle();updateMaximizedPanelOffset();});
     }
     const search=$('dock-tool-search');if(search&&!search.dataset.bound){search.dataset.bound='1';search.addEventListener('input',()=>{dockQuery=search.value.trim().toLowerCase();updateDockInventory();});}
     const workspaceSelect=$('dock-workspace-select');if(workspaceSelect&&!workspaceSelect.dataset.bound){workspaceSelect.dataset.bound='1';workspaceSelect.addEventListener('change',()=>loadWorkspaceSelection(workspaceSelect.value));}
