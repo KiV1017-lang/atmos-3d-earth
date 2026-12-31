@@ -1771,10 +1771,11 @@
     const toolDock=$('atmos-tool-dock'),dockToggle=$('dock-toggle');
     if(dock&&dockToggle){
       let savedDockMode='';try{savedDockMode=localStorage.getItem('atmos3d_dock_mode')||'';}catch(e){}
-      const collapsed=savedDockMode?savedDockMode==='collapsed':window.innerWidth>600;
+      const collapsed=window.innerWidth>600&&(savedDockMode?savedDockMode==='collapsed':true);
       toolDock.classList.toggle('collapsed',collapsed);
       const syncDockToggle=()=>{const isExpanded=!toolDock.classList.contains('collapsed');dockToggle.setAttribute('aria-expanded',String(isExpanded));dockToggle.title=isExpanded?'Collapse tool inventory':'Expand tool inventory';dockToggle.setAttribute('aria-label',dockToggle.title);dockToggle.textContent=isExpanded?'‹':'☰';};
       syncDockToggle();
+      window.addEventListener('resize',()=>{if(window.innerWidth<=600&&toolDock.classList.contains('collapsed')){toolDock.classList.remove('collapsed');syncDockToggle();}});
       dockToggle.addEventListener('click',()=>{toolDock.classList.toggle('collapsed');try{localStorage.setItem('atmos3d_dock_mode',toolDock.classList.contains('collapsed')?'collapsed':'expanded');}catch(e){}syncDockToggle();});
     }
     const search=$('dock-tool-search');if(search&&!search.dataset.bound){search.dataset.bound='1';search.addEventListener('input',()=>{dockQuery=search.value.trim().toLowerCase();updateDockInventory();});}
