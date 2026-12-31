@@ -1940,7 +1940,8 @@
   }
   function restoreDefaultPanelSizes(){
     if(!confirm('Restore default panel dimensions? Open panels will stay open, but their custom sizes will be reset.'))return;
-    Object.entries(toolWindows).forEach(([key,win])=>{win.style.removeProperty('width');win.style.removeProperty('height');if(win.classList.contains('open')){const rect=win.getBoundingClientRect();win.style.width=Math.min(390,window.innerWidth-16)+'px';win.style.height=Math.min(Math.max(260,rect.height),window.innerHeight-90)+'px';}saveToolWindowState(key);});
+    Object.values(toolWindows).forEach(win=>{win.style.removeProperty('width');win.style.removeProperty('height');});
+    try{const all=JSON.parse(localStorage.getItem('atmos3d_workspace_windows')||'{}');Object.keys(all).forEach(key=>{delete all[key].width;delete all[key].height;});localStorage.setItem('atmos3d_workspace_windows',JSON.stringify(all));}catch(e){}
     showToast('Default panel sizing restored');
   }
   function resetCurrentWorkspace(){
