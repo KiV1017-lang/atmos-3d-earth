@@ -2413,7 +2413,7 @@
     pane.appendChild(section);
     const proxyInput=$('atmos-aircraft-proxy-url');
     if(proxyInput)proxyInput.value=atmosAircraftProxyUrl();
-    $('atmos-aircraft-proxy-save').addEventListener('click',()=>{const v=String(proxyInput.value||'').trim().replace(/\\/$/,'');try{if(v)localStorage.setItem('atmos3d_aircraft_proxy_url',v);else localStorage.removeItem('atmos3d_aircraft_proxy_url');}catch(e){};refreshAtmosAircraft(true);const st=$('aviation-live-status');if(st)st.textContent=v?'Aircraft proxy saved. Checking live ADS-B feed…':'Aircraft proxy disconnected.';});
+    $('atmos-aircraft-proxy-save').addEventListener('click',()=>{const v=String(proxyInput.value||'').trim().replace(/\/$/,'');try{if(v)localStorage.setItem('atmos3d_aircraft_proxy_url',v);else localStorage.removeItem('atmos3d_aircraft_proxy_url');}catch(e){};refreshAtmosAircraft(true);const st=$('aviation-live-status');if(st)st.textContent=v?'Aircraft proxy saved. Checking live ADS-B feed…':'Aircraft proxy disconnected.';});
     $('aviation-open-radar').addEventListener('click',openExternalAircraftMap);
     $('aviation-airport-search').addEventListener('click',searchAviationAirports);
     $('aviation-airport-query').addEventListener('keydown',e=>{if(e.key==='Enter')searchAviationAirports();});
