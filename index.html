@@ -1220,6 +1220,20 @@
     #atmos-tool-categories .dock-tools { grid-template-columns:repeat(4,minmax(0,1fr))!important; }
   }
 
+  .camera-grid-toolbar{display:flex;gap:7px;align-items:center;margin:8px 0}
+  .camera-grid-toolbar input{flex:1;min-width:0;background:rgba(7,17,29,.72);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:8px 10px;font:11px var(--mono)}
+  .camera-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .camera-grid-card{display:flex;flex-direction:column;min-width:0;padding:0;overflow:hidden;text-align:left;background:rgba(9,20,33,.78);border:1px solid var(--line);border-radius:9px;color:var(--text);cursor:pointer;transition:border-color .16s,transform .16s}
+  .camera-grid-card:hover,.camera-grid-card:focus-visible{border-color:var(--accent);outline:2px solid rgba(56,189,248,.2);outline-offset:1px}
+  .camera-grid-image{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:16/9;overflow:hidden;background:linear-gradient(135deg,rgba(30,52,72,.9),rgba(7,15,26,.95));color:var(--muted);font:10px var(--mono)}
+  .camera-grid-image img{width:100%;height:100%;object-fit:cover;display:block}
+  .camera-grid-no-image{padding:8px;text-align:center}
+  .camera-grid-status{position:absolute;left:6px;top:6px;padding:3px 5px;border-radius:4px;background:rgba(5,18,28,.88);color:#86efac;font:8px var(--mono);letter-spacing:.05em}
+  .camera-grid-status.offline{color:#cbd5e1}
+  .camera-grid-caption{display:flex;flex-direction:column;gap:3px;padding:7px 8px}
+  .camera-grid-caption strong{font-size:10px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .camera-grid-caption small{font:9px var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media(max-width:520px){.camera-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.camera-grid-caption{padding:6px}}
 </style>
 </head>
 <body style="background:#050911;color:#edf4ff;">
@@ -1676,7 +1690,7 @@
     mapEngine: 'none', globeEngine: 'none', satOk: false, satErrs: 0, demErrs: 0,
     drawerTab: 'map',
     camsOn: true, camConesOn: true, camHideOff: false, camPtzOnly: false, camFilter: 'all',
-    camRefreshSec: 60, camSort: 'dist', camDirQuery: '',
+    camRefreshSec: 60, camSort: 'dist', camDirQuery: '', camGridQuery: '',
     cams: [], camsSource: 'starter', camsLastSync: null, camsLoading: false, activeCamId: null,
     camFavs: new Set(),
     camAutoOn: true, camAutoTimer: null, camCountdown: 60, camLoopPlaying: false, camLoopTimer: null,
@@ -2028,7 +2042,7 @@
     document.querySelectorAll('[data-tool-panel]').forEach((button) => button.classList.toggle('active', button.dataset.toolPanel === target));
     const title = $('drawer-title');
     if (title) title.textContent = TOOL_PANEL_TITLES[target];
-    if (target === 'cams') { updateCamStats(); renderActiveCamInfo(); renderNearbyCameras(); }
+    if (target === 'cams') { updateCamStats(); renderActiveCamInfo(); renderNearbyCameras(); renderCameraGrid(); }
   }
 
   function buildToolPanels() {
@@ -2057,6 +2071,7 @@
     };
     mapSections.forEach((section) => panels[classify(section)].appendChild(section));
     camSections.forEach((section) => panels.cams.appendChild(section));
+    panels.cams.insertAdjacentHTML('afterbegin', '<div class="section camera-grid-section"><div class="section-label"><span>CAMERA GRID</span><span id="cam-grid-count" class="fire-status">WAITING FOR FEED</span></div><div class="camera-grid-toolbar"><input id="cam-grid-search" type="search" placeholder="Filter cameras by name or county" aria-label="Filter camera grid"><button class="pill-btn" id="cam-grid-refresh" type="button">Refresh</button></div><div id="camera-grid" class="camera-grid" aria-live="polite"><div class="cam-info-card empty">Camera snapshots will appear after the camera feed loads.</div></div><div class="wx-source-note">Snapshots are supplied by the camera networks and may be delayed, unavailable, or blocked by the provider. Select a tile to open its camera viewer and official feed.</div></div>');
     const cameraViewer = $('cam-viewer');
     if (cameraViewer) { const viewerSection = document.createElement('div'); viewerSection.className='section camera-viewer-host'; viewerSection.appendChild(cameraViewer); panels.cams.appendChild(viewerSection); }
     const search = document.querySelector('.top-left .search-wrap');
@@ -2155,7 +2170,7 @@
   const ATMOS_TOOL_INVENTORY = [
     ["CAMERAS","cams",[
       ["Live Cameras","▣","cams"],["Camera View","▣","cams"],["Camera Sources","⌁","cams"],
-      ["Observation","◎","cams"],["Camera Search","⌕","cams"],["Camera Grid","▦",null],
+      ["Observation","◎","cams"],["Camera Search","⌕","cams"],["Camera Grid","▦","cams"],
       ["Live Data","◉",null],["Notifications","♢",null]
     ]],
     ["FLIGHTS","aviation",[
@@ -4246,6 +4261,7 @@
       renderActiveCamInfo();
       updateCameraMapLayers();
       renderNearbyCameras();
+      renderCameraGrid();
       updateCamBadge();
     };
 
@@ -4323,6 +4339,52 @@
       if (state.camFilter === 'fav') { if (!state.camFavs.has(c.id)) return false; }
       else if (state.camFilter !== 'all' && c.network !== state.camFilter) return false;
       return true;
+    });
+  }
+
+  function renderCameraGrid() {
+    const grid = $('camera-grid');
+    if (!grid) return;
+    const search = $('cam-grid-search');
+    if (search && search.value !== state.camGridQuery) search.value = state.camGridQuery || '';
+    const q = String(state.camGridQuery || '').trim().toLowerCase();
+    const rows = getFilteredCams().filter((cam) =>
+      !q || cam.name.toLowerCase().includes(q) || String(cam.county || '').toLowerCase().includes(q)
+    ).slice(0, 24);
+    const count = $('cam-grid-count');
+    if (count) count.textContent = rows.length ? rows.length + ' SHOWN · ' + state.cams.length + ' TOTAL' : 'NO MATCHES';
+    if (!rows.length) {
+      grid.innerHTML = '<div class="cam-info-card empty">' +
+        (state.cams.length ? 'No cameras match this filter.' : 'Waiting for camera feed data. Use Refresh to retry the camera sources.') +
+        '</div>';
+      return;
+    }
+    grid.innerHTML = rows.map((cam) => {
+      const status = cam.offline ? 'OFFLINE' : (cam.network === 'hpwren' ? 'HPWREN' : 'LIVE NETWORK');
+      const image = cam.imgUrl
+        ? '<img loading="lazy" src="' + escHtml(cam.imgUrl) + '" alt="' + escHtml(cam.name) + ' camera snapshot">'
+        : '<span class="camera-grid-no-image">Snapshot unavailable</span>';
+      return '<button type="button" class="camera-grid-card" data-camera-grid-id="' + escHtml(cam.id) + '" aria-label="Open ' + escHtml(cam.name) + '">' +
+        '<span class="camera-grid-image">' + image + '<span class="camera-grid-status ' + (cam.offline ? 'offline' : '') + '">' + status + '</span></span>' +
+        '<span class="camera-grid-caption"><strong>' + escHtml(cam.name) + '</strong><small>' + escHtml(cam.county || cam.sponsor || 'Camera network') + '</small></span>' +
+        '</button>';
+    }).join('');
+    grid.querySelectorAll('[data-camera-grid-id]').forEach((tile) => {
+      tile.addEventListener('click', () => {
+        const cam = state.cams.find((item) => item.id === tile.dataset.cameraGridId);
+        if (cam) openCamViewer(cam, true);
+      });
+    });
+    grid.querySelectorAll('.camera-grid-image img').forEach((img) => {
+      img.addEventListener('error', () => {
+        const wrap = img.parentElement;
+        if (!wrap) return;
+        img.remove();
+        const fallback = document.createElement('span');
+        fallback.className = 'camera-grid-no-image';
+        fallback.textContent = 'Snapshot unavailable';
+        wrap.prepend(fallback);
+      }, { once: true });
     });
   }
 
