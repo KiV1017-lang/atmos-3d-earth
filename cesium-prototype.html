@@ -56,10 +56,10 @@
         credit: new C.Credit('Elevation: AWS Terrain Tiles (Terrarium)', 'rgba(190,210,225,0.85)'),
         callback: async (x, y, level) => {
           const maxLevel = 12;
-          const sourceLevel = Math.min(level, maxLevel);
-          const scale = 1 << Math.max(0, level - sourceLevel);
-          const tx = Math.floor(x / scale), ty = Math.floor(y / scale);
-          const key = sourceLevel + '/' + tx + '/' + ty;
+          // Above the source's native zoom, let Cesium retain the parent tile
+          // rather than stretching one heightmap across every child tile.
+          if (level > maxLevel) return undefined;
+          const key = level + '/' + x + '/' + y;
           let heights = terrainCache.get(key);
           if (heights) {
             terrainCache.delete(key);
