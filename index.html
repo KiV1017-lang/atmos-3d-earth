@@ -4078,6 +4078,35 @@
   }
 
   let camLayersAdded = false;
+  function ensureCameraSymbolLayer() {
+    if (!mapReady || !map || !map.getSource('ucsd-cam-pts') || !map.hasImage('atmos-camera-icon')) return;
+    if (!map.getLayer('atmos-camera-symbols')) {
+      map.addLayer({
+        id: 'atmos-camera-symbols', type: 'symbol', source: 'ucsd-cam-pts',
+        layout: {
+          'icon-image': 'atmos-camera-icon',
+          // Keep the camera mark recognizable even at regional zoom levels.
+          'icon-size': ['interpolate', ['linear'], ['zoom'], 3, 0.34, 5, 0.42, 7, 0.50, 12, 0.58, 16, 0.68, 19, 0.76],
+          'icon-rotate': ['coalesce', ['get', 'pan'], 0],
+          'icon-rotation-alignment': 'map',
+          'icon-allow-overlap': true,
+          'icon-ignore-placement': true
+        }
+      });
+    }
+    if (!window.atmosCameraClickBound) {
+      window.atmosCameraClickBound = true;
+      map.on('click', 'atmos-camera-symbols', (e) => {
+        const f = e.features && e.features[0];
+        if (!f) return;
+        const cam = state.cams.find(x => x.id === f.properties.id);
+        if (cam) openCamViewer(cam, true);
+      });
+      map.on('mouseenter', 'atmos-camera-symbols', () => { map.getCanvas().style.cursor = 'pointer'; });
+      map.on('mouseleave', 'atmos-camera-symbols', () => { map.getCanvas().style.cursor = ''; });
+    }
+    map.setLayoutProperty('atmos-camera-symbols', 'visibility', state.camsOn ? 'visible' : 'none');
+  }
   function addAtmosMapIcon(name, svg) {
     if (!map || map.hasImage(name)) return Promise.resolve();
     return new Promise((resolve) => {
@@ -4208,7 +4237,7 @@
     ];
     await Promise.all(icons.map(([name,svg]) => addAtmosMapIcon(name,svg)));
     if (!map || !mapReady) return;
-    if (map.getSource('ucsd-cam-pts') && !map.getLayer('atmos-camera-symbols') && map.hasImage('atmos-camera-icon')) map.addLayer({id:'atmos-camera-symbols',type:'symbol',source:'ucsd-cam-pts',layout:{'icon-image':'atmos-camera-icon','icon-size':['interpolate',['linear'],['zoom'],3,0.18,7,0.25,12,0.34,16,0.48,19,0.58],'icon-rotate':['coalesce',['get','pan'],0],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}});
+    ensureCameraSymbolLayer();
     // Open Waters publishes live AIS positions as browser-readable MapLibre vector tiles.
     if (!map.getSource('atmos-vessels-live')) map.addSource('atmos-vessels-live',{type:'vector',url:'https://ais.openwaters.io/v1/vessels/tiles.json'});
     if (!map.getLayer('atmos-vessel-selected-ring')) map.addLayer({id:'atmos-vessel-selected-ring',type:'circle',source:'atmos-vessels-live','source-layer':'vessels',filter:['==',['to-string',['get','mmsi']],''],paint:{'circle-radius':['interpolate',['linear'],['zoom'],3,7,10,10,15,15],'circle-color':'rgba(0,0,0,0)','circle-stroke-color':'#62e6ff','circle-stroke-width':2.5,'circle-opacity':1}});
@@ -4394,6 +4423,9 @@
     if (!camLayersAdded) {
       if (!map.getSource('ucsd-cam-cones')) map.addSource('ucsd-cam-cones', { type: 'geojson', data: conesFc });
       if (!map.getSource('ucsd-cam-pts')) map.addSource('ucsd-cam-pts', { type: 'geojson', data: ptsFc });
+      // Camera data may arrive after map icons initialize. Ensure the visible
+      // silhouette layer exists as soon as its GeoJSON source is available.
+      ensureCameraSymbolLayer();
       map.addLayer({
         id: 'ucsd-cones-fill', type: 'fill', source: 'ucsd-cam-cones', minzoom: 16.5,
         paint: {
@@ -4453,6 +4485,8 @@
     if (map.getLayer('ucsd-pts-circle')) map.setLayoutProperty('ucsd-pts-circle', 'visibility', 'none');
     if (map.getLayer('ucsd-cones-fill')) map.setLayoutProperty('ucsd-cones-fill', 'visibility', coneVis);
     if (map.getLayer('ucsd-cones-line')) map.setLayoutProperty('ucsd-cones-line', 'visibility', coneVis);
+    // Re-check on every camera refresh so style reloads and late icon loads recover.
+    ensureCameraSymbolLayer();
   }
 
   function renderNearbyCameras() {
