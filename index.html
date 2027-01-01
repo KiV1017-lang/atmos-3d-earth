@@ -3759,6 +3759,23 @@
       };
       return '<svg '+common+'><g fill="'+gray+'" stroke="'+gray+'" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round">'+(shapes[kind]||shapes.a320)+'</g></svg>';
     };
+    const vesselSvg = (kind) => {
+      const common = 'xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"';
+      const gray = '#f0f4f8';
+      // Bow points north. Distinct silhouettes share one monochrome finish.
+      const shapes = {
+        generic: '<path d="M64 5 78 39 91 55 112 91 100 111H28L16 91 37 55 50 39Z"/><path d="M49 43h30v25H49Z"/><path d="M8 116q12-8 24 0t24 0 24 0 24 0 16 0" fill="none" stroke="#f0f4f8" stroke-width="5"/>',
+        cargo: '<path d="M64 5 79 34 103 67 116 99 103 116H25L12 99 25 67 49 34Z"/><path d="M35 57h58v14H35zM30 74h68v14H30zM39 40h22v14H39zM65 40h24v14H65zM48 24h32v12H48z"/>',
+        tanker: '<path d="M64 5 79 38 94 61 115 99 101 116H27L13 99 34 61 49 38Z"/><path d="M32 65h64v31H32z" fill="none" stroke="#f0f4f8" stroke-width="7"/><path d="M42 57v-9h44v9M48 48V34h32v14M54 34V22h20v12" fill="none" stroke="#f0f4f8" stroke-width="6"/>',
+        passenger: '<path d="M64 4 79 33 98 57 115 99 102 117H26L13 99 30 57 49 33Z"/><path d="M37 51h54v42H37z" fill="none" stroke="#f0f4f8" stroke-width="5"/><path d="M43 43h42V28H43zM48 20h32v8H48zM45 60h10v10H45zM61 60h10v10H61zM77 60h10v10H77zM45 76h10v10H45zM61 76h10v10H61zM77 76h10v10H77z"/>',
+        fishing: '<path d="M64 6 78 39 96 62 112 99 99 116H29L16 99 32 62 50 39Z"/><path d="M43 62h42v27H43zM54 47h20v15H54z" fill="none" stroke="#f0f4f8" stroke-width="5"/><path d="M64 13v32M64 19l22 18M64 24 43 39M43 39h42" fill="none" stroke="#f0f4f8" stroke-width="4"/>',
+        sail: '<path d="M64 7 76 97H25L64 7Z"/><path d="M72 27 105 97H78L72 27Z"/><path d="M64 5v100" fill="none" stroke="#f0f4f8" stroke-width="5"/><path d="M17 103h94l-13 15H31Z"/>',
+        tug: '<path d="M64 8 80 40 96 63 113 100 100 116H28L15 100 32 63 48 40Z"/><path d="M42 55h44v34H42zM49 39h30v16H49zM55 25h18v14H55z" fill="none" stroke="#f0f4f8" stroke-width="6"/><path d="M37 94h54M46 104h36" stroke="#f0f4f8" stroke-width="5"/>',
+        fast: '<path d="M64 5 83 47 112 91 96 111H32L16 91 45 47Z"/><path d="M47 55h34v24H47zM54 37h20v18H54z" fill="none" stroke="#f0f4f8" stroke-width="5"/><path d="M23 117h82M32 124h64" stroke="#f0f4f8" stroke-width="4"/>',
+        service: '<path d="M64 7 79 38 97 62 113 100 100 116H28L15 100 31 62 49 38Z"/><path d="M43 57h42v30H43zM51 40h26v17H51z" fill="none" stroke="#f0f4f8" stroke-width="5"/><path d="M64 18v22M53 29h22" stroke="#f0f4f8" stroke-width="5"/>'
+      };
+      return '<svg '+common+'><g fill="'+gray+'" stroke="'+gray+'" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">'+(shapes[kind]||shapes.generic)+'</g></svg>';
+    };
     const icons = [
       ['atmos-camera-icon','<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><path d="M8 15h8l3-5h10l3 5h8a3 3 0 0 1 3 3v19a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V18a3 3 0 0 1 3-3Z" fill="#071827" stroke="#35e4f2" stroke-width="3"/><circle cx="24" cy="27" r="8" fill="#0d3042" stroke="#35e4f2" stroke-width="3"/><circle cx="24" cy="27" r="3" fill="#35e4f2"/></svg>'],
       ['atmos-aircraft-icon',aircraftSvg('a320')],
@@ -3788,8 +3805,6 @@
     if (map.getSource('ucsd-cam-pts') && !map.getLayer('atmos-camera-symbols') && map.hasImage('atmos-camera-icon')) map.addLayer({id:'atmos-camera-symbols',type:'symbol',source:'ucsd-cam-pts',layout:{'icon-image':'atmos-camera-icon','icon-size':['interpolate',['linear'],['zoom'],3,0.28,7,0.42,12,0.58],'icon-allow-overlap':true,'icon-ignore-placement':true}});
     // Open Waters publishes live AIS positions as browser-readable MapLibre vector tiles.
     if (!map.getSource('atmos-vessels-live')) map.addSource('atmos-vessels-live',{type:'vector',url:'https://ais.openwaters.io/v1/vessels/tiles.json'});
-    if (!map.getLayer('atmos-vessel-symbols') && map.hasImage('atmos-vessel-icon')) map.addLayer({id:'atmos-vessel-symbols',type:'symbol',source:'atmos-vessels-live','source-layer':'vessels',filter:['==',['get','kind'],'vessel'],layout:{'icon-image':'atmos-vessel-icon','icon-size':['interpolate',['linear'],['zoom'],3,0.20,6,0.30,9,0.40,12,0.48],'icon-rotate':['coalesce',['get','hdg'],['get','cog'],0],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}});
-    if (!map.getSource('atmos-aircraft-live')) map.addSource('atmos-aircraft-live',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
     const vesselTypeIcon = ['match',['to-number',['get','type'],0],
       [70,71,72,73,74,75,76,77,78,79],'atmos-vessel-cargo-icon',
       [80,81,82,83,84,85,86,87,88,89],'atmos-vessel-tanker-icon',
@@ -3801,6 +3816,7 @@
       [33,34,35,50,51,53,54,55,56,57,58,59],'atmos-vessel-service-icon',
       'atmos-vessel-icon'];
     if (!map.getLayer('atmos-vessel-symbols') && map.hasImage('atmos-vessel-icon')) map.addLayer({id:'atmos-vessel-symbols',type:'symbol',source:'atmos-vessels-live','source-layer':'vessels',filter:['==',['get','kind'],'vessel'],layout:{'icon-image':vesselTypeIcon,'icon-size':['interpolate',['linear'],['zoom'],3,0.20,6,0.30,9,0.44,12,0.58,15,0.72],'icon-rotate':['coalesce',['get','hdg'],['get','cog'],0],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}});
+    if (!map.getSource('atmos-aircraft-live')) map.addSource('atmos-aircraft-live',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
     const aircraftTypeIcon = ['match',['upcase',['to-string',['get','t']]],
       ['A388'],'atmos-aircraft-a380-icon',
       ['B744','B748'],'atmos-aircraft-b747-icon',
