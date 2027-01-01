@@ -3814,7 +3814,7 @@
       [40,41,42,43,44,45,46,47,48,49],'atmos-vessel-fast-icon',
       [33,34,35,50,51,53,54,55,56,57,58,59],'atmos-vessel-service-icon',
       'atmos-vessel-icon'];
-    if (!map.getLayer('atmos-vessel-symbols') && map.hasImage('atmos-vessel-icon')) map.addLayer({id:'atmos-vessel-symbols',type:'symbol',source:'atmos-vessels-live','source-layer':'vessels',filter:['==',['get','kind'],'vessel'],layout:{'icon-image':vesselTypeIcon,'icon-size':['interpolate',['linear'],['zoom'],3,0.20,6,0.30,9,0.44,12,0.58,15,0.72],'icon-rotate':['coalesce',['get','hdg'],['get','cog'],0],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}});
+    if (!map.getLayer('atmos-vessel-symbols') && map.hasImage('atmos-vessel-icon')) map.addLayer({id:'atmos-vessel-symbols',type:'symbol',source:'atmos-vessels-live','source-layer':'vessels',filter:['==',['get','kind'],'vessel'],layout:{'icon-image':vesselTypeIcon,'icon-size':['interpolate',['linear'],['zoom'],3,0.20,6,0.30,9,0.40,12,0.48],'icon-rotate':['coalesce',['get','hdg'],['get','cog'],0],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}});
     if (!map.getSource('atmos-aircraft-live')) map.addSource('atmos-aircraft-live',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
     const aircraftTypeIcon = ['match',['upcase',['to-string',['get','t']]],
       ['A388'],'atmos-aircraft-a380-icon',
