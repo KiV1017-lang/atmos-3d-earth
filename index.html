@@ -2228,9 +2228,41 @@
     flyoutClose.addEventListener('click',closeFlyout);
     railToggle.addEventListener('click',()=>{if(flyout.hidden){const first=rail.querySelector('.dock-rail-btn');if(first)first.click();railToggle.setAttribute('aria-expanded','true');}else closeFlyout();});
     $('dock-settings-open')?.addEventListener('click',()=>{closeFlyout();openToolWindow('interface');});
-    // Only windows with a real, existing map-layer controller receive a layer switch.
-    const layerWindows={cams:{label:'CAMERAS',get:()=>!!state.camsOn,set:on=>{state.camsOn=on;const sw=$('sw-cams');if(sw){sw.classList.toggle('on',on);sw.setAttribute('aria-checked',String(on));}updateCameraMapLayers();}},radar:{label:'RADAR',get:()=>state.radarMode!=='off',set:on=>setRadarMode(on?'rainviewer':'off')}};
+    // Real map-layer switches share persisted visibility state and reapply after style/source changes.
+    const ATMOS_LAYER_VISIBILITY_KEY='atmos3d_layer_visibility_v1';
+    let savedAtmosLayerVisibility={};try{savedAtmosLayerVisibility=JSON.parse(localStorage.getItem(ATMOS_LAYER_VISIBILITY_KEY)||'{}')||{};}catch(e){}
+    const atmosLayerDefaults={trafficAircraft:true,trafficVessels:true,satellites:true,earthquakes:true,firms:true,wildfires:true};
+    const atmosLayerVisibility={...atmosLayerDefaults,...savedAtmosLayerVisibility};
+    const atmosLayerGroups={
+      trafficAircraft:['atmos-aircraft-symbols','atmos-aircraft-labels','atmos-aircraft-selected-ring'],
+      trafficVessels:['atmos-vessel-symbols','atmos-vessel-labels','atmos-vessel-selected-ring'],
+      satellites:['atmos-selected-satellite','atmos-live-satellite-halo','atmos-live-satellite-points','atmos-live-satellite-labels','atmos-iss-marker'],
+      earthquakes:['usgs-earthquakes-points','usgs-earthquakes-selected'],
+      firms:['nasa-firms-hotspots-points','nasa-firms-hotspots-selected'],
+      wildfires:['nifc-wildfires-points','nifc-wildfires-selected']
+    };
+    function applyAtmosLayerVisibility(){
+      if(!mapReady||!map||typeof map.getLayer!=='function')return;
+      Object.entries(atmosLayerGroups).forEach(([key,ids])=>ids.forEach(id=>{if(map.getLayer(id)){const desired=atmosLayerVisibility[key]?'visible':'none';try{if(map.getLayoutProperty(id,'visibility')!==desired)map.setLayoutProperty(id,'visibility',desired);}catch(e){}}}));
+    }
+    function setAtmosLayerVisibility(key,on){
+      if(!(key in atmosLayerGroups))return;
+      atmosLayerVisibility[key]=!!on;
+      try{localStorage.setItem(ATMOS_LAYER_VISIBILITY_KEY,JSON.stringify(atmosLayerVisibility));}catch(e){}
+      applyAtmosLayerVisibility();
+    }
+    const layerWindows={
+      cams:{window:'cams',label:'CAMERAS',get:()=>!!state.camsOn,set:on=>{state.camsOn=on;const sw=$('sw-cams');if(sw){sw.classList.toggle('on',on);sw.setAttribute('aria-checked',String(on));}updateCameraMapLayers();}},
+      radar:{window:'radar',label:'RADAR',get:()=>state.radarMode!=='off',set:on=>setRadarMode(on?'rainviewer':'off')},
+      aircraft:{window:'aviation',label:'AIRCRAFT',get:()=>!!atmosLayerVisibility.trafficAircraft,set:on=>setAtmosLayerVisibility('trafficAircraft',on)},
+      vessels:{window:'aviation',label:'VESSELS',get:()=>!!atmosLayerVisibility.trafficVessels,set:on=>setAtmosLayerVisibility('trafficVessels',on)},
+      satellites:{window:'space',label:'SATELLITES',get:()=>!!atmosLayerVisibility.satellites,set:on=>setAtmosLayerVisibility('satellites',on)},
+      earthquakes:{window:'earthquakes',label:'EARTHQUAKES',get:()=>!!atmosLayerVisibility.earthquakes,set:on=>setAtmosLayerVisibility('earthquakes',on)},
+      wildfires:{window:'wildfires',label:'WILDFIRES',get:()=>!!atmosLayerVisibility.wildfires,set:on=>setAtmosLayerVisibility('wildfires',on)},
+      firms:{window:'firms',label:'FIRE DETECTIONS',get:()=>!!atmosLayerVisibility.firms,set:on=>setAtmosLayerVisibility('firms',on)}
+    };
     window.atmosToolLayerWindows=layerWindows;
+    window.atmosLayerVisibility=atmosLayerVisibility;
     Object.keys(TOOL_WINDOW_TITLES).forEach((key, index) => {
       const win = document.createElement('section');
       win.className = 'tool-window'; win.id = 'tool-window-' + key;
@@ -2238,7 +2270,7 @@
       win.style.left = Math.max(4, Math.min(window.innerWidth - initialWidth - 4, 278 + (index % 3) * 28)) + 'px';
       win.style.top = Math.max(4, Math.min(window.innerHeight - 190, 76 + (index % 3) * 34)) + 'px';
       win.innerHTML = '<header class="tool-window-header"><div class="tool-window-title"></div><div class="tool-window-actions"><button type="button" data-win-min title="Minimize">−</button><button type="button" data-win-max title="Maximize">□</button><button type="button" data-win-close title="Close">×</button></div></header><div class="tool-window-content"></div>';
-      if(layerWindows[key]){const layerButton=document.createElement('button');layerButton.type='button';layerButton.className='tool-window-layer-toggle';layerButton.dataset.winLayer=key;layerButton.setAttribute('role','switch');layerButton.innerHTML='<span class="layer-state">OFF</span> '+layerWindows[key].label;layerButton.addEventListener('click',()=>{layerWindows[key].set(!layerWindows[key].get());syncToolLayerSwitches();});win.querySelector('.tool-window-header').insertBefore(layerButton,win.querySelector('.tool-window-actions'));}
+      Object.entries(layerWindows).filter(([layerKey,config])=>config.window===key).forEach(([layerKey,config])=>{const layerButton=document.createElement('button');layerButton.type='button';layerButton.className='tool-window-layer-toggle';layerButton.dataset.winLayer=layerKey;layerButton.setAttribute('role','switch');layerButton.innerHTML='<span class="layer-state">OFF</span> '+config.label;layerButton.addEventListener('click',()=>{config.set(!config.get());syncToolLayerSwitches();});win.querySelector('.tool-window-header').insertBefore(layerButton,win.querySelector('.tool-window-actions'));});
       win.querySelector('.tool-window-title').textContent = TOOL_WINDOW_TITLES[key];
       win.querySelector('.tool-window-content').appendChild(panes[key]);
       document.body.appendChild(win);
@@ -4903,6 +4935,7 @@
       });
       map.on('load', () => {
         mapReady = true;
+        map.on('idle',applyAtmosLayerVisibility);
         if (typeof map.setMinZoom === 'function') map.setMinZoom(1.8);
         if (map.getZoom() < 1.8) map.setZoom(1.8);
         applyTerrain(); applySky(); ensureAtmosTrackingIcons();
@@ -4922,7 +4955,7 @@
             'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 0.96, 7.5, 0]
           });
         } catch (error) { noteErr('Globe atmosphere unavailable'); }
-        if (mapReady) { updateCameraMapLayers(); ensureAtmosTrackingIcons(); ensureEarthquakeMapLayer(); updateEarthquakeMap(); ensureWildfireMapLayer(); updateWildfireMap(); ensureWildfirePerimeterLayer(); updateWildfirePerimeterMap(); ensureFirmsMapLayer(); updateFirmsMap(); ensureRouteMapLayer(); ensureAviationMapLayer(); ensureIssMapLayer(); ensureSatelliteMapLayer(); } });
+        if (mapReady) { updateCameraMapLayers(); ensureAtmosTrackingIcons(); ensureEarthquakeMapLayer(); updateEarthquakeMap(); ensureWildfireMapLayer(); updateWildfireMap(); ensureWildfirePerimeterLayer(); updateWildfirePerimeterMap(); ensureFirmsMapLayer(); updateFirmsMap(); ensureRouteMapLayer(); ensureAviationMapLayer(); ensureIssMapLayer(); ensureSatelliteMapLayer(); applyAtmosLayerVisibility(); } });
       map.on('zoom', () => {
         if (map.getZoom() < 1.8) { map.stop(); map.setZoom(1.8); }
         applyPlanetaryViewMode();
@@ -5809,6 +5842,7 @@
     if (mode === 'off') $('radar-status').textContent = 'Idle';
     else if (mode === 'nexrad') { $('radar-status').textContent = 'Live US'; showToast('US NEXRAD live Doppler enabled'); }
     else loadRainViewer();
+    if(typeof syncToolLayerSwitches==='function')syncToolLayerSwitches();
   }
 
   async function fetchWeather(lat, lon, explicitName) {
