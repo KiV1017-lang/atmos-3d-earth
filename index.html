@@ -2281,7 +2281,9 @@
     // Real map-layer switches share persisted visibility state and reapply after style/source changes.
     const ATMOS_LAYER_VISIBILITY_KEY='atmos3d_layer_visibility_v1';
     let savedAtmosLayerVisibility={};try{savedAtmosLayerVisibility=JSON.parse(localStorage.getItem(ATMOS_LAYER_VISIBILITY_KEY)||'{}')||{};}catch(e){}
-    const atmosLayerDefaults={trafficAircraft:true,trafficVessels:true,satellites:true,earthquakes:true,firms:true,wildfires:true};
+    const atmosLayerDefaults={trafficAircraft:true,trafficVessels:true,satellites:true,earthquakes:true,firms:true,wildfires:true,cams:true,radar:false};
+    state.camsOn=atmosLayerVisibility.cams!==false;
+    state.radarMode=atmosLayerVisibility.radar?'rainviewer':'off';
     const atmosLayerVisibility={...atmosLayerDefaults,...savedAtmosLayerVisibility};
     const atmosLayerGroups={
       trafficAircraft:['atmos-aircraft-symbols','atmos-aircraft-labels','atmos-aircraft-selected-ring'],
@@ -2298,14 +2300,16 @@
     }
     window.atmosApplyLayerVisibility=applyAtmosLayerVisibility;
     function setAtmosLayerVisibility(key,on){
-      if(!(key in atmosLayerGroups))return;
+      if(!(key in atmosLayerDefaults))return;
       atmosLayerVisibility[key]=!!on;
       try{localStorage.setItem(ATMOS_LAYER_VISIBILITY_KEY,JSON.stringify(atmosLayerVisibility));}catch(e){}
-      applyAtmosLayerVisibility();
+      if(key==='cams'){state.camsOn=!!on;const sw=$('sw-cams');if(sw){sw.classList.toggle('on',!!on);sw.setAttribute('aria-checked',String(!!on));}updateCameraMapLayers();}
+      else if(key==='radar'){setRadarMode(on?'rainviewer':'off');}
+      else applyAtmosLayerVisibility();
     }
     const layerWindows={
-      cams:{window:'cams',label:'CAMERAS',get:()=>!!state.camsOn,set:on=>{state.camsOn=on;const sw=$('sw-cams');if(sw){sw.classList.toggle('on',on);sw.setAttribute('aria-checked',String(on));}updateCameraMapLayers();}},
-      radar:{window:'radar',label:'RADAR',get:()=>state.radarMode!=='off',set:on=>setRadarMode(on?'rainviewer':'off')},
+      cams:{window:'cams',label:'CAMERAS',get:()=>!!atmosLayerVisibility.cams,set:on=>setAtmosLayerVisibility('cams',on)},
+      radar:{window:'radar',label:'RADAR',get:()=>!!atmosLayerVisibility.radar,set:on=>setAtmosLayerVisibility('radar',on)},
       aircraft:{window:'aviation',label:'AIRCRAFT',get:()=>!!atmosLayerVisibility.trafficAircraft,set:on=>setAtmosLayerVisibility('trafficAircraft',on)},
       vessels:{window:'aviation',label:'VESSELS',get:()=>!!atmosLayerVisibility.trafficVessels,set:on=>setAtmosLayerVisibility('trafficVessels',on)},
       satellites:{window:'space',label:'SATELLITES',get:()=>!!atmosLayerVisibility.satellites,set:on=>setAtmosLayerVisibility('satellites',on)},
@@ -5026,6 +5030,7 @@
         // The camera feed starts during boot and can finish before MapLibre is ready.
         // Its first layer update is then a no-op, so replay it once the map is loaded.
         updateCameraMapLayers();
+        if (atmosLayerVisibility.radar) setRadarMode('rainviewer');
         if (state.buildingsOn) toggleBuildings(true);
           function updateSatelliteMap(){if(!mapReady||!map||!map.getSource(SATELLITE_MAP_SOURCE))return;const p=selectedSatellite&&selectedSatellite._position,features=[];if(p)features.push({type:'Feature',properties:{name:selectedSatellite.OBJECT_NAME||'Satellite'},geometry:{type:'Point',coordinates:[p.longitude,p.latitude]}});map.getSource(SATELLITE_MAP_SOURCE).setData({type:'FeatureCollection',features});}
  ensurePlanetarySatelliteLayers(); applyPlanetaryViewMode(); if(!planetarySatelliteTimer)planetarySatelliteTimer=window.setInterval(()=>{if(!document.hidden&&map&&map.getZoom()<=PLANETARY_SATELLITE_ZOOM)updatePlanetarySatellites();},5000);
