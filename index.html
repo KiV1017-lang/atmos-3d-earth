@@ -4106,7 +4106,7 @@
       return '<svg '+common+'><g fill="'+gray+'" stroke="'+gray+'" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">'+(shapes[kind]||shapes.generic)+'</g></svg>';
     };
     const icons = [
-      ['atmos-camera-icon','<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><path d="M8 15h8l3-5h10l3 5h8a3 3 0 0 1 3 3v19a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V18a3 3 0 0 1 3-3Z" fill="#071827" stroke="#35e4f2" stroke-width="3"/><circle cx="24" cy="27" r="8" fill="#0d3042" stroke="#35e4f2" stroke-width="3"/><circle cx="24" cy="27" r="3" fill="#35e4f2"/></svg>'],
+      ['atmos-camera-icon','<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><g fill="#f0f4f8" stroke="#f0f4f8" stroke-width="3.5" stroke-linejoin="round"><path d="M64 8 75 22 75 37 101 46 112 60 112 104 16 104 16 60 27 46 53 37 53 22Z"/><path d="M53 22h22v15H53Z"/><circle cx="64" cy="73" r="22" fill="#101923" stroke="#f0f4f8" stroke-width="7"/><circle cx="64" cy="73" r="8" fill="#f0f4f8" stroke="none"/><path d="M28 54h12v7H28ZM88 54h12v7H88Z" stroke="none"/></g></svg>'],
       ['atmos-aircraft-icon',aircraftSvg('a320')],
       ['atmos-aircraft-a321-icon',aircraftSvg('a321')],
       ['atmos-aircraft-b737-icon',aircraftSvg('b737')],
@@ -4131,7 +4131,7 @@
     ];
     await Promise.all(icons.map(([name,svg]) => addAtmosMapIcon(name,svg)));
     if (!map || !mapReady) return;
-    if (map.getSource('ucsd-cam-pts') && !map.getLayer('atmos-camera-symbols') && map.hasImage('atmos-camera-icon')) map.addLayer({id:'atmos-camera-symbols',type:'symbol',source:'ucsd-cam-pts',layout:{'icon-image':'atmos-camera-icon','icon-size':['interpolate',['linear'],['zoom'],3,0.28,7,0.42,12,0.58],'icon-allow-overlap':false,'icon-ignore-placement':false}});
+    if (map.getSource('ucsd-cam-pts') && !map.getLayer('atmos-camera-symbols') && map.hasImage('atmos-camera-icon')) map.addLayer({id:'atmos-camera-symbols',type:'symbol',source:'ucsd-cam-pts',layout:{'icon-image':'atmos-camera-icon','icon-size':['interpolate',['linear'],['zoom'],3,0.18,7,0.25,12,0.34,16,0.48,19,0.58],'icon-rotate':['coalesce',['get','pan'],0],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}});
     // Open Waters publishes live AIS positions as browser-readable MapLibre vector tiles.
     if (!map.getSource('atmos-vessels-live')) map.addSource('atmos-vessels-live',{type:'vector',url:'https://ais.openwaters.io/v1/vessels/tiles.json'});
     if (!map.getLayer('atmos-vessel-selected-ring')) map.addLayer({id:'atmos-vessel-selected-ring',type:'circle',source:'atmos-vessels-live','source-layer':'vessels',filter:['==',['to-string',['get','mmsi']],''],paint:{'circle-radius':['interpolate',['linear'],['zoom'],3,7,10,10,15,15],'circle-color':'rgba(0,0,0,0)','circle-stroke-color':'#62e6ff','circle-stroke-width':2.5,'circle-opacity':1}});
@@ -4318,14 +4318,14 @@
       if (!map.getSource('ucsd-cam-cones')) map.addSource('ucsd-cam-cones', { type: 'geojson', data: conesFc });
       if (!map.getSource('ucsd-cam-pts')) map.addSource('ucsd-cam-pts', { type: 'geojson', data: ptsFc });
       map.addLayer({
-        id: 'ucsd-cones-fill', type: 'fill', source: 'ucsd-cam-cones',
+        id: 'ucsd-cones-fill', type: 'fill', source: 'ucsd-cam-cones', minzoom: 15.5,
         paint: {
           'fill-color': ['case', ['==', ['get', 'sel'], 1], '#fbbf24', ['==', ['get', 'offline'], 1], '#64748b', ['==', ['get', 'network'], 'hpwren'], '#34d399', '#38bdf8'],
           'fill-opacity': ['case', ['==', ['get', 'sel'], 1], 0.34, 0.14]
         }
       });
       map.addLayer({
-        id: 'ucsd-cones-line', type: 'line', source: 'ucsd-cam-cones',
+        id: 'ucsd-cones-line', type: 'line', source: 'ucsd-cam-cones', minzoom: 15.5,
         paint: {
           'line-color': ['case', ['==', ['get', 'sel'], 1], '#fbbf24', ['==', ['get', 'network'], 'hpwren'], '#34d399', '#38bdf8'],
           'line-width': ['case', ['==', ['get', 'sel'], 1], 1.8, 0.8],
@@ -4370,7 +4370,10 @@
 
     const vis = state.camsOn ? 'visible' : 'none';
     const coneVis = (state.camsOn && state.camConesOn) ? 'visible' : 'none';
-    if (map.getLayer('ucsd-pts-circle')) map.setLayoutProperty('ucsd-pts-circle', 'visibility', vis);
+    // The compact monochrome camera silhouette is the primary marker, matching aircraft.
+    // Retain legacy point layers for style-reload compatibility, but hide their oversized dots.
+    if (map.getLayer('ucsd-pts-halo')) map.setLayoutProperty('ucsd-pts-halo', 'visibility', 'none');
+    if (map.getLayer('ucsd-pts-circle')) map.setLayoutProperty('ucsd-pts-circle', 'visibility', 'none');
     if (map.getLayer('ucsd-cones-fill')) map.setLayoutProperty('ucsd-cones-fill', 'visibility', coneVis);
     if (map.getLayer('ucsd-cones-line')) map.setLayoutProperty('ucsd-cones-line', 'visibility', coneVis);
   }
