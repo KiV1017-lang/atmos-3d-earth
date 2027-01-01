@@ -2840,7 +2840,7 @@
           window.atmosPlanetaryLayerVisibility.delete(layer.id);
         }
       });
-      if(active){updatePlanetarySatellites();if(!planetaryAutoCatalogAttempted&&!planetarySatelliteList().length){planetaryAutoCatalogAttempted=true;loadSatelliteCatalog().then(()=>{if(!satellitesOnGlobe.length&&satelliteCatalog.length)satellitesOnGlobe=satelliteCatalog.slice(0,8);updatePlanetarySatellites();}).catch(()=>{});}}
+      if(active){updatePlanetarySatellites();if(!planetaryAutoCatalogAttempted&&!planetarySatelliteList().length){planetaryAutoCatalogAttempted=true;const groupSelect=$('satellite-group');if(groupSelect&&!SATELLITE_GROUPS[groupSelect.value])groupSelect.value='stations';loadSatelliteCatalog().then(()=>{if(!satellitesOnGlobe.length&&satelliteCatalog.length)satellitesOnGlobe=satelliteCatalog.slice(0,8);updatePlanetarySatellites();}).catch(()=>{});}}
     }
     const satelliteVisibility=active?'visible':'none';
     ['atmos-live-satellite-points','atmos-live-satellite-labels'].forEach(id=>{if(map.getLayer(id))map.setLayoutProperty(id,'visibility',satelliteVisibility);});
