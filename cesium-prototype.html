@@ -86,7 +86,10 @@
               for (let col = 0; col < width; col++) {
                 const px = Math.min(canvas.width - 1, Math.round(col * (canvas.width - 1) / (width - 1)));
                 const i = (py * canvas.width + px) * 4;
-                result[row * width + col] = (pixels[i] * 256 + pixels[i + 1] + pixels[i + 2] / 256) - 32768;
+                const decoded = (pixels[i] * 256 + pixels[i + 1] + pixels[i + 2] / 256) - 32768;
+                // Transparent/no-data pixels in Terrarium must not become -32,768 m pits.
+                result[row * width + col] = pixels[i + 3] < 16 || decoded < -12000
+                  ? 0 : Math.max(-11000, Math.min(9000, decoded));
               }
             }
             terrainCache.set(key, result);
