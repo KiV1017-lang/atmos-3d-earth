@@ -925,6 +925,132 @@
     #cam-viewer { bottom:calc(clamp(72px,10vh,88px) + 24px); }
   }
 
+
+  /* ATMOS interface refinement: one quiet hierarchy, less visual clutter */
+  :root {
+    --panel: rgba(7, 15, 28, .92);
+    --border: rgba(148, 184, 232, .14);
+    --border-bright: rgba(56, 189, 248, .42);
+    --shadow: 0 12px 32px rgba(0,0,0,.34);
+    --radius: 12px;
+  }
+  .glass {
+    background: rgba(7,15,28,.88);
+    border-color: rgba(148,184,232,.14);
+    box-shadow: 0 10px 28px rgba(0,0,0,.28);
+    backdrop-filter: blur(18px) saturate(1.08);
+  }
+  .brand-row { min-height:48px; padding:7px 10px; gap:9px; }
+  .brand-logo { width:30px; height:30px; border-radius:8px; box-shadow:none; }
+  .brand-title { font-size:12px; letter-spacing:.075em; }
+  .brand-sub { font-size:9px; letter-spacing:.02em; }
+  .status-pill { padding:3px 7px; font-size:9px; }
+  .search-bar { min-height:44px; padding:6px 8px 6px 11px; }
+  .search-bar input { font-size:12px; }
+  .weather-card { padding:11px 12px; gap:8px; border-radius:12px; }
+  .wx-temp { font-size:29px; }
+  .wx-metrics { gap:5px; padding-top:7px; }
+  .metric-label { font-size:8.5px; }
+  .metric-val { font-size:10.5px; }
+  #atmos-tool-dock {
+    top:82px; bottom:12px; left:12px; width:226px;
+    max-height:calc(100vh - 94px); padding:9px;
+    border-radius:13px;
+    background:rgba(6,14,27,.94);
+    border-color:rgba(148,184,232,.16);
+    box-shadow:0 12px 34px rgba(0,0,0,.34);
+    backdrop-filter:blur(18px) saturate(1.08);
+  }
+  .dock-heading { margin-bottom:8px; }
+  .dock-heading strong { font-size:9px; letter-spacing:.11em; text-shadow:none; }
+  .dock-heading span { font-size:8px; }
+  .dock-search { padding:7px 8px; margin-bottom:6px; background:rgba(255,255,255,.035); }
+  .dock-shortcuts { gap:4px; margin-bottom:7px; }
+  .dock-shortcuts button { padding:6px 3px; font-size:8.5px; }
+  .dock-workspaces {
+    gap:5px; padding:6px; margin-bottom:7px;
+    background:rgba(255,255,255,.025);
+    border-color:rgba(148,184,232,.12);
+    border-radius:9px;
+  }
+  .dock-workspaces label { font-size:8px; }
+  .dock-workspaces button { padding:6px 7px; font-size:8.5px; }
+  .dock-workspaces select { font-size:9px; padding:6px; }
+  .dock-category { padding:7px 0; border-top-color:rgba(148,184,232,.12); }
+  .dock-category-title { margin-bottom:5px; font-size:8px; letter-spacing:.11em; color:#91abc7; }
+  .dock-tools { grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+  .dock-tool {
+    min-height:48px; padding:5px 3px; gap:3px;
+    border-radius:8px; border-color:rgba(148,184,232,.13);
+    background:rgba(255,255,255,.028);
+    box-shadow:none;
+  }
+  .dock-tool .dock-glyph { font-size:15px; filter:none; }
+  .dock-tool-label { font-size:8px; }
+  .dock-tool:hover:not(:disabled) { transform:none; }
+  .dock-tool:hover:not(:disabled), .dock-tool.active {
+    background:rgba(56,189,248,.12);
+    border-color:rgba(56,189,248,.48);
+    box-shadow:none;
+  }
+  .tool-window {
+    border-radius:12px;
+    border-color:rgba(148,184,232,.2);
+    background:rgba(7,15,28,.97) !important;
+    box-shadow:0 18px 48px rgba(0,0,0,.48);
+    backdrop-filter:blur(18px);
+  }
+  .tool-window-header {
+    min-height:42px; padding:8px 11px;
+    background:rgba(14,29,48,.96);
+    border-bottom-color:rgba(148,184,232,.14);
+    box-shadow:none;
+  }
+  .tool-window-title { font-size:10px; letter-spacing:.06em; text-shadow:none; }
+  .tool-window-content { padding:11px; }
+  .tool-window-actions button { box-shadow:none; }
+  .tool-window-actions button:hover { transform:none; }
+  #tool-info-panel {
+    border-color:rgba(148,184,232,.18);
+    background:rgba(7,15,28,.96);
+    box-shadow:0 14px 36px rgba(0,0,0,.38);
+    backdrop-filter:blur(18px);
+  }
+  .maplibregl-ctrl-group { border-radius:9px !important; box-shadow:0 8px 22px rgba(0,0,0,.28) !important; }
+  .maplibregl-ctrl-group button:hover { background-color:rgba(56,189,248,.12) !important; }
+  .icon-btn, .pill-btn { transition:background .14s ease,border-color .14s ease,color .14s ease; }
+  .icon-btn.active, .pill-btn.active { box-shadow:none; }
+  @media (min-width:900px) {
+    .top-left {
+      top:12px; left:12px; width:min(590px,calc(100vw - 370px));
+      flex-direction:row; align-items:center; gap:8px;
+    }
+    .brand-row { flex:0 0 auto; min-width:236px; }
+    .search-wrap { flex:1 1 280px; min-width:180px; }
+    #atmos-tool-dock { top:70px; max-height:calc(100vh - 82px); }
+  }
+  @media (max-width:899px) {
+    #atmos-tool-dock { top:118px; }
+  }
+  @media (max-width:600px) {
+    .top-left { gap:7px; }
+    .brand-row { min-height:44px; }
+    .brand-sub { font-size:8px; }
+    .weather-card { width:min(280px,calc(100vw - 24px)); }
+    #atmos-tool-dock { left:8px; top:116px; bottom:8px; width:min(226px,58vw); max-height:calc(100vh - 124px); padding:7px; }
+    .dock-tools { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .dock-tool { min-height:44px; }
+    .dock-tool-label { font-size:7px; }
+    .tool-window, .tool-window.maximized {
+      left:8px !important; right:8px !important; top:8px !important;
+      bottom:calc(clamp(72px,10vh,88px) + 14px) !important;
+      width:auto !important; height:auto !important;
+    }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    .glass, .icon-btn, .pill-btn, .dock-tool { transition:none !important; }
+  }
+
 </style>
 </head>
 <body style="background:#050911;color:#edf4ff;">
