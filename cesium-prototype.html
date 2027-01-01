@@ -263,8 +263,22 @@
           });
         }
       }
-      const vesselSvg='<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><path fill="#e8f1f8" stroke="#152331" stroke-width="1.5" d="M32 2 39 18 45 33 56 52 50 61H14L8 52 19 33 25 18Z"/><path fill="#152331" d="M24 30h16v13H24zM27 22h10v8H27z"/></svg>';
-      const vesselIcon='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(vesselSvg);
+      const vesselShapes={
+        generic:'<path d="M32 2 39 18 45 33 56 52 50 61H14L8 52 19 33 25 18Z"/><path d="M24 30h16v13H24zM27 22h10v8H27z" fill="#152331"/>',
+        cargo:'<path d="M32 2 40 19 47 36 57 53 50 61H14L7 53 17 36 24 19Z"/><path d="M16 30h13v10H16zM34 30h14v10H34zM18 43h14v8H18zM35 43h14v8H35z" fill="#152331"/>',
+        tanker:'<path d="M32 2 40 20 47 37 57 53 50 61H14L7 53 17 37 24 20Z"/><path d="M18 28Q32 22 46 28L49 47Q32 53 15 47Z" fill="none" stroke="#152331" stroke-width="3"/>',
+        passenger:'<path d="M32 2 40 20 47 37 57 53 50 61H14L7 53 17 37 24 20Z"/><path d="M20 25h24v27H20z" fill="#152331"/><path d="M23 29h4v5h-4zm8 0h4v5h-4zm8 0h3v5h-3zM23 38h4v5h-4zm8 0h4v5h-4zm8 0h3v5h-3z" fill="#e8f1f8"/>',
+        fishing:'<path d="M32 4 39 21 47 38 56 53 49 61H15L8 53 17 38 25 21Z"/><path d="M32 7v32M32 17 16 34M32 22 49 36" fill="none" stroke="#152331" stroke-width="2.5"/>',
+        sail:'<path d="M31 6 37 50H12Z"/><path d="M37 22 54 50H39Z"/><path d="M32 5v49M9 53h48l-6 8H16Z" fill="none" stroke="#152331" stroke-width="2.5"/>',
+        tug:'<path d="M32 4 40 21 47 38 56 53 49 61H15L8 53 17 38 25 21Z"/><path d="M22 35h20v14H22zM25 26h14v9H25zM28 19h8v7h-8z" fill="#152331"/>',
+        fast:'<path d="M32 3 43 25 52 45 58 56H6l6-11 9-20Z"/><path d="M24 31h16v13H24z" fill="#152331"/>',
+        service:'<path d="M32 3 40 20 47 37 56 53 50 61H14L8 53 17 37 24 20Z"/><path d="M22 32h20v18H22zM27 23h10v9H27z" fill="#152331"/>'
+      };
+      const vesselIconFor=type=>{
+        const code=Number(type),kind=code>=70&&code<=79?'cargo':code>=80&&code<=89?'tanker':code>=60&&code<=69?'passenger':code===30?'fishing':code===36?'sail':code===31||code===32||code===52?'tug':code>=40&&code<=49?'fast':code>=50&&code<=59?'service':'generic';
+        const svg='<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><g fill="#e8f1f8" stroke="#e8f1f8" stroke-width="1.2" stroke-linejoin="round">'+vesselShapes[kind]+'</g></svg>';
+        return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+      };
       function updateVesselOverlay(items) {
         const visible=new Set(),now=Date.now();
         for(const v of items){
@@ -274,12 +288,13 @@
           let entity=vesselEntities.get(id);
           if(!entity){
             entity=viewer.entities.add({id:'atmos-vessel-'+id,position:C.Cartesian3.fromDegrees(v.lon,v.lat),
-              billboard:{image:vesselIcon,width:19,height:19,rotation:-C.Math.toRadians(heading),alignedAxis:C.Cartesian3.ZERO,scaleByDistance:new C.NearFarScalar(50000,1,2500000,0.48)},
+              billboard:{image:vesselIconFor(v.type),width:19,height:19,rotation:-C.Math.toRadians(heading),alignedAxis:C.Cartesian3.ZERO,scaleByDistance:new C.NearFarScalar(50000,1,2500000,0.48)},
               label:{text:String(v.name||('Vessel '+id)),font:'10px sans-serif',fillColor:C.Color.WHITE,outlineColor:C.Color.BLACK,outlineWidth:3,style:C.LabelStyle.FILL_AND_OUTLINE,pixelOffset:new C.Cartesian2(0,-13),scaleByDistance:new C.NearFarScalar(30000,1,900000,0.4),distanceDisplayCondition:new C.DistanceDisplayCondition(0,1400000)},
               description:'Live AIS vessel report<br>Name: '+escapeHtml(v.name||'Unavailable')+'<br>MMSI: '+escapeHtml(id)+'<br>AIS class: '+escapeHtml(v.type||'Unavailable')+'<br>Speed: '+(Number.isFinite(v.speed)?v.speed.toFixed(1)+' kn':'Unavailable')+'<br>Length: '+(Number.isFinite(v.length)?v.length+' m':'Unavailable')+'<br>Source: Open Waters AIS'});
-            vesselEntities.set(id,entity);
+            entity._atmosVesselType=Number(v.type);vesselEntities.set(id,entity);
           }else{
             entity.position=C.Cartesian3.fromDegrees(v.lon,v.lat);
+            if(entity._atmosVesselType!==Number(v.type)){entity.billboard.image=vesselIconFor(v.type);entity._atmosVesselType=Number(v.type);}
             entity.billboard.rotation=-C.Math.toRadians(heading);
             entity.label.text=String(v.name||('Vessel '+id));
           }
@@ -316,6 +331,19 @@
         status.textContent = view + ' · ' + terrainState + ' · ' + aircraftState;
       };
       viewer.camera.changed.addEventListener(updateStatus);
+      let parentCenterTimer=null;
+      viewer.camera.changed.addEventListener(()=>{
+        if(window.parent===window)return;
+        if(parentCenterTimer)clearTimeout(parentCenterTimer);
+        parentCenterTimer=setTimeout(()=>{
+          const canvas=viewer.scene.canvas,center=new C.Cartesian2(canvas.clientWidth/2,canvas.clientHeight/2);
+          const surface=viewer.camera.pickEllipsoid(center,viewer.scene.globe.ellipsoid);
+          if(!C.defined(surface))return;
+          const carto=C.Cartographic.fromCartesian(surface),height=viewer.camera.positionCartographic.height;
+          const zoom=1.5-Math.log2(Math.max(900,height)/20000000);
+          window.parent.postMessage({type:'ATMOS_GLOBE_CENTER',lat:C.Math.toDegrees(carto.latitude),lon:C.Math.toDegrees(carto.longitude),zoom},window.location.origin);
+        },450);
+      });
 
       // Reuse ATMOS's existing locally saved ADS-B proxy URL. No new API key
       // or fabricated traffic: aircraft appear only when a real feed responds.
