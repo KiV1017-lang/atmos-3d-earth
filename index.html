@@ -4539,12 +4539,30 @@
       });
       map.on('style.load', () => { if (mapReady) { ensureAtmosTrackingIcons(); ensureEarthquakeMapLayer(); updateEarthquakeMap(); ensureWildfireMapLayer(); updateWildfireMap(); ensureWildfirePerimeterLayer(); updateWildfirePerimeterMap(); ensureFirmsMapLayer(); updateFirmsMap(); ensureRouteMapLayer(); ensureAviationMapLayer(); ensureIssMapLayer(); ensureSatelliteMapLayer(); } });
       map.on('move', updateTelemetry);
+      const checkAutomaticGlobeTransition = () => {
+        if (!map || !mapReady) return;
+        const zoom = map.getZoom();
+        // Re-arm only after the user has deliberately zoomed back into the map.
+        if (globeAutoZoomLock) {
+          if (zoom > 2.2) globeAutoZoomLock = false;
+          return;
+        }
+        if (state.view === 'map' && zoom <= 1.5) {
+          const center = map.getCenter();
+          state.lat = center.lat; state.lon = center.lng; state.zoom = zoom;
+          state.pitch = map.getPitch(); state.bearing = map.getBearing();
+          enterGlobeMode(false);
+          showToast('Global view · 3D orbital globe');
+        }
+      };
+      // Listen to zoom itself, not only moveend: other moveend work can fail
+      // independently, and touch-wheel zoom should switch as soon as the threshold is crossed.
+      map.on('zoom', checkAutomaticGlobeTransition);
       map.on('moveend', () => {
         const c = map.getCenter();
         state.lat = c.lat; state.lon = c.lng; state.zoom = map.getZoom(); state.pitch = map.getPitch(); state.bearing = map.getBearing();
+        checkAutomaticGlobeTransition();
         writeHash(); if (state.drawerTab === 'cams') renderActiveCamInfo(); renderNearbyCameras(); autoFetchIfMovedFar(c.lat, c.lng); refreshAtmosAircraft(true);
-        if (globeAutoZoomLock && state.zoom > 2.2) globeAutoZoomLock = false;
-        if (!globeAutoZoomLock && state.view === 'map' && state.zoom <= 1.25) { enterGlobeMode(false); showToast('Global view · 3D orbital globe'); }
       });
     } catch (err) {
       if (allowRetry) return initMapLibre(false);
