@@ -4613,6 +4613,7 @@
           });
         } catch (error) { noteErr('Globe atmosphere unavailable'); }
         if (mapReady) { ensureAtmosTrackingIcons(); ensureEarthquakeMapLayer(); updateEarthquakeMap(); ensureWildfireMapLayer(); updateWildfireMap(); ensureWildfirePerimeterLayer(); updateWildfirePerimeterMap(); ensureFirmsMapLayer(); updateFirmsMap(); ensureRouteMapLayer(); ensureAviationMapLayer(); ensureIssMapLayer(); ensureSatelliteMapLayer(); } });
+      map.on('zoomend', () => { if (map.getZoom() < 1.4) map.setZoom(1.4); });
       map.on('move', updateTelemetry);
       // MapLibre's native globe projection keeps the same camera and layers
       // while smoothly morphing between the globe and Mercator at zoom levels.
