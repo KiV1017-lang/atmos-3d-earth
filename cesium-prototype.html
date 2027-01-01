@@ -147,18 +147,47 @@
       cameraController.maximumZoomDistance = 42000000;
       cameraController.enableCollisionDetection = false;
 
-      // Zoom toward the actual place under the pointer, not the middle of the
-      // screen. This keeps the clicked/hovered map location under the cursor,
-      // the key geographic-anchor behavior people expect from a globe explorer.
-      // The dedicated controller is part of Cesium 1.144; remove wheel zoom
-      // from the legacy controller so the two systems never fight each other.
+      // Keep wheel zoom anchored to the exact geographic point beneath the
+      // cursor. Cesium's stock wheel zoom moves toward screen center, so handle
+      // wheel input ourselves and translate along the cursor's world-space ray.
+      // Pinch and right-drag remain handled by Cesium for touch/alternate input.
       cameraController.zoomEventTypes = [C.CameraEventType.RIGHT_DRAG, C.CameraEventType.PINCH];
-      const pointerZoom = new C.ScreenSpaceZoomCameraController();
-      pointerZoom.usePointerPosition = true;
-      pointerZoom.dampingEnabled = false;
-      pointerZoom.inertiaEnabled = false;
-      pointerZoom.zoomAnimationDuration = 0.16;
-      viewer.addController(pointerZoom);
+      const globeCanvas = viewer.scene.canvas;
+      const anchoredWheelZoom = event => {
+        if (!event || !Number.isFinite(event.deltaY) || event.deltaY === 0) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const rect = globeCanvas.getBoundingClientRect();
+        const pointer = new C.Cartesian2(event.clientX - rect.left, event.clientY - rect.top);
+        const ray = viewer.camera.getPickRay(pointer);
+        if (!ray) return;
+        const scene = viewer.scene;
+        let target = scene.pickPositionSupported ? scene.pickPosition(pointer) : undefined;
+        if (!C.defined(target)) target = scene.globe.pick(ray, scene);
+        if (!C.defined(target)) target = viewer.camera.pickEllipsoid(pointer, scene.globe.ellipsoid);
+        if (!C.defined(target)) {
+          const fallbackStep = Math.min(viewer.camera.positionCartographic.height * 0.22, 2500000);
+          viewer.camera.moveForward(event.deltaY < 0 ? fallbackStep : -fallbackStep);
+          return;
+        }
+        const offset = C.Cartesian3.subtract(target, viewer.camera.position, new C.Cartesian3());
+        const distance = C.Cartesian3.magnitude(offset);
+        if (!Number.isFinite(distance) || distance < 1) return;
+        const exponent = Math.max(-0.65, Math.min(0.65, event.deltaY * 0.0012));
+        const desiredDistance = distance * Math.exp(exponent);
+        let moveDistance = distance - desiredDistance;
+        if (moveDistance > 0) {
+          moveDistance = Math.min(moveDistance, Math.max(0, viewer.camera.positionCartographic.height - 900), distance * 0.65);
+        } else {
+          moveDistance = Math.max(moveDistance, -distance * 0.65);
+        }
+        if (Math.abs(moveDistance) < 0.01) return;
+        viewer.camera.move(ray.direction, moveDistance);
+      };
+      globeCanvas.addEventListener('wheel', anchoredWheelZoom, { passive: false, capture: true });
+      window.addEventListener('beforeunload', () => {
+        globeCanvas.removeEventListener('wheel', anchoredWheelZoom, true);
+      }, { once: true });
 
       // The production map can hand its exact center to this globe using
       // ?lat=...&lon=...&height=... . Invalid values safely fall back.
