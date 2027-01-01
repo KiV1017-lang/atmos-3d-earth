@@ -4672,7 +4672,11 @@
     });
     fbCanvas.addEventListener('wheel', (e) => {
       if (!mapFallbackActive || state.view !== 'map') return;
-      e.preventDefault(); state.zoom = Math.max(1.5, Math.min(18.8, state.zoom - e.deltaY * 0.002)); drawFallbackMap(); writeHash();
+      e.preventDefault();
+      state.zoom = Math.max(0.5, Math.min(18.8, state.zoom - e.deltaY * 0.002));
+      if (globeAutoZoomLock && state.zoom > 2.2) globeAutoZoomLock = false;
+      drawFallbackMap(); writeHash();
+      if (!globeAutoZoomLock && state.zoom <= 1.5) { enterGlobeMode(false); showToast('Global view · 3D orbital globe'); }
     }, { passive: false });
   }
 
@@ -5177,8 +5181,16 @@
     $('error-banner-close').addEventListener('click', () => $('error-banner').classList.remove('show'));
     $('btn-view-map').addEventListener('click', exitGlobeMode);
     $('btn-view-globe').addEventListener('click', () => enterGlobeMode(true));
-    $('btn-fb-zin').addEventListener('click', () => { state.zoom = Math.min(18.8, state.zoom + 1); drawFallbackMap(); writeHash(); });
-    $('btn-fb-zout').addEventListener('click', () => { state.zoom = Math.max(1.5, state.zoom - 1); drawFallbackMap(); writeHash(); });
+    $('btn-fb-zin').addEventListener('click', () => {
+      state.zoom = Math.min(18.8, state.zoom + 1);
+      if (globeAutoZoomLock && state.zoom > 2.2) globeAutoZoomLock = false;
+      drawFallbackMap(); writeHash();
+    });
+    $('btn-fb-zout').addEventListener('click', () => {
+      state.zoom = Math.max(0.5, state.zoom - 1);
+      drawFallbackMap(); writeHash();
+      if (!globeAutoZoomLock && state.zoom <= 1.5) { enterGlobeMode(false); showToast('Global view · 3D orbital globe'); }
+    });
 
     const bindSwitch = (id, fn) => {
       const el = $(id); el.addEventListener('click', () => { const on = !el.classList.contains('on'); el.classList.toggle('on', on); el.setAttribute('aria-checked', String(on)); fn(on); });
