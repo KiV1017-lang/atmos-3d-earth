@@ -2245,6 +2245,7 @@
       if(!mapReady||!map||typeof map.getLayer!=='function')return;
       Object.entries(atmosLayerGroups).forEach(([key,ids])=>ids.forEach(id=>{if(map.getLayer(id)){const desired=atmosLayerVisibility[key]?'visible':'none';try{if(map.getLayoutProperty(id,'visibility')!==desired)map.setLayoutProperty(id,'visibility',desired);}catch(e){}}}));
     }
+    window.atmosApplyLayerVisibility=applyAtmosLayerVisibility;
     function setAtmosLayerVisibility(key,on){
       if(!(key in atmosLayerGroups))return;
       atmosLayerVisibility[key]=!!on;
@@ -4935,7 +4936,7 @@
       });
       map.on('load', () => {
         mapReady = true;
-        map.on('idle',applyAtmosLayerVisibility);
+        map.on('idle',()=>window.atmosApplyLayerVisibility&&window.atmosApplyLayerVisibility());
         if (typeof map.setMinZoom === 'function') map.setMinZoom(1.8);
         if (map.getZoom() < 1.8) map.setZoom(1.8);
         applyTerrain(); applySky(); ensureAtmosTrackingIcons();
@@ -4955,7 +4956,7 @@
             'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 0.96, 7.5, 0]
           });
         } catch (error) { noteErr('Globe atmosphere unavailable'); }
-        if (mapReady) { updateCameraMapLayers(); ensureAtmosTrackingIcons(); ensureEarthquakeMapLayer(); updateEarthquakeMap(); ensureWildfireMapLayer(); updateWildfireMap(); ensureWildfirePerimeterLayer(); updateWildfirePerimeterMap(); ensureFirmsMapLayer(); updateFirmsMap(); ensureRouteMapLayer(); ensureAviationMapLayer(); ensureIssMapLayer(); ensureSatelliteMapLayer(); applyAtmosLayerVisibility(); } });
+        if (mapReady) { updateCameraMapLayers(); ensureAtmosTrackingIcons(); ensureEarthquakeMapLayer(); updateEarthquakeMap(); ensureWildfireMapLayer(); updateWildfireMap(); ensureWildfirePerimeterLayer(); updateWildfirePerimeterMap(); ensureFirmsMapLayer(); updateFirmsMap(); ensureRouteMapLayer(); ensureAviationMapLayer(); ensureIssMapLayer(); ensureSatelliteMapLayer(); if(window.atmosApplyLayerVisibility)window.atmosApplyLayerVisibility(); } });
       map.on('zoom', () => {
         if (map.getZoom() < 1.8) { map.stop(); map.setZoom(1.8); }
         applyPlanetaryViewMode();
