@@ -4756,23 +4756,59 @@
       gPin = new THREE.Mesh(new THREE.SphereGeometry(0.018, 16, 16), new THREE.MeshBasicMaterial({ color: 0x38bdf8 })); gEarth.add(gPin); updateSatelliteGlobe();
 
       const dom = gRenderer.domElement, rc = new THREE.Raycaster(), ptr = new THREE.Vector2();
-      dom.addEventListener('pointerdown', (e) => { gDrag = true; gMoved = false; gLastX = e.clientX; gLastY = e.clientY; });
-      window.addEventListener('pointermove', (e) => {
-        if (!gDrag || state.view !== 'globe' || globeFallback) return;
-        const dx = e.clientX - gLastX, dy = e.clientY - gLastY; if (Math.hypot(dx, dy) > 3) gMoved = true;
-        gTargetRotY += dx * 0.0055; gTargetRotX = Math.max(-1.28, Math.min(1.28, gTargetRotX + dy * 0.0055)); gLastX = e.clientX; gLastY = e.clientY;
-      });
-      window.addEventListener('pointerup', (e) => {
-        if (!gDrag) return; gDrag = false;
-        if (!gMoved && state.view === 'globe' && !globeFallback && e.target === dom) {
-          const r = dom.getBoundingClientRect(); ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1; ptr.y = -((e.clientY - r.top) / r.height) * 2 + 1;
-          rc.setFromCamera(ptr, gCamera); const hits = rc.intersectObject(gEarth);
-          if (hits.length && hits[0].uv) flyToTarget(hits[0].uv.y * 180 - 90, hits[0].uv.x * 360 - 180, 9.0, 32, null);
+      // Google-Earth-style navigation: wheel/trackpad zoom and two-finger pinch
+      // work continuously; dragging rotates the planet. A click is not needed to zoom.
+      dom.style.touchAction = 'none';
+      const globePointers = new Map();
+      let pinchStartDistance = 0, pinchStartCamZ = gTargetCamZ;
+      dom.addEventListener('pointerdown', (e) => {
+        globePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        try { dom.setPointerCapture(e.pointerId); } catch (error) {}
+        if (globePointers.size >= 2) {
+          const pts = Array.from(globePointers.values());
+          pinchStartDistance = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          pinchStartCamZ = gTargetCamZ; gDrag = false; gMoved = true;
+        } else {
+          gDrag = true; gMoved = false; gLastX = e.clientX; gLastY = e.clientY;
         }
       });
+      dom.addEventListener('pointermove', (e) => {
+        if (!globePointers.has(e.pointerId) || state.view !== 'globe' || globeFallback) return;
+        globePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (globePointers.size >= 2) {
+          const pts = Array.from(globePointers.values());
+          const distance = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          if (pinchStartDistance > 0) gTargetCamZ = Math.max(1.45, Math.min(9.0, pinchStartCamZ * pinchStartDistance / Math.max(1, distance)));
+          gMoved = true; return;
+        }
+        if (!gDrag) return;
+        const dx = e.clientX - gLastX, dy = e.clientY - gLastY;
+        if (Math.hypot(dx, dy) > 3) gMoved = true;
+        gTargetRotY += dx * 0.0055; gTargetRotX = Math.max(-1.28, Math.min(1.28, gTargetRotX + dy * 0.0055));
+        gLastX = e.clientX; gLastY = e.clientY;
+      });
+      const endGlobePointer = (e) => {
+        const wasSingle = globePointers.size === 1;
+        globePointers.delete(e.pointerId);
+        if (!globePointers.size) {
+          gDrag = false;
+          if (!gMoved && wasSingle && state.view === 'globe' && !globeFallback && e.target === dom) {
+            const r = dom.getBoundingClientRect(); ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1; ptr.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+            rc.setFromCamera(ptr, gCamera); const hits = rc.intersectObject(gEarth);
+            if (hits.length && hits[0].uv) flyToTarget(hits[0].uv.y * 180 - 90, hits[0].uv.x * 360 - 180, 9.0, 32, null);
+          }
+          gMoved = false; pinchStartDistance = 0;
+        } else if (globePointers.size === 1) {
+          const p = Array.from(globePointers.values())[0]; gLastX = p.x; gLastY = p.y; gDrag = true; gMoved = true;
+        }
+      };
+      dom.addEventListener('pointerup', endGlobePointer);
+      dom.addEventListener('pointercancel', endGlobePointer);
       dom.addEventListener('wheel', (e) => {
         if (state.view !== 'globe' || globeFallback) return;
-        e.preventDefault(); gTargetCamZ = Math.max(1.45, Math.min(9.0, gTargetCamZ + e.deltaY * 0.002));
+        e.preventDefault();
+        const factor = Math.exp(Math.max(-2, Math.min(2, e.deltaY * 0.0015)));
+        gTargetCamZ = Math.max(1.45, Math.min(9.0, gTargetCamZ * factor));
       }, { passive: false });
 
       globeInit = true; setDiag('globe', 'Three.js 3D', 'ok'); updateGlobePin(state.lat, state.lon); buildGlobeSatTex(QUALITY_PRESETS[state.quality].globeTex);
