@@ -4449,7 +4449,7 @@
   /* =========================================================
      MAPLIBRE 3D SATELLITE MAP + 2D FALLBACK
      ========================================================= */
-  let map = null, pinMarker = null, mapReady = false, mapFallbackActive = false;
+  let map = null, pinMarker = null, mapReady = false, mapFallbackActive = false, globeAutoZoomLock = false;
   const mapStyle = {
     version: 8,
     sources: {
@@ -4543,6 +4543,8 @@
         const c = map.getCenter();
         state.lat = c.lat; state.lon = c.lng; state.zoom = map.getZoom(); state.pitch = map.getPitch(); state.bearing = map.getBearing();
         writeHash(); if (state.drawerTab === 'cams') renderActiveCamInfo(); renderNearbyCameras(); autoFetchIfMovedFar(c.lat, c.lng); refreshAtmosAircraft(true);
+        if (globeAutoZoomLock && state.zoom > 2.2) globeAutoZoomLock = false;
+        if (!globeAutoZoomLock && state.view === 'map' && state.zoom <= 1.25) { enterGlobeMode(false); showToast('Global view · 3D orbital globe'); }
       });
     } catch (err) {
       if (allowRetry) return initMapLibre(false);
@@ -4833,7 +4835,7 @@
     gRenderer.render(gScene, gCamera);
   }
   function enterGlobeMode(up = true) {
-    state.view = 'globe'; $('btn-view-globe').classList.add('active'); $('btn-view-map').classList.remove('active'); $('fb-zoom').classList.remove('show'); $('globe-hint').classList.add('show');
+    state.view = 'globe'; $('btn-view-globe').classList.add('active'); $('btn-view-map').classList.remove('active'); $('btn-view-map').textContent = 'Return to map'; $('fb-zoom').classList.remove('show'); $('globe-hint').classList.add('show');
     if (initThreeGlobe() && !globeFallback) {
       $('globe-container').classList.add('active'); gfCanvas.classList.remove('active');
       gRenderer.setSize(window.innerWidth, window.innerHeight); gCamera.aspect = window.innerWidth / window.innerHeight; gCamera.updateProjectionMatrix();
@@ -4842,8 +4844,8 @@
     if (up) writeHash();
   }
   function exitGlobeMode() {
-    state.view = 'map'; $('globe-container').classList.remove('active'); gfCanvas.classList.remove('active'); $('globe-hint').classList.remove('show');
-    $('btn-view-map').classList.add('active'); $('btn-view-globe').classList.remove('active');
+    state.view = 'map'; globeAutoZoomLock = true; $('globe-container').classList.remove('active'); gfCanvas.classList.remove('active'); $('globe-hint').classList.remove('show');
+    $('btn-view-map').textContent = 'Satellite 3D'; $('btn-view-map').classList.add('active'); $('btn-view-globe').classList.remove('active');
     if (globeRaf) { cancelAnimationFrame(globeRaf); globeRaf = null; }
     if (mapFallbackActive) { $('fb-zoom').classList.add('show'); drawFallbackMap(); }
     writeHash();
