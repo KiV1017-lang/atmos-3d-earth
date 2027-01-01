@@ -2805,7 +2805,7 @@
       ctx.fillStyle='#e7edf6';ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(-12,-11,24,22,5);ctx.fill();ctx.stroke();
       ctx.fillStyle='#f5c978';ctx.beginPath();ctx.arc(0,-15,4,0,Math.PI*2);ctx.fill();
       ctx.strokeStyle='#dcecff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,11);ctx.lineTo(0,20);ctx.stroke();ctx.restore();
-      map.addImage('atmos-premium-satellite',canvas,{pixelRatio:2});
+      map.addImage('atmos-premium-satellite',ctx.getImageData(0,0,96,96),{pixelRatio:2});
     }
     if(!map.getSource('atmos-live-satellites'))map.addSource('atmos-live-satellites',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
     if(!map.getLayer('atmos-live-satellite-halo'))map.addLayer({id:'atmos-live-satellite-halo',type:'circle',source:'atmos-live-satellites',paint:{'circle-radius':['interpolate',['linear'],['zoom'],1.2,9,2.6,14,5,18],'circle-color':'#9d7bff','circle-opacity':0.16,'circle-blur':0.9}});
