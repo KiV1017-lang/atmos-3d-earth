@@ -12,6 +12,9 @@
     #earth{position:absolute;inset:0}
     .cesium-viewer-bottom{left:12px!important;right:auto!important;bottom:8px!important}
     .cesium-widget-credits{font-size:10px!important;opacity:.78}
+    body.embed .topbar,body.embed .controls,body.embed .hint{display:none!important}
+    body.embed .cesium-viewer-bottom{bottom:4px!important;left:8px!important}
+    body.embed .cesium-widget-credits{font-size:9px!important}
     .topbar{position:absolute;z-index:5;top:14px;left:14px;right:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none}
     .brand,.status{background:rgba(7,16,27,.82);border:1px solid rgba(145,180,210,.18);border-radius:12px;padding:10px 13px;backdrop-filter:blur(12px);box-shadow:0 8px 28px #0005}
     .brand{font-size:13px;font-weight:750;letter-spacing:.13em;color:#e7f2ff}
@@ -24,7 +27,7 @@
     @media(max-width:600px){.topbar{top:8px;left:8px;right:8px}.brand{font-size:11px;padding:9px}.status{font-size:10px;padding:9px}.hint{right:8px;bottom:18px;max-width:220px}}
   </style>
 </head>
-<body>
+<body class="${new URLSearchParams(window.location.search).has('embed') ? 'embed' : ''}">
   <div id="earth" aria-label="Continuous three-dimensional Earth globe"></div>
   <div class="topbar">
     <div class="brand">ATMOS <span>3D</span> EARTH <span>·</span> CONTINUOUS GLOBE TEST</div>
@@ -183,6 +186,9 @@
         destination: initial,
         orientation: { heading: 0, pitch: -C.Math.PI_OVER_TWO, roll: 0 }
       });
+      if (window.parent !== window) {
+        window.parent.postMessage({ type: 'ATMOS_CESIUM_READY' }, window.location.origin);
+      }
       document.getElementById('zoom-in').addEventListener('click', () => {
         viewer.camera.zoomIn(Math.max(120, viewer.camera.positionCartographic.height * 0.28));
       });
