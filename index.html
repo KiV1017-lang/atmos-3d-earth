@@ -1055,6 +1055,71 @@
     .glass, .icon-btn, .pill-btn, .dock-tool { transition:none !important; }
   }
 
+
+  /* Map-first camera sheet: opens over the map instead of launching a floating workspace window. */
+  #cam-viewer {
+    position:fixed !important;
+    left:50% !important; right:auto !important; top:auto !important; bottom:14px !important;
+    width:min(720px,calc(100vw - 32px)) !important;
+    max-width:720px; max-height:min(64vh,620px); overflow-y:auto;
+    padding:12px 14px 13px; gap:8px;
+    border:1px solid rgba(125,211,252,.26);
+    border-radius:18px; background:rgba(5,12,24,.96);
+    box-shadow:0 18px 58px rgba(0,0,0,.58),0 0 28px rgba(14,165,233,.10);
+    display:flex !important; opacity:0; visibility:hidden; pointer-events:none;
+    transform:translate(-50%,calc(100% + 30px));
+    transition:transform .28s cubic-bezier(.2,.75,.25,1),opacity .22s ease,visibility .22s;
+    z-index:85;
+  }
+  #cam-viewer::before {
+    content:""; display:block; flex:0 0 auto; width:38px; height:4px;
+    margin:0 auto 2px; border-radius:99px; background:rgba(180,205,230,.48);
+  }
+  #cam-viewer.open {
+    opacity:1; visibility:visible; pointer-events:auto;
+    transform:translate(-50%,0);
+  }
+  #cam-viewer .cam-img-wrap { max-height:34vh; aspect-ratio:16/9; }
+  #cam-viewer .cam-head { align-items:center; }
+  #cam-viewer .cam-head-btns { gap:5px; }
+  #cam-viewer .cam-meta-row { gap:5px 12px; }
+  #cam-viewer .cam-actions { align-items:center; }
+  #cam-viewer.expanded {
+    left:50% !important; right:auto !important; top:50% !important; bottom:auto !important;
+    width:min(1040px,calc(100vw - 28px)) !important;
+    max-height:calc(100vh - 36px); transform:translate(-50%,-50%);
+    opacity:1; visibility:visible; pointer-events:auto; z-index:95;
+  }
+  #cam-viewer.expanded .cam-img-wrap { max-height:none; height:min(62vh,540px); }
+  @media (max-width:720px) {
+    #cam-viewer {
+      left:0 !important; right:0 !important; bottom:0 !important; top:auto !important;
+      width:100% !important; max-width:none; max-height:68dvh;
+      padding:9px 12px calc(12px + env(safe-area-inset-bottom));
+      border-radius:19px 19px 0 0; border-bottom:0;
+      transform:translateY(calc(100% + 24px));
+    }
+    #cam-viewer.open { transform:translateY(0); }
+    #cam-viewer .cam-img-wrap { max-height:27vh; }
+    #cam-viewer .cam-head { gap:6px; }
+    #cam-viewer .cam-head-btns { gap:3px; }
+    #cam-viewer .cam-head-btns .icon-btn { width:27px; height:27px; }
+    #cam-viewer .cam-title { font-size:12px; }
+    #cam-viewer .cam-sub { font-size:9.5px; }
+    #cam-viewer .cam-actions { gap:4px; }
+    #cam-viewer .cam-actions .pill-btn { padding:5px 7px; font-size:10px; }
+    #cam-viewer.expanded {
+      left:0 !important; right:0 !important; top:0 !important; bottom:0 !important;
+      width:100% !important; max-height:100dvh; border-radius:0;
+      padding-top:calc(12px + env(safe-area-inset-top));
+      transform:none;
+    }
+    #cam-viewer.expanded .cam-img-wrap { height:52vh; max-height:none; }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    #cam-viewer { transition:none; }
+  }
+
 </style>
 </head>
 <body style="background:#050911;color:#edf4ff;">
@@ -2142,6 +2207,9 @@
       header.addEventListener('pointerup',stopDrag); header.addEventListener('pointercancel',stopDrag);
       restoreToolWindowState(key);
     });
+    // Keep the map camera viewer outside the draggable workspace window so it can dock to the viewport.
+    const cameraViewer = $('cam-viewer');
+    if (cameraViewer) document.body.appendChild(cameraViewer);
     if (drawer) drawer.classList.remove('open');
     syncDockWindowStates();
     updateMaximizedPanelOffset();
@@ -4527,7 +4595,6 @@
     state.activeCamId = cam.id;
     stopCamLoop();
     $('cam-viewer').classList.add('open');
-    openToolWindow('cams');
     document.body.classList.add('cam-open');
     $('cam-v-title').textContent = cam.name;
     $('cam-v-sub').textContent = `${cam.county ? cam.county + ' County • ' : ''}${cam.lat.toFixed(4)}, ${cam.lon.toFixed(4)}`;
