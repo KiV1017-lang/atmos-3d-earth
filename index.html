@@ -5043,7 +5043,8 @@
       geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
       geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
       geometry.setIndex(indices); geometry.computeVertexNormals();
-      const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthTest: true, depthWrite: false, side: THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      // Use the same directional lighting as the base globe so regional imagery follows the real day/night boundary.
+      const material = new THREE.MeshPhongMaterial({ map: texture, color: 0xffffff, specular: 0x172536, shininess: 5, transparent: true, depthTest: true, depthWrite: false, side: THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
       const mesh = new THREE.Mesh(geometry, material); mesh.renderOrder = 1; mesh.userData.atmosDetailKey = key;
       crossfadeGlobePatch(gDetailPatch, mesh); gDetailPatch = mesh;
     };
@@ -5129,7 +5130,8 @@
       geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
       geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
       geometry.setIndex(indices); geometry.computeVertexNormals();
-      const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthTest: true, depthWrite: false, side: THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+      // Keep the finest imagery patch synchronized with the globe's live solar illumination.
+      const material = new THREE.MeshPhongMaterial({ map: texture, color: 0xffffff, specular: 0x172536, shininess: 5, transparent: true, depthTest: true, depthWrite: false, side: THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
       const mesh = new THREE.Mesh(geometry, material); mesh.renderOrder = 1.5; mesh.userData.atmosDetailKey = key;
       crossfadeGlobePatch(gFineDetailPatch, mesh); gFineDetailPatch = mesh;
     };
