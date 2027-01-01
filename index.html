@@ -4719,19 +4719,18 @@
       const bt = new THREE.CanvasTexture(bc); bt.colorSpace = THREE.SRGBColorSpace || undefined;
       gEarth = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 64), new THREE.MeshPhongMaterial({ map: bt, specular: 0x224466, shininess: 14 }));
       gEarth.rotation.order = 'YXZ'; gScene.add(gEarth);
-      const cc = document.createElement('canvas'); cc.width = 512; cc.height = 256; const cctx = cc.getContext('2d');
-      for (let i = 0; i < 160; i++) {
-        const x = Math.random() * 512, y = 20 + Math.random() * 216, rx = 18 + Math.random() * 55, ry = 4 + Math.random() * 14;
-        const gr = cctx.createRadialGradient(x, y, 2, x, y, rx); gr.addColorStop(0, 'rgba(255,255,255,0.2)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-        cctx.save(); cctx.translate(x, y); cctx.scale(1, ry / rx); cctx.beginPath(); cctx.arc(0, 0, rx, 0, Math.PI * 2); cctx.fillStyle = gr; cctx.fill(); cctx.restore();
-      }
-      gClouds = new THREE.Mesh(new THREE.SphereGeometry(1.012, 48, 48), new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(cc), transparent: true, opacity: 0.28, depthWrite: false }));
-      gClouds.rotation.order = 'YXZ'; gScene.add(gClouds);
-      gScene.add(new THREE.Mesh(new THREE.SphereGeometry(1.13, 48, 48), new THREE.ShaderMaterial({
-        vertexShader: 'varying vec3 vN; void main(){ vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-        fragmentShader: 'varying vec3 vN; void main(){ float i = pow(0.66 - dot(vN, vec3(0.0,0.0,1.0)), 3.2); gl_FragColor = vec4(0.24,0.68,1.0,1.0) * i * 1.15; }',
+      // Avoid synthetic random cloud blobs: the satellite imagery already
+      // contains observed cloud formations. Keep the atmosphere as a thin rim.
+      gClouds = null;
+      const atmosphereGeometry = new THREE.SphereGeometry(1.035, 64, 64);
+      const atmosphereMaterial = new THREE.ShaderMaterial({
+        vertexShader: 'varying vec3 vNormalView; varying vec3 vViewDirection; void main(){ vec4 mvPosition = modelViewMatrix * vec4(position,1.0); vNormalView = normalize(normalMatrix * normal); vViewDirection = normalize(-mvPosition.xyz); gl_Position = projectionMatrix * mvPosition; }',
+        fragmentShader: 'varying vec3 vNormalView; varying vec3 vViewDirection; void main(){ float rim = pow(1.0 - max(dot(normalize(vNormalView), normalize(vViewDirection)), 0.0), 3.0); float alpha = clamp(rim * 0.62, 0.0, 0.52); gl_FragColor = vec4(0.16,0.48,0.92,alpha); }',
         blending: THREE.AdditiveBlending, side: THREE.BackSide, transparent: true, depthWrite: false
-      })));
+      });
+      const atmosphere = new THREE.Mesh(atmosphereGeometry, atmosphereMaterial);
+      atmosphere.renderOrder = 2;
+      gScene.add(atmosphere);
       gPin = new THREE.Mesh(new THREE.SphereGeometry(0.018, 16, 16), new THREE.MeshBasicMaterial({ color: 0x38bdf8 })); gEarth.add(gPin); updateSatelliteGlobe();
 
       const dom = gRenderer.domElement, rc = new THREE.Raycaster(), ptr = new THREE.Vector2();
@@ -4785,7 +4784,7 @@
         }
       }
       octx.putImageData(oi, 0, 0); const tx = new THREE.CanvasTexture(oc); tx.colorSpace = THREE.SRGBColorSpace || undefined; tx.needsUpdate = true;
-      gEarth.material.map = tx; gEarth.material.needsUpdate = true; setDiag('globe', `Three.js (${ok}/16 sat)`, ok === 16 ? 'ok' : 'warn');
+      gEarth.material.map = tx; gEarth.material.needsUpdate = true; setDiag('globe', `Three.js (${ok}/64 imagery tiles)`, ok === 64 ? 'ok' : 'warn');
     };
     const sched = () => { clearTimeout(tm); tm = setTimeout(stitch, ok + fail >= 64 ? 10 : 280); };
     for (let tx = 0; tx < 8; tx++) for (let ty = 0; ty < 8; ty++) {
@@ -4831,7 +4830,7 @@
     if (Date.now() - lastSatelliteGlobeRefresh > 10000) { lastSatelliteGlobeRefresh = Date.now(); updateSatelliteGlobe(); }
     if (!gDrag) gTargetRotY += 0.0005;
     gRotY += (gTargetRotY - gRotY) * 0.08; gRotX += (gTargetRotX - gRotX) * 0.08; gCamZ += (gTargetCamZ - gCamZ) * 0.09;
-    gEarth.rotation.y = gRotY; gEarth.rotation.x = gRotX; gClouds.rotation.y = gRotY * 1.12 + 0.3; gClouds.rotation.x = gRotX; gCamera.position.z = gCamZ;
+    gEarth.rotation.y = gRotY; gEarth.rotation.x = gRotX; if (gClouds) { gClouds.rotation.y = gRotY * 1.12 + 0.3; gClouds.rotation.x = gRotX; } gCamera.position.z = gCamZ;
     gRenderer.render(gScene, gCamera);
   }
   function enterGlobeMode(up = true) {
