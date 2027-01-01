@@ -3706,7 +3706,7 @@
     if (!mapReady || !map || !window.maplibregl) return;
     const aircraftSvg = (kind) => {
       const common = 'xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"';
-      const gray = '#aeb7c2';
+      const gray = '#f0f4f8';
       // North is the nose. All details use the same monochrome gray.
       const fuselage = 'M64 5c-4 0-6 6-6 13l-3 34-7 17 5 35 11 12 11-12 5-35-7-17-3-34c0-7-2-13-6-13Z';
       const shapes = {
@@ -3763,7 +3763,7 @@
       ['R22','R44','R66','B06','B06X','B407','B429','EC35','EC45','H125','H135','H145','H160','S76','S92'],'atmos-aircraft-helicopter-icon',
       'atmos-aircraft-icon'];
     if (!map.getLayer('atmos-aircraft-symbols') && map.hasImage('atmos-aircraft-icon')) map.addLayer({id:'atmos-aircraft-symbols',type:'symbol',source:'atmos-aircraft-live',layout:{'icon-image':aircraftTypeIcon,'icon-size':['interpolate',['linear'],['zoom'],3,0.20,6,0.30,9,0.48,12,0.68,15,0.84],'icon-rotate':['coalesce',['get','track'],0],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}});
-    if (!map.getLayer('atmos-aircraft-labels')) map.addLayer({id:'atmos-aircraft-labels',type:'symbol',source:'atmos-aircraft-live',minzoom:8,layout:{'text-field':['coalesce',['case',['!=',['get','flight'],''],['get','flight'],null],['get','r'],['get','hex']],'text-font':['Open Sans Semibold','Arial Unicode MS Bold'],'text-size':['interpolate',['linear'],['zoom'],8,9,11,11,14,12,17,13],'text-offset':[0,1.45],'text-anchor':'top','text-max-width':9,'text-allow-overlap':false,'text-ignore-placement':false},paint:{'text-color':'#d2d8df','text-halo-color':'#111820','text-halo-width':1.4}});
+    if (!map.getLayer('atmos-aircraft-labels')) map.addLayer({id:'atmos-aircraft-labels',type:'symbol',source:'atmos-aircraft-live',minzoom:8,layout:{'text-field':['coalesce',['case',['!=',['get','flight'],''],['get','flight'],null],['get','r'],['get','hex']],'text-font':['Open Sans Semibold','Arial Unicode MS Bold'],'text-size':['interpolate',['linear'],['zoom'],8,9,11,11,14,12,17,13],'text-offset':[0,1.45],'text-anchor':'top','text-max-width':9,'text-allow-overlap':false,'text-ignore-placement':false},paint:{'text-color':'#f0f4f8','text-halo-color':'#111820','text-halo-width':1.4}});
     if (!window.atmosTrafficClickBound) {
       window.atmosTrafficClickBound = true;
       map.on('click','atmos-vessel-symbols',(e)=>{const p=e.features&&e.features[0]&&e.features[0].properties;if(!p)return;const name=escHtml(p.name||('Vessel '+(p.mmsi||'unknown')));const mmsi=escHtml(p.mmsi||'Unavailable');const speed=Number.isFinite(Number(p.sog))?Number(p.sog).toFixed(1)+' kn':'Unavailable';const course=Number.isFinite(Number(p.hdg))?Math.round(Number(p.hdg))+'°':'Unavailable';new maplibregl.Popup({closeButton:true,maxWidth:'240px'}).setLngLat(e.lngLat).setHTML('<div style="color:#dcecff"><b>'+name+'</b><br>MMSI: '+mmsi+'<br>Speed: '+speed+'<br>Heading: '+course+'<br><small>Source: Open Waters AIS</small></div>').addTo(map);});
