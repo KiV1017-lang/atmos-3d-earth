@@ -5372,6 +5372,13 @@
       if (atmosCesiumFallbackTimer) { clearTimeout(atmosCesiumFallbackTimer); atmosCesiumFallbackTimer = null; }
       startCesiumTrafficBridge();
     }
+    if (event.data.type === 'ATMOS_GLOBE_CENTER' && state.view === 'globe' && mapReady && map) {
+      const lat=Number(event.data.lat),lon=Number(event.data.lon),zoom=Number(event.data.zoom);
+      if(Number.isFinite(lat)&&Number.isFinite(lon)&&Number.isFinite(zoom)&&Math.abs(lat)<=90&&Math.abs(lon)<=180){
+        map.jumpTo({center:[lon,lat],zoom:Math.max(0.5,Math.min(18.5,zoom))});
+        sendCesiumVesselData();
+      }
+    }
   });
   function enterGlobeMode(up = true) {
     let handoff = null;
