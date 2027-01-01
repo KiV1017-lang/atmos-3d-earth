@@ -2844,7 +2844,7 @@
       window.atmosPlanetaryLayerVisibility=window.atmosPlanetaryLayerVisibility||new Map();
       const keep=new Set(['atmos-live-satellite-halo','atmos-live-satellite-points','atmos-live-satellite-labels']);
       (map.getStyle()?.layers||[]).forEach(layer=>{
-        if(!layer.id.startsWith('atmos-')||keep.has(layer.id))return;
+        if(keep.has(layer.id)||(!layer.id.startsWith('atmos-')&&layer.type!=='symbol'))return;
         if(active){
           if(!window.atmosPlanetaryLayerVisibility.has(layer.id))window.atmosPlanetaryLayerVisibility.set(layer.id,map.getLayoutProperty(layer.id,'visibility')||'visible');
           map.setLayoutProperty(layer.id,'visibility','none');
@@ -4646,7 +4646,7 @@
       map = new maplibregl.Map({
         container: 'map-container', style: mapStyle,
         center: [state.lon, state.lat], zoom: state.zoom, pitch: state.pitch, bearing: state.bearing,
-        maxPitch: 85, minZoom: 1.2, antialias: allowRetry, fadeDuration: 150
+        maxPitch: 85, minZoom: 1.8, antialias: allowRetry, fadeDuration: 150
       });
       if (typeof map.setPixelRatio === 'function') map.setPixelRatio(Math.min(window.devicePixelRatio || 1, QUALITY_PRESETS[state.quality].dpr));
       map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
