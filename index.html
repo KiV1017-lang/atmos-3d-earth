@@ -3704,9 +3704,29 @@
   }
   async function ensureAtmosTrackingIcons() {
     if (!mapReady || !map || !window.maplibregl) return;
+    const aircraftSvg = (kind) => {
+      const common = 'xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"';
+      const gray = '#aeb7c2';
+      const shapes = {
+        narrow: '<path d="M48 3c-3 0-5 4-5 9l-2 25L8 54v7l33-9-2 19-12 9v5l21-5 21 5v-5l-12-9-2-19 33 9v-7L55 37 53 12c0-5-2-9-5-9Z"/><path d="M41 39h14l3 13-10-3-10 3Z"/><path d="M43 67h10l8 11-13-4-13 4Z"/>',
+        wide: '<path d="M48 2c-3 0-5 5-5 11l-2 24L5 54v8l36-9-2 19-13 10v5l22-5 22 5v-5L57 72l-2-19 36 9v-8L55 37l-2-24c0-6-2-11-5-11Z"/><path d="M40 39h16l4 16-12-4-12 4Z"/><path d="M43 69h10l9 12-14-4-14 4Z"/><path d="M38 29h20v4H38Z"/>',
+        jumbo: '<path d="M48 2c-4 0-6 5-6 12l-2 24L4 55v8l37-10-2 18-13 11v5l22-5 22 5v-5L57 71l-2-18 37 10v-8L56 38l-2-24c0-7-2-12-6-12Z"/><path d="M39 37h18l4 18-13-5-13 5Z"/><path d="M43 69h10l10 13-15-4-15 4Z"/><path d="M43 15h10v22H43Z"/>',
+        superjumbo: '<path d="M48 2c-4 0-6 5-6 12l-2 24L3 56v8l38-10-2 17-13 11v5l22-5 22 5v-5L57 71l-2-17 38 10v-8L56 38l-2-24c0-7-2-12-6-12Z"/><path d="M36 36h24l4 20-16-6-16 6Z"/><path d="M43 68h10l10 14-15-4-15 4Z"/><path d="M42 13h12v26H42Z"/><path d="M42 43h12v4H42Z"/>',
+        turboprop: '<path d="M48 7c-3 0-5 4-5 9l-2 19-28 15v6l29-7-2 17-11 9v5l19-4 19 4v-5l-11-9-2-17 29 7v-6L55 35l-2-19c0-5-2-9-5-9Z"/><path d="M12 47l-8-5 1-3 12 5M84 47l8-5-1-3-12 5"/><path d="M43 65h10l7 12-12-3-12 3Z"/>',
+        light: '<path d="M48 9c-3 0-5 4-5 9l-2 17-24 13v6l25-6-2 15-10 9v5l18-4 18 4v-5l-10-9-2-15 25 6v-6L55 35l-2-17c0-5-2-9-5-9Z"/><path d="M15 43l33-4 33 4-2 4-31-2-31 2Z"/><path d="M43 63h10l6 13-11-3-11 3Z"/>',
+        helicopter: '<path d="M45 30c0-7 1-12 3-12s3 5 3 12c8 1 13 7 13 15 0 9-6 15-14 16v12h-4V61c-8-1-14-7-14-16 0-8 5-14 13-15Z"/><path d="M47 4h2v18h-2Z"/><path d="M9 10h78v3H9Z"/><path d="M47 58h2v26h-2Z"/><path d="M42 80h12v4H42Z"/><path d="M31 43h34v4H31Z"/>'
+      };
+      return '<svg '+common+'><g fill="'+gray+'" stroke="'+gray+'" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round">'+(shapes[kind]||shapes.narrow)+'</g></svg>';
+    };
     const icons = [
       ['atmos-camera-icon','<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><path d="M8 15h8l3-5h10l3 5h8a3 3 0 0 1 3 3v19a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V18a3 3 0 0 1 3-3Z" fill="#071827" stroke="#35e4f2" stroke-width="3"/><circle cx="24" cy="27" r="8" fill="#0d3042" stroke="#35e4f2" stroke-width="3"/><circle cx="24" cy="27" r="3" fill="#35e4f2"/></svg>'],
-      ['atmos-aircraft-icon','<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><path d="M24 3c2 0 3 2 3 5l1 12 15 9v4l-15-4-1 10 6 4v3l-9-2-9 2v-3l6-4-1-10-15 4v-4l15-9 1-12c0-3 1-5 3-5Z" fill="#071827" stroke="#38d9ff" stroke-width="2.5" stroke-linejoin="round"/></svg>'],
+      ['atmos-aircraft-icon',aircraftSvg('narrow')],
+      ['atmos-aircraft-wide-icon',aircraftSvg('wide')],
+      ['atmos-aircraft-jumbo-icon',aircraftSvg('jumbo')],
+      ['atmos-aircraft-superjumbo-icon',aircraftSvg('superjumbo')],
+      ['atmos-aircraft-turboprop-icon',aircraftSvg('turboprop')],
+      ['atmos-aircraft-light-icon',aircraftSvg('light')],
+      ['atmos-aircraft-helicopter-icon',aircraftSvg('helicopter')],
       ['atmos-vessel-icon','<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><path d="M7 27h34l-5 10H14L7 27Z" fill="#071827" stroke="#ffd166" stroke-width="3" stroke-linejoin="round"/><path d="M18 26V12h12v14M24 12V7" fill="none" stroke="#ffd166" stroke-width="3" stroke-linecap="round"/><path d="M8 41c4-3 7 3 11 0s7 3 11 0 7 3 10 0" fill="none" stroke="#ffd166" stroke-width="2.5" stroke-linecap="round"/></svg>']
     ];
     await Promise.all(icons.map(([name,svg]) => addAtmosMapIcon(name,svg)));
@@ -3716,7 +3736,16 @@
     if (!map.getSource('atmos-vessels-live')) map.addSource('atmos-vessels-live',{type:'vector',url:'https://ais.openwaters.io/v1/vessels/tiles.json'});
     if (!map.getLayer('atmos-vessel-symbols') && map.hasImage('atmos-vessel-icon')) map.addLayer({id:'atmos-vessel-symbols',type:'symbol',source:'atmos-vessels-live','source-layer':'vessels',filter:['==',['get','kind'],'vessel'],layout:{'icon-image':'atmos-vessel-icon','icon-size':['interpolate',['linear'],['zoom'],3,0.20,6,0.30,9,0.40,12,0.48],'icon-rotate':['coalesce',['get','hdg'],['get','cog'],0],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}});
     if (!map.getSource('atmos-aircraft-live')) map.addSource('atmos-aircraft-live',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
-    if (!map.getLayer('atmos-aircraft-symbols') && map.hasImage('atmos-aircraft-icon')) map.addLayer({id:'atmos-aircraft-symbols',type:'symbol',source:'atmos-aircraft-live',layout:{'icon-image':'atmos-aircraft-icon','icon-size':['interpolate',['linear'],['zoom'],3,0.20,6,0.30,9,0.40,12,0.48],'icon-rotate':['coalesce',['get','track'],0],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}});
+    const aircraftTypeIcon = ['match',['upcase',['to-string',['get','t']]],
+      ['A388','A380'],'atmos-aircraft-superjumbo-icon',
+      ['B744','B748','B747'],'atmos-aircraft-jumbo-icon',
+      ['A332','A333','A339','A342','A343','A359','A35K','B762','B763','B764','B772','B773','B77W','B778','B779','B788','B789','B78X'],'atmos-aircraft-wide-icon',
+      ['AT76','AT75','AT72','DH8A','DH8B','DH8C','DH8D','SF34','E120'],'atmos-aircraft-turboprop-icon',
+      ['C150','C152','C172','C182','C206','C210','PA28','PA32','SR20','SR22','BE36'],'atmos-aircraft-light-icon',
+      ['R22','R44','R66','B06','B06X','B407','B429','EC35','EC45','H125','H135','H145','H160','S76','S92'],'atmos-aircraft-helicopter-icon',
+      'atmos-aircraft-icon'];
+    if (!map.getLayer('atmos-aircraft-symbols') && map.hasImage('atmos-aircraft-icon')) map.addLayer({id:'atmos-aircraft-symbols',type:'symbol',source:'atmos-aircraft-live',layout:{'icon-image':aircraftTypeIcon,'icon-size':['interpolate',['linear'],['zoom'],3,0.20,6,0.30,9,0.48,12,0.68,15,0.84],'icon-rotate':['coalesce',['get','track'],0],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}});
+    if (!map.getLayer('atmos-aircraft-labels')) map.addLayer({id:'atmos-aircraft-labels',type:'symbol',source:'atmos-aircraft-live',minzoom:8,layout:{'text-field':['coalesce',['case',['!=',['get','flight'],''],['get','flight'],null],['get','r'],['get','hex']],'text-font':['Open Sans Semibold','Arial Unicode MS Bold'],'text-size':['interpolate',['linear'],['zoom'],8,9,11,11,14,12,17,13],'text-offset':[0,1.45],'text-anchor':'top','text-max-width':9,'text-allow-overlap':false,'text-ignore-placement':false},paint:{'text-color':'#d2d8df','text-halo-color':'#111820','text-halo-width':1.4}});
     if (!window.atmosTrafficClickBound) {
       window.atmosTrafficClickBound = true;
       map.on('click','atmos-vessel-symbols',(e)=>{const p=e.features&&e.features[0]&&e.features[0].properties;if(!p)return;const name=escHtml(p.name||('Vessel '+(p.mmsi||'unknown')));const mmsi=escHtml(p.mmsi||'Unavailable');const speed=Number.isFinite(Number(p.sog))?Number(p.sog).toFixed(1)+' kn':'Unavailable';const course=Number.isFinite(Number(p.hdg))?Math.round(Number(p.hdg))+'°':'Unavailable';new maplibregl.Popup({closeButton:true,maxWidth:'240px'}).setLngLat(e.lngLat).setHTML('<div style="color:#dcecff"><b>'+name+'</b><br>MMSI: '+mmsi+'<br>Speed: '+speed+'<br>Heading: '+course+'<br><small>Source: Open Waters AIS</small></div>').addTo(map);});
