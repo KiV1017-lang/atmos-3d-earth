@@ -27,7 +27,7 @@
     @media(max-width:600px){.topbar{top:8px;left:8px;right:8px}.brand{font-size:11px;padding:9px}.status{font-size:10px;padding:9px}.hint{right:8px;bottom:18px;max-width:220px}}
   </style>
 </head>
-<body class="${new URLSearchParams(window.location.search).has('embed') ? 'embed' : ''}">
+<body>
   <div id="earth" aria-label="Continuous three-dimensional Earth globe"></div>
   <div class="topbar">
     <div class="brand">ATMOS <span>3D</span> EARTH <span>·</span> CONTINUOUS GLOBE TEST</div>
@@ -42,6 +42,7 @@
   <script src="https://cesium.com/downloads/cesiumjs/releases/1.144/Build/Cesium/Cesium.js"></script>
   <script>
     (() => {
+      document.body.classList.toggle('embed', new URLSearchParams(window.location.search).has('embed'));
       const status = document.getElementById('status');
       if (!window.Cesium) {
         status.textContent = 'CesiumJS failed to load';
