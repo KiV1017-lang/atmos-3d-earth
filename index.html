@@ -2785,6 +2785,65 @@
     for(let seconds=0;seconds<=5400;seconds+=120){const date=new Date(Date.now()+seconds*1000),pv=lib.propagate(sat._satrec,date);if(!pv||!pv.position)continue;const geo=lib.eciToGeodetic(pv.position,lib.gstime(date)),lon=geo.longitude*180/Math.PI,lat=geo.latitude*180/Math.PI;if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)continue;if(segment.length&&Math.abs(lon-segment[segment.length-1][0])>180){if(segment.length>1)segments.push(segment);segment=[];}segment.push([lon,lat]);}if(segment.length>1)segments.push(segment);return segments;
   }
   function updateSatelliteMap(){if(!mapReady||!map||!map.getSource(SATELLITE_MAP_SOURCE))return;const p=selectedSatellite&&selectedSatellite._position,features=[];if(p)features.push({type:'Feature',properties:{name:selectedSatellite.OBJECT_NAME||'Satellite'},geometry:{type:'Point',coordinates:[p.longitude,p.latitude]}});map.getSource(SATELLITE_MAP_SOURCE).setData({type:'FeatureCollection',features});}
+  const PLANETARY_SATELLITE_ZOOM = 2.6;
+  let planetarySatelliteTimer = null, planetarySatelliteBusy = false, planetaryViewActive = false;
+  function planetarySatelliteList(){
+    const list=[...satellitesOnGlobe];
+    if(selectedSatellite&&!list.some(s=>String(s.NORAD_CAT_ID)===String(selectedSatellite.NORAD_CAT_ID)))list.unshift(selectedSatellite);
+    return list.slice(0,8);
+  }
+  function ensurePlanetarySatelliteLayers(){
+    if(!mapReady||!map)return;
+    if(!map.getSource('atmos-live-satellites'))map.addSource('atmos-live-satellites',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+    if(!map.getLayer('atmos-live-satellite-points'))map.addLayer({id:'atmos-live-satellite-points',type:'circle',source:'atmos-live-satellites',paint:{'circle-radius':['interpolate',['linear'],['zoom'],0,3.2,2.6,5.5,5,7],'circle-color':'#d9c2ff','circle-stroke-color':'#ffffff','circle-stroke-width':1.5,'circle-opacity':1,'circle-blur':0.05}});
+    if(!map.getLayer('atmos-live-satellite-labels'))map.addLayer({id:'atmos-live-satellite-labels',type:'symbol',source:'atmos-live-satellites',minzoom:0,layout:{'text-field':['get','name'],'text-font':['Open Sans Semibold','Arial Unicode MS Bold'],'text-size':10,'text-offset':[0,1.2],'text-anchor':'top','text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':'#f2eaff','text-halo-color':'#101322','text-halo-width':1.5}});
+  }
+  async function updatePlanetarySatellites(){
+    if(!mapReady||!map||planetarySatelliteBusy||!map.getSource('atmos-live-satellites'))return;
+    planetarySatelliteBusy=true;
+    try{
+      const list=planetarySatelliteList();
+      if(list.length){
+        const lib=await loadSatelliteModule(),now=new Date(),features=[];
+        for(const sat of list){
+          try{
+            sat._satrec=sat._satrec||lib.json2satrec(sat);
+            const pv=lib.propagate(sat._satrec,now);
+            if(!pv||!pv.position)continue;
+            const geo=lib.eciToGeodetic(pv.position,lib.gstime(now));
+            const lat=geo.latitude*180/Math.PI,lon=geo.longitude*180/Math.PI;
+            if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)continue;
+            sat._position={...(sat._position||{}),latitude:lat,longitude:lon,at:Date.now()};
+            features.push({type:'Feature',properties:{id:String(sat.NORAD_CAT_ID||''),name:String(sat.OBJECT_NAME||'Satellite')},geometry:{type:'Point',coordinates:[lon,lat]}});
+          }catch(error){}
+        }
+        map.getSource('atmos-live-satellites').setData({type:'FeatureCollection',features});
+      }else map.getSource('atmos-live-satellites').setData({type:'FeatureCollection',features:[]});
+    }catch(error){noteErr('Live satellite positions unavailable');}
+    finally{planetarySatelliteBusy=false;}
+  }
+  function applyPlanetaryViewMode(){
+    if(!mapReady||!map)return;
+    const active=map.getZoom()<=PLANETARY_SATELLITE_ZOOM;
+    if(active!==planetaryViewActive){
+      planetaryViewActive=active;
+      window.atmosPlanetaryLayerVisibility=window.atmosPlanetaryLayerVisibility||new Map();
+      const keep=new Set(['atmos-live-satellite-points','atmos-live-satellite-labels']);
+      (map.getStyle()?.layers||[]).forEach(layer=>{
+        if(!layer.id.startsWith('atmos-')||keep.has(layer.id))return;
+        if(active){
+          if(!window.atmosPlanetaryLayerVisibility.has(layer.id))window.atmosPlanetaryLayerVisibility.set(layer.id,map.getLayoutProperty(layer.id,'visibility')||'visible');
+          map.setLayoutProperty(layer.id,'visibility','none');
+        }else if(window.atmosPlanetaryLayerVisibility.has(layer.id)){
+          map.setLayoutProperty(layer.id,'visibility',window.atmosPlanetaryLayerVisibility.get(layer.id));
+          window.atmosPlanetaryLayerVisibility.delete(layer.id);
+        }
+      });
+      if(active)updatePlanetarySatellites();
+    }
+    const satelliteVisibility=active?'visible':'none';
+    ['atmos-live-satellite-points','atmos-live-satellite-labels'].forEach(id=>{if(map.getLayer(id))map.setLayoutProperty(id,'visibility',satelliteVisibility);});
+  }
   function satelliteGlobeVector(lat,lon,radius){const phi=(lon+180)*Math.PI/180,theta=(90-lat)*Math.PI/180;return new THREE.Vector3(-radius*Math.cos(phi)*Math.sin(theta),radius*Math.cos(theta),radius*Math.sin(phi)*Math.sin(theta));}
   function disposeSatelliteGlobeObject(root){
     if(!root)return;
@@ -4153,6 +4212,7 @@
       map.on('mouseleave','atmos-camera-symbols',()=>{map.getCanvas().style.cursor='';});
       map.setLayoutProperty('atmos-camera-symbols','visibility',state.camsOn?'visible':'none');
     }
+    applyPlanetaryViewMode();
   }
 
   let atmosAircraftTimer = null;
@@ -4596,7 +4656,8 @@
         mapReady = true;
         applyTerrain(); applySky(); ensureAtmosTrackingIcons();
         if (state.buildingsOn) toggleBuildings(true);
-        updateCameraMapLayers(); updateTelemetry(); ensureEarthquakeMapLayer(); updateEarthquakeMap(); ensureWildfireMapLayer(); updateWildfireMap(); ensureWildfirePerimeterLayer(); updateWildfirePerimeterMap(); ensureFirmsMapLayer(); updateFirmsMap(); ensureRouteMapLayer(); ensureAviationMapLayer(); ensureIssMapLayer(); ensureSatelliteMapLayer();
+          function updateSatelliteMap(){if(!mapReady||!map||!map.getSource(SATELLITE_MAP_SOURCE))return;const p=selectedSatellite&&selectedSatellite._position,features=[];if(p)features.push({type:'Feature',properties:{name:selectedSatellite.OBJECT_NAME||'Satellite'},geometry:{type:'Point',coordinates:[p.longitude,p.latitude]}});map.getSource(SATELLITE_MAP_SOURCE).setData({type:'FeatureCollection',features});}
+ ensurePlanetarySatelliteLayers(); applyPlanetaryViewMode(); if(!planetarySatelliteTimer)planetarySatelliteTimer=window.setInterval(()=>{if(!document.hidden&&map&&map.getZoom()<=PLANETARY_SATELLITE_ZOOM)updatePlanetarySatellites();},5000);
       });
       map.on('style.load', () => {
         try { if (typeof map.setProjection === 'function') map.setProjection({ type: 'globe' }); } catch (error) { noteErr('Globe projection unavailable'); }
@@ -4608,6 +4669,7 @@
           });
         } catch (error) { noteErr('Globe atmosphere unavailable'); }
         if (mapReady) { ensureAtmosTrackingIcons(); ensureEarthquakeMapLayer(); updateEarthquakeMap(); ensureWildfireMapLayer(); updateWildfireMap(); ensureWildfirePerimeterLayer(); updateWildfirePerimeterMap(); ensureFirmsMapLayer(); updateFirmsMap(); ensureRouteMapLayer(); ensureAviationMapLayer(); ensureIssMapLayer(); ensureSatelliteMapLayer(); } });
+      map.on('zoom', () => { applyPlanetaryViewMode(); });
       map.on('move', updateTelemetry);
       // MapLibre's native globe projection keeps the same camera and layers
       // while smoothly morphing between the globe and Mercator at zoom levels.
