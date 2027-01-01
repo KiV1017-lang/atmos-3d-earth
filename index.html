@@ -3764,6 +3764,11 @@
   function startTrafficTrail(kind,id,coord) {
     stopTrafficTrail();
     atmosSelectedTraffic={kind,id:String(id),points:[]};
+    if(kind==='aircraft'){
+      const cached=window.atmosAircraftPositionCache&&window.atmosAircraftPositionCache.get(String(id));
+      if(cached&&Array.isArray(cached.history))cached.history.forEach(pt=>{if(Array.isArray(pt)&&pt.length===2)atmosSelectedTraffic.points.push([Number(pt[0]),Number(pt[1])]);});
+      if(atmosSelectedTraffic.points.length>180)atmosSelectedTraffic.points=atmosSelectedTraffic.points.slice(-180);
+    }
     addTrafficTrailPoint(kind,id,coord);
     if(kind==='vessel') {
       atmosTrafficTrailTimer=setInterval(()=>{
@@ -3904,7 +3909,7 @@
         const p=e.features&&e.features[0]&&e.features[0].properties;if(!p)return;
         const id=String(p.hex||'');if(map.getLayer('atmos-aircraft-selected-ring'))map.setFilter('atmos-aircraft-selected-ring',['==',['to-string',['get','hex']],id]);
         startTrafficTrail('aircraft',id,e.features[0].geometry&&e.features[0].geometry.coordinates||e.lngLat.toArray());
-        const priorTrack=window.atmosAircraftPositionCache&&window.atmosAircraftPositionCache.get(id);if(priorTrack&&priorTrack.history)priorTrack.history.forEach(pt=>addTrafficTrailPoint('aircraft',id,pt));
+
         const safe=v=>escHtml(v===undefined||v===null||v===''?'Unavailable':String(v));
         const numeric=(v,digits=0)=>v!==undefined&&v!==null&&v!==''&&Number.isFinite(Number(v))?Number(v).toFixed(digits):'Unavailable';
         const call=safe((p.flight||'').trim()||p.hex||'Aircraft'),registration=safe(p.r),type=safe(p.t),altitude=numeric(p.alt_baro);
