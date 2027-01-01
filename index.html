@@ -5022,7 +5022,6 @@
     bindSwitch('sw-labels', (on) => { state.labelsOn = on; if (mapReady && state.basemap === 'sat') { if (map.getLayer('roads-layer')) map.setLayoutProperty('roads-layer', 'visibility', on ? 'visible' : 'none'); if (map.getLayer('places-layer')) map.setLayoutProperty('places-layer', 'visibility', on ? 'visible' : 'none'); } });
     bindSwitch('sw-terrain', (on) => { state.terrainOn = on; applyTerrain(); });
     bindSwitch('sw-buildings', (on) => toggleBuildings(on));
-    bindSwitch('sw-sky', (on) => { state.skyOn = on; applySky(); });
 
     $('sl-exag').addEventListener('input', (e) => { state.terrainExag = parseFloat(e.target.value); $('lbl-exag').textContent = `${state.terrainExag.toFixed(1)}x`; applyTerrain(); });
     document.querySelectorAll('[data-radar]').forEach((b) => b.addEventListener('click', () => setRadarMode(b.dataset.radar)));
