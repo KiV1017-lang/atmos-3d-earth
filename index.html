@@ -942,7 +942,7 @@
   <div class="dock-workspaces" role="group" aria-label="Saved workspace layouts"><label for="dock-workspace-select">WORKSPACE</label><select id="dock-workspace-select" aria-label="Choose workspace layout"><option value="">Choose a layout...</option><option value="weather">Weather Desk</option><option value="emergency">Emergency Watch</option><option value="aviation">Aviation Desk</option><option value="space">Space Operations</option></select><input id="dock-workspace-name" type="text" maxlength="32" placeholder="Name new layout" aria-label="Name new workspace layout"><button type="button" id="dock-workspace-save" title="Save current panels as a named workspace">Save layout</button><button type="button" id="dock-workspace-tile" title="Arrange all open panels into a tidy grid">Tile panels</button><button type="button" id="dock-workspace-delete" title="Delete the selected saved workspace">Delete</button><label for="dock-layout-columns">TILE COLUMNS</label><select id="dock-layout-columns" aria-label="Tile panel columns"><option value="auto">Automatic</option><option value="1">1 column</option><option value="2">2 columns</option><option value="3">3 columns</option><option value="4">4 columns</option></select><label for="dock-layout-gap">PANEL GAP</label><select id="dock-layout-gap" aria-label="Panel spacing"><option value="6">Compact</option><option value="10">Standard</option><option value="16">Relaxed</option><option value="22">Wide</option></select><button type="button" id="dock-workspace-sizes" title="Restore default dimensions for all panels">Restore panel sizes</button><button type="button" id="dock-workspace-reset" title="Close all panels and reset the current workspace without deleting saved layouts">Reset workspace</button><label for="dock-workspace-profile-status">DEVICE PROFILES</label><div id="dock-workspace-profile-status" class="dock-profile-status" role="status">No saved profile for this device</div><button type="button" id="dock-workspace-profile-save" title="Save the current panel arrangement for this device type">Save this device layout</button></div>
   <div id="atmos-tool-categories"></div>
 </nav>
-<button class="icon-btn mapwx-map-control" id="btn-drawer" type="button" aria-label="Open interface settings" title="Interface & Layout"><img src="assets/atmos-filter-logo.webp" alt="" /></button>
+
 
 
 <div id="hud">
@@ -5109,59 +5109,8 @@
     });
     $('btn-unit').addEventListener('click', () => { state.unit = state.unit === 'F' ? 'C' : 'F'; renderWeather(); });
 
-    const mapWxButton = $('btn-drawer');
-    let mapWxDrag = null, mapWxDragged = false, mapWxSuppressClick = false;
-    try {
-      const saved = JSON.parse(localStorage.getItem('atmos3d_mapwx_position') || 'null');
-      if (saved && Number.isFinite(saved.left) && Number.isFinite(saved.top)) {
-        mapWxButton.style.left = Math.max(0, Math.min(window.innerWidth - mapWxButton.offsetWidth, saved.left)) + 'px';
-        mapWxButton.style.top = Math.max(0, Math.min(window.innerHeight - mapWxButton.offsetHeight, saved.top)) + 'px';
-        mapWxButton.style.right = 'auto'; mapWxButton.style.bottom = 'auto';
-      }
-    } catch (e) {}
-    mapWxButton.addEventListener('pointerdown', (e) => {
-      if (e.button !== undefined && e.button !== 0) return;
-      const r = mapWxButton.getBoundingClientRect();
-      mapWxDrag = { id: e.pointerId, startX: e.clientX, startY: e.clientY, left: r.left, top: r.top };
-      mapWxDragged = false;
-      mapWxButton.setPointerCapture(e.pointerId);
-    });
-    mapWxButton.addEventListener('pointermove', (e) => {
-      if (!mapWxDrag || e.pointerId !== mapWxDrag.id) return;
-      const dx = e.clientX - mapWxDrag.startX, dy = e.clientY - mapWxDrag.startY;
-      if (!mapWxDragged && Math.hypot(dx, dy) < 6) return;
-      mapWxDragged = true;
-      const left = Math.max(0, Math.min(window.innerWidth - mapWxButton.offsetWidth, mapWxDrag.left + dx));
-      const top = Math.max(0, Math.min(window.innerHeight - mapWxButton.offsetHeight, mapWxDrag.top + dy));
-      mapWxButton.style.left = left + 'px'; mapWxButton.style.top = top + 'px';
-      mapWxButton.style.right = 'auto'; mapWxButton.style.bottom = 'auto';
-      mapWxButton.classList.add('dragging');
-      if (typeof positionToolMenu === 'function') positionToolMenu();
-    });
-    const finishMapWxDrag = (e) => {
-      if (!mapWxDrag || (e && e.pointerId !== mapWxDrag.id)) return;
-      if (mapWxDragged) {
-        try { const r = mapWxButton.getBoundingClientRect(); localStorage.setItem('atmos3d_mapwx_position', JSON.stringify({left:r.left,top:r.top})); } catch (err) {}
-        mapWxSuppressClick = true;
-        setTimeout(() => { mapWxSuppressClick = false; }, 0);
-      }
-      mapWxButton.classList.remove('dragging');
-      mapWxDrag = null;
-    };
-    mapWxButton.addEventListener('pointerup', finishMapWxDrag);
-    mapWxButton.addEventListener('pointercancel', finishMapWxDrag);
-    mapWxButton.addEventListener('lostpointercapture', finishMapWxDrag);
-    window.addEventListener('resize', () => {
-      if (mapWxButton.style.left) {
-        const r = mapWxButton.getBoundingClientRect();
-        mapWxButton.style.left = Math.max(0, Math.min(window.innerWidth - r.width, r.left)) + 'px';
-        mapWxButton.style.top = Math.max(0, Math.min(window.innerHeight - r.height, r.top)) + 'px';
-      }
-    });
+    // The floating A/filter shortcut was removed from the map.
 
-    const btnDrawer = $('btn-drawer');
-    btnDrawer.addEventListener('click', () => openToolWindow('interface'));
-    $('btn-drawer-close').addEventListener('click', () => closeToolWindow('interface'));
     $('btn-zen').addEventListener('click', () => document.body.classList.add('zen'));
     $('btn-zen-exit').addEventListener('click', () => document.body.classList.remove('zen'));
     $('btn-audio').addEventListener('click', toggleAudio);
