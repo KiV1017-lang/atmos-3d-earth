@@ -1147,6 +1147,18 @@
   .tool-window-layer-toggle{display:inline-flex;align-items:center;gap:6px;margin-right:5px;padding:5px 8px;border:1px solid rgba(148,184,232,.22);border-radius:8px;background:rgba(255,255,255,.05);color:#aebed2;font:700 9px var(--mono);cursor:pointer;white-space:nowrap}
   .tool-window-layer-toggle[aria-checked="true"]{color:#86efac;border-color:rgba(52,211,153,.55);background:rgba(52,211,153,.12)}
   .tool-window-layer-toggle .layer-state{min-width:20px;text-align:center}
+  #tool-pane-layers{padding:2px}
+  .atmos-layer-intro{margin:2px 0 12px;color:#9eafc5;font-size:12px;line-height:1.5}
+  .atmos-layer-group{margin:0 0 13px;padding:10px;border:1px solid rgba(148,184,232,.14);border-radius:12px;background:rgba(255,255,255,.025)}
+  .atmos-layer-group-title{margin:0 0 9px;color:#8da5c1;font:700 10px var(--mono);letter-spacing:.12em}
+  .atmos-layer-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid rgba(148,184,232,.09)}
+  .atmos-layer-row:first-of-type{border-top:0}
+  .atmos-layer-name{color:#e3edf9;font-size:12px;font-weight:650}
+  .atmos-layer-description{margin-top:3px;color:#8294aa;font-size:10px;line-height:1.35}
+  .atmos-layer-row .tool-window-layer-toggle{margin:0;min-width:76px;justify-content:center;padding:7px 9px;font-size:10px}
+  .atmos-layer-row .tool-window-layer-toggle .layer-state{min-width:23px}
+  @media(max-width:600px){.atmos-layer-group{padding:9px}.atmos-layer-row{gap:7px}.atmos-layer-description{max-width:215px}}
+
   .tool-window-header{display:flex;align-items:center}.tool-window-title{flex:1;min-width:0}
   #atmos-tool-dock~.tool-window.maximized{left:82px!important;width:calc(100vw - 98px)!important}
   @media(max-width:600px){
@@ -1958,7 +1970,7 @@
     buffer: 'ALERTCalifornia Buffer Layer'
   };
 
-  const TOOL_PANEL_TITLES = { space:'Space & Astronomy', aviation:'Aviation & Flight Tracking', routes:'Routes & Navigation', wildfires:'Wildfire Tracking', firms:'NASA Satellite Fire Detections', earthquakes:'Earthquakes', map:'Map & Navigation', earth:'3D Earth & Satellite', weather:'Current Weather', forecast:'Forecast', wxdetails:'Weather Details & Charts', alerts:'Weather Alerts', radar:'Radar', effects:'Weather Effects', cams:'Cameras & Observation', performance:'Performance & Diagnostics', interface:'Interface & Customization', airquality:'Air Quality' };
+  const TOOL_PANEL_TITLES = { layers:'Map Layers', space:'Space & Astronomy', aviation:'Aviation & Flight Tracking', routes:'Routes & Navigation', wildfires:'Wildfire Tracking', firms:'NASA Satellite Fire Detections', earthquakes:'Earthquakes', map:'Map & Navigation', earth:'3D Earth & Satellite', weather:'Current Weather', forecast:'Forecast', wxdetails:'Weather Details & Charts', alerts:'Weather Alerts', radar:'Radar', effects:'Weather Effects', cams:'Cameras & Observation', performance:'Performance & Diagnostics', interface:'Interface & Customization', airquality:'Air Quality' };
   function setDrawerTab(tab) {
     const target = TOOL_PANEL_TITLES[tab] ? tab : 'map';
     state.drawerTab = target;
@@ -2096,7 +2108,7 @@
       ["Space Images","▧",null],["Astronomy Events","✧","space"]
     ]],
     ["EARTH","map",[
-      ["Map","⌖","map"],["3D Earth","🌐","earth"],["Satellite View","▧","earth"],["Map Layers","▤","earth"],
+      ["Map","⌖","map"],["3D Earth","🌐","earth"],["Satellite View","▧","earth"],["Map Layers","▤","layers"],
       ["Navigation","➤","map"],["Locations","⌖","map"],["Routes","⇢","routes"],["Compass","✥","map"],["Full Screen","⛶","interface"]
     ]],
     ["MONITORING","cams",[
@@ -2112,7 +2124,7 @@
       ["Display","▣","interface"],["Shortcuts","⌘","interface"],["About","ⓘ","interface"]
     ]]
   ];
-  const TOOL_WINDOW_TITLES = {space:'Space & Astronomy',aviation:'Aviation & Flight Tracking',routes:'Routes & Navigation',airquality:'Air Quality', wildfires:'Wildfire Tracking',firms:'NASA Satellite Fire Detections',earthquakes:'Earthquakes',map:'Map & Navigation',earth:'3D Earth & Satellite',weather:'Current Weather',forecast:'Forecast',wxdetails:'Weather Details & Charts',alerts:'Weather Alerts',radar:'Radar',effects:'Weather Effects',cams:'Cameras & Observation',performance:'Performance & Diagnostics',interface:'Interface & Customization'};
+  const TOOL_WINDOW_TITLES = {layers:'Map Layers',space:'Space & Astronomy',aviation:'Aviation & Flight Tracking',routes:'Routes & Navigation',airquality:'Air Quality', wildfires:'Wildfire Tracking',firms:'NASA Satellite Fire Detections',earthquakes:'Earthquakes',map:'Map & Navigation',earth:'3D Earth & Satellite',weather:'Current Weather',forecast:'Forecast',wxdetails:'Weather Details & Charts',alerts:'Weather Alerts',radar:'Radar',effects:'Weather Effects',cams:'Cameras & Observation',performance:'Performance & Diagnostics',interface:'Interface & Customization'};
   const toolWindows = {};
   let toolWindowZ = 50;
   const toolWindowResizeObservers = new WeakMap();
@@ -2128,7 +2140,7 @@
     'Map':'Explore the interactive map, pan and zoom, and inspect available geographic layers.',
     '3D Earth':'Switch to the interactive 3D globe view.',
     'Satellite View':'View satellite basemaps when the map provider is available.',
-    'Map Layers':'Manage available map and overlay layers.',
+    'Map Layers':'Control the visibility of live map overlays from one place. Each switch is shared with its matching tool window.',
     'Navigation':'Use map navigation and orientation controls.',
     'Locations':'Search and navigate to geographic locations.',
     'Routes':'Plan road routes between places or coordinates, view the route on the map, and inspect distance, estimated travel time and turn guidance.',
@@ -2181,6 +2193,7 @@
     wildfires:'NIFC / WFIGS incident and perimeter services',
     firms:'NASA FIRMS; requires your private MAP_KEY',
     airquality:'Open-Meteo Air Quality API', aviation:'FreeAirportDB airport reference API; live aircraft ADS-B and vessel AIS map overlays', space:'Where the ISS at? ISS position API; The Space Devs Launch Library 2; CelesTrak OMM orbital catalog; satellite.js SGP4', routes:'Photon geocoding and OSRM public routing demo; OpenStreetMap data',
+    layers:'Live map overlay visibility controls',
     performance:'Browser and application diagnostics',
     interface:'Local interface and layout controls'
   };
@@ -3354,6 +3367,37 @@
     $('satellite-observer-lon').value=center.lng.toFixed(5);
     const status=$('satellite-pass-status');if(status)status.textContent='Observer coordinates copied from the current map center. Select a satellite and calculate passes.';
   }
+  function setupMapLayersTool(){
+    const pane=$('tool-pane-layers');
+    if(!pane||$('atmos-map-layers-workspace'))return;
+    const section=document.createElement('section');
+    section.className='section';section.id='atmos-map-layers-workspace';
+    section.innerHTML='<div class="section-label">LIVE MAP OVERLAYS</div>'+
+      '<p class="atmos-layer-intro">Turn map overlays on or off here. These switches stay synchronized with the controls in each tool window and remember your choices on this device.</p>'+
+      '<div class="atmos-layer-group"><h3 class="atmos-layer-group-title">TRAFFIC</h3>'+
+      '<div class="atmos-layer-row"><div><div class="atmos-layer-name">Aircraft</div><div class="atmos-layer-description">Live ADS-B aircraft symbols, labels and selected-flight highlight.</div></div><button type="button" class="tool-window-layer-toggle" data-win-layer="aircraft" role="switch" aria-checked="true"><span class="layer-state">ON</span> AIRCRAFT</button></div>'+
+      '<div class="atmos-layer-row"><div><div class="atmos-layer-name">Vessels</div><div class="atmos-layer-description">Live AIS vessel symbols, labels and selected-vessel highlight.</div></div><button type="button" class="tool-window-layer-toggle" data-win-layer="vessels" role="switch" aria-checked="true"><span class="layer-state">ON</span> VESSELS</button></div></div>'+
+      '<div class="atmos-layer-group"><h3 class="atmos-layer-group-title">SPACE</h3>'+
+      '<div class="atmos-layer-row"><div><div class="atmos-layer-name">Satellites</div><div class="atmos-layer-description">Selected satellites, live positions and ISS marker.</div></div><button type="button" class="tool-window-layer-toggle" data-win-layer="satellites" role="switch" aria-checked="true"><span class="layer-state">ON</span> SATELLITES</button></div></div>'+
+      '<div class="atmos-layer-group"><h3 class="atmos-layer-group-title">WEATHER & CAMERAS</h3>'+
+      '<div class="atmos-layer-row"><div><div class="atmos-layer-name">Weather radar</div><div class="atmos-layer-description">RainViewer radar imagery and selected radar mode.</div></div><button type="button" class="tool-window-layer-toggle" data-win-layer="radar" role="switch" aria-checked="true"><span class="layer-state">ON</span> RADAR</button></div>'+
+      '<div class="atmos-layer-row"><div><div class="atmos-layer-name">Live cameras</div><div class="atmos-layer-description">Camera map markers and viewing direction at close zoom.</div></div><button type="button" class="tool-window-layer-toggle" data-win-layer="cams" role="switch" aria-checked="true"><span class="layer-state">ON</span> CAMERAS</button></div></div>'+
+      '<div class="atmos-layer-group"><h3 class="atmos-layer-group-title">NATURAL EVENTS</h3>'+
+      '<div class="atmos-layer-row"><div><div class="atmos-layer-name">Wildfires</div><div class="atmos-layer-description">Reported wildfire incidents and perimeter overlays.</div></div><button type="button" class="tool-window-layer-toggle" data-win-layer="wildfires" role="switch" aria-checked="true"><span class="layer-state">ON</span> WILDFIRES</button></div>'+
+      '<div class="atmos-layer-row"><div><div class="atmos-layer-name">Satellite fire detections</div><div class="atmos-layer-description">NASA FIRMS thermal anomalies, not confirmed fires.</div></div><button type="button" class="tool-window-layer-toggle" data-win-layer="firms" role="switch" aria-checked="true"><span class="layer-state">ON</span> FIRMS</button></div>'+
+      '<div class="atmos-layer-row"><div><div class="atmos-layer-name">Earthquakes</div><div class="atmos-layer-description">Recent USGS earthquake points and selected-event highlight.</div></div><button type="button" class="tool-window-layer-toggle" data-win-layer="earthquakes" role="switch" aria-checked="true"><span class="layer-state">ON</span> QUAKES</button></div></div>';
+    pane.appendChild(section);
+    pane.querySelectorAll('[data-win-layer]').forEach(button=>{
+      button.addEventListener('click',()=>{
+        const config=window.atmosToolLayerWindows&&window.atmosToolLayerWindows[button.dataset.winLayer];
+        if(!config)return;
+        config.set(!config.get());
+        syncToolLayerSwitches();
+      });
+    });
+    syncToolLayerSwitches();
+  }
+
   function setupSpaceTool(){
     const pane=$('tool-pane-space');if(!pane||$('space-workspace'))return;
     const section=document.createElement('section');section.className='section';section.id='space-workspace';
@@ -6282,7 +6326,7 @@
   }
 
   async function boot() {
-    resizeFx(); seedParticles(); buildToolPanels(); buildWorkspaceWindows(); setupRoutesTool(); setupAviationTool(); setupSpaceTool(); setupEarthquakeTool(); setupWildfireTool(); setupFirmsTool(); setupSystemHealthMonitor(); setupAirQualityTool(); bindEvents(); requestAnimationFrame(renderFx);
+    resizeFx(); seedParticles(); buildToolPanels(); buildWorkspaceWindows(); setupMapLayersTool(); setupRoutesTool(); setupAviationTool(); setupSpaceTool(); setupEarthquakeTool(); setupWildfireTool(); setupFirmsTool(); setupSystemHealthMonitor(); setupAirQualityTool(); bindEvents(); requestAnimationFrame(renderFx);
     fetchWeather(state.lat, state.lon, state.locationName);
     loadUcsdCameras();
 
