@@ -4316,7 +4316,11 @@
     // Do not force-reload every AIS vector tile on a timer: cache-busting the tile URL
     // caused all vessel markers to blink out together during each 15-second reload.
     // Let MapLibre manage viewport tile loading and its normal cache lifecycle.
-    if (!window.atmosAircraftRefresh) window.atmosAircraftRefresh=setInterval(refreshAtmosAircraft,30000);
+    // Restore the previously configured ATMOS Worker automatically and fetch immediately.
+    if (!window.atmosAircraftRefresh) {
+      refreshAtmosAircraft(true);
+      window.atmosAircraftRefresh=setInterval(refreshAtmosAircraft,30000);
+    }
     if (map.getLayer('atmos-camera-symbols')) {
       map.on('click','atmos-camera-symbols',(e)=>{const f=e.features&&e.features[0];if(!f)return;const cam=state.cams.find(x=>x.id===f.properties.id);if(cam)openCamViewer(cam,true);});
       map.on('mouseenter','atmos-camera-symbols',()=>{map.getCanvas().style.cursor='pointer';});
@@ -4329,8 +4333,12 @@
   let atmosAircraftTimer = null;
   let atmosAircraftBusy = false;
   let atmosAircraftLastFetch = 0;
+  const ATMOS_DEFAULT_AIRCRAFT_PROXY = 'https://atmos3d-aircraft-proxy.malakiv75.workers.dev';
   function atmosAircraftProxyUrl() {
-    try { return String(localStorage.getItem('atmos3d_aircraft_proxy_url') || '').trim().replace(/\/$/,''); } catch(e) { return ''; }
+    try {
+      const saved = String(localStorage.getItem('atmos3d_aircraft_proxy_url') || '').trim().replace(/\/$/,'');
+      return saved || ATMOS_DEFAULT_AIRCRAFT_PROXY;
+    } catch(e) { return ATMOS_DEFAULT_AIRCRAFT_PROXY; }
   }
   async function refreshAtmosAircraft(force=false) {
     if (!mapReady || !map || atmosAircraftBusy || !map.getSource('atmos-aircraft-live')) return;
@@ -4409,7 +4417,7 @@
     } catch(e) {
       setDiag('aviation','ADS-B OFFLINE','warn');
       const status=$('aviation-live-status');
-      if(status)status.textContent='Aircraft feed unavailable. Showing recent last-known positions while they remain fresh.';
+      if(status)status.textContent='Aircraft feed unavailable ('+String(e&&e.message||'network error')+'). Check the Worker upstream status; recent last-known positions remain visible while fresh.';
     }
     finally { atmosAircraftBusy=false; }
   }
