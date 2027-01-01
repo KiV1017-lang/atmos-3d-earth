@@ -1174,7 +1174,7 @@
 
   /* ARGOS-inspired fixed category panel: tools open inside the dock, never in a sliding drawer. */
   #atmos-tool-dock { transition:none!important; }
-  #atmos-tool-dock:has(#dock-flyout:not([hidden])) {
+  #atmos-tool-dock.panel-open {
     width:360px; flex-direction:row; align-items:stretch; gap:8px;
   }
   #atmos-tool-dock:has(#dock-flyout:not([hidden])) .dock-heading { display:none; }
@@ -2189,7 +2189,7 @@
     document.documentElement.style.setProperty('--atmos-max-panel-left',left+'px');
   }
   const DOCK_RECENT_KEY='atmos3d_recent_tools_v1';
-  let dockFilter='all', dockQuery='';
+  let dockFilter='all', dockQuery='', activeDockCategory='';
   let selectedDockTool=null;
   const TOOL_INFO_DESCRIPTIONS={
     'Map':'Explore the interactive map, pan and zoom, and inspect available geographic layers.',
@@ -2321,15 +2321,14 @@
     // Build a true icon-only category rail. The existing tool inventory remains the source of truth.
     const rail=$('dock-rail'),flyout=$('dock-flyout'),flyoutTitle=$('dock-flyout-title'),flyoutClose=$('dock-flyout-close'),railToggle=$('dock-toggle');
     const railIcons={'CAMERAS':'📷','FLIGHTS':'✈','BOATS':'🚢','WEATHER':'☁','SATELLITES':'🛰','ASTRONOMY':'🌌','HAZARDS':'⚠','EARTH':'🌍','ENVIRONMENT':'🌿','INTELLIGENCE':'📊','SYSTEM':'⚙'};
-    let activeDockCategory='';
     const categories=Array.from(dock.querySelectorAll('.dock-category'));
     categories.forEach((section,index)=>{
       const name=(section.querySelector('.dock-category-title')?.textContent||'Category '+(index+1)).trim();
       const button=document.createElement('button');button.type='button';button.className='dock-rail-btn';button.textContent=railIcons[name]||(['☁','🌿','✈','🪐','🌍','◉','⌖','⚙'][index%8]);button.title=name;button.setAttribute('aria-label',name);button.setAttribute('aria-pressed','false');
-      button.addEventListener('click',()=>{const same=activeDockCategory===name&&!flyout.hidden;activeDockCategory=same?'':name;categories.forEach(x=>x.classList.toggle('active',!same&&x===section));rail.querySelectorAll('.dock-rail-btn').forEach(x=>{const selected=x.title===activeDockCategory;x.classList.toggle('active',selected);x.setAttribute('aria-pressed',String(selected));});flyout.hidden=same;flyoutTitle.textContent=name.toUpperCase()+' TOOLS';if(!same){dockQuery='';const search=$('dock-tool-search');if(search)search.value='';dockFilter='all';updateDockInventory();section.classList.add('active');}});
+      button.addEventListener('click',()=>{const same=activeDockCategory===name&&!flyout.hidden;activeDockCategory=same?'':name;categories.forEach(x=>x.classList.toggle('active',!same&&x===section));rail.querySelectorAll('.dock-rail-btn').forEach(x=>{const selected=x.title===activeDockCategory;x.classList.toggle('active',selected);x.setAttribute('aria-pressed',String(selected));});flyout.hidden=same;dock.classList.toggle('panel-open',!same);flyoutTitle.textContent=name.toUpperCase()+' TOOLS';if(!same){dockQuery='';const search=$('dock-tool-search');if(search)search.value='';dockFilter='all';updateDockInventory();section.classList.add('active');}});
       rail.appendChild(button);
     });
-    const closeFlyout=()=>{flyout.hidden=true;activeDockCategory='';categories.forEach(x=>x.classList.remove('active'));rail.querySelectorAll('.dock-rail-btn').forEach(x=>{x.classList.remove('active');x.setAttribute('aria-pressed','false');});railToggle.setAttribute('aria-expanded','false');};
+    const closeFlyout=()=>{flyout.hidden=true;dock.classList.remove('panel-open');activeDockCategory='';categories.forEach(x=>x.classList.remove('active'));rail.querySelectorAll('.dock-rail-btn').forEach(x=>{x.classList.remove('active');x.setAttribute('aria-pressed','false');});railToggle.setAttribute('aria-expanded','false');};
     flyoutClose.addEventListener('click',closeFlyout);
     railToggle.addEventListener('click',()=>{if(flyout.hidden){const first=rail.querySelector('.dock-rail-btn');if(first)first.click();railToggle.setAttribute('aria-expanded','true');}else closeFlyout();});
     $('dock-settings-open')?.addEventListener('click',()=>{closeFlyout();openToolWindow('interface');});
@@ -2443,7 +2442,7 @@
       });
       applyDeviceWorkspaceProfile(lastWorkspaceDevice,false);
     }
-    const search=$('dock-tool-search');if(search&&!search.dataset.bound){search.dataset.bound='1';search.addEventListener('input',()=>{dockQuery=search.value.trim().toLowerCase();updateDockInventory();});}
+    const search=$('dock-tool-search');if(search&&!search.dataset.bound){search.dataset.bound='1';search.addEventListener('input',()=>{dockQuery=search.value.trim().toLowerCase();updateDockInventory();document.querySelectorAll('.dock-category').forEach(section=>{const name=(section.querySelector('.dock-category-title')?.textContent||'').trim();section.classList.toggle('active',dockQuery? !section.hidden : name===activeDockCategory);});});}
     const workspaceSelect=$('dock-workspace-select');if(workspaceSelect&&!workspaceSelect.dataset.bound){workspaceSelect.dataset.bound='1';workspaceSelect.addEventListener('change',()=>loadWorkspaceSelection(workspaceSelect.value));}
     const workspaceSave=$('dock-workspace-save');if(workspaceSave&&!workspaceSave.dataset.bound){workspaceSave.dataset.bound='1';workspaceSave.addEventListener('click',saveCurrentWorkspaceLayout);}
     const tileButton=$('dock-workspace-tile');if(tileButton&&!tileButton.dataset.bound){tileButton.dataset.bound='1';tileButton.addEventListener('click',tileOpenToolWindows);}
