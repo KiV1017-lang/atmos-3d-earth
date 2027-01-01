@@ -252,6 +252,13 @@
     font-size: 10.5px; color: var(--muted); font-family: var(--mono); flex-wrap: wrap;
   }
   .cam-credit { color: #bae6fd; font-weight: 600; }
+  .cam-feed-status { color: #94a3b8; font-size: 10px; white-space: nowrap; }
+  .cam-feed-status.ok { color: #6ee7b7; }
+  .cam-feed-status.loading { color: #7dd3fc; }
+  .cam-feed-status.stale { color: #fbbf24; }
+  #cam-v-img { opacity: 1; transition: opacity .22s ease; }
+  #cam-v-img.frame-refresh { opacity: .28; }
+  @media (max-width:720px) { .cam-feed-status { font-size:9px; } }
   .cam-actions { display: flex; gap: 5px; flex-wrap: wrap; }
   .cam-actions .pill-btn { padding: 5px 8px; font-size: 10.5px; }
 
@@ -1245,6 +1252,7 @@
 
     <div class="cam-meta-row">
       <span id="cam-v-meta">Az --°</span>
+      <span class="cam-feed-status" id="cam-v-feed-status" role="status" aria-live="polite">Waiting for frame</span>
       <span class="cam-credit" id="cam-v-credit">ALERTCalifornia | UC San Diego</span>
     </div>
 
@@ -4549,37 +4557,72 @@
     }
   }
 
+  let camImageRequestToken = 0;
+  const camImageLastSuccess = new Map();
+  function setCamFeedStatus(message, tone) {
+    const el = $('cam-v-feed-status');
+    if (!el) return;
+    el.textContent = message;
+    el.className = 'cam-feed-status' + (tone ? ' ' + tone : '');
+  }
   function loadCamImage(cam, bustCache) {
     const imgEl = $('cam-v-img');
     const empty = $('cam-v-empty');
+    const token = ++camImageRequestToken;
     if (!cam.imgUrl) {
-      imgEl.style.display = 'none';
-      $('cam-v-empty-msg').textContent = 'Direct image URL is not published in offline starter mode — open the official UC San Diego camera page to view live frames.';
-      $('cam-v-open-fallback').href = cam.officialUrl;
-      empty.classList.add('show');
+      setCamFeedStatus('NO DIRECT FRAME', 'stale');
+      if (!imgEl.getAttribute('src')) {
+        imgEl.style.display = 'none';
+        $('cam-v-empty-msg').textContent = 'A direct image feed is not published for this camera. Open the official camera page to view it.';
+        $('cam-v-open-fallback').href = cam.officialUrl;
+        empty.classList.add('show');
+      }
       return;
     }
     const url = bustCache ? `${cam.imgUrl}${cam.imgUrl.includes('?') ? '&' : '?'}t=${Date.now()}` : cam.imgUrl;
-    empty.classList.remove('show');
-    imgEl.style.display = 'block';
-    imgEl.onload = () => {
+    setCamFeedStatus('UPDATING FRAME…', 'loading');
+    if (imgEl.getAttribute('src')) imgEl.classList.add('frame-refresh');
+    else empty.classList.remove('show');
+
+    // Preload away from the visible element. A failed refresh must not destroy the last good frame.
+    const probe = new Image();
+    probe.referrerPolicy = 'no-referrer';
+    probe.onload = () => {
+      if (token !== camImageRequestToken || state.activeCamId !== cam.id) return;
+      imgEl.style.display = 'block';
+      imgEl.classList.remove('frame-refresh');
+      imgEl.style.opacity = '0';
+      imgEl.src = url;
+      requestAnimationFrame(() => { if (token === camImageRequestToken) imgEl.style.opacity = '1'; });
       empty.classList.remove('show');
+      const now = Date.now();
+      camImageLastSuccess.set(cam.id, now);
+      const label = new Date(now).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       let hist = state.camHistory.get(cam.id);
       if (!hist) { hist = []; state.camHistory.set(cam.id, hist); }
-      const label = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       if (!hist.length || hist[hist.length - 1].label !== label || bustCache) {
         hist.push({ url, label });
         if (hist.length > 24) hist.shift();
       }
+      setCamFeedStatus('FRAME OK · ' + label, 'ok');
       updateHistoryUI(cam);
     };
-    imgEl.onerror = () => {
-      imgEl.style.display = 'none';
-      $('cam-v-empty-msg').textContent = 'Camera image failed to load (offline, rate-limited, or blocked by network).';
-      $('cam-v-open-fallback').href = cam.officialUrl;
-      empty.classList.add('show');
+    probe.onerror = () => {
+      if (token !== camImageRequestToken || state.activeCamId !== cam.id) return;
+      imgEl.classList.remove('frame-refresh');
+      const last = camImageLastSuccess.get(cam.id);
+      if (last && imgEl.getAttribute('src')) {
+        const ageMin = Math.max(1, Math.round((Date.now() - last) / 60000));
+        setCamFeedStatus('STALE · last frame ' + ageMin + 'm ago', 'stale');
+      } else {
+        setCamFeedStatus('FEED UNAVAILABLE', 'stale');
+        imgEl.style.display = 'none';
+        $('cam-v-empty-msg').textContent = 'Camera image failed to load. The feed may be offline, rate-limited, or blocked by the network.';
+        $('cam-v-open-fallback').href = cam.officialUrl;
+        empty.classList.add('show');
+      }
     };
-    imgEl.src = url;
+    probe.src = url;
   }
 
   function commonPrefixLen(names) {
@@ -4592,7 +4635,17 @@
   }
 
   function openCamViewer(cam, focusMap = false) {
+    const changingCamera = state.activeCamId !== cam.id;
     state.activeCamId = cam.id;
+    if (changingCamera) {
+      ++camImageRequestToken;
+      $('cam-v-img').removeAttribute('src');
+      $('cam-v-img').style.display = 'none';
+      $('cam-v-img').classList.remove('frame-refresh');
+      $('cam-v-empty').classList.add('show');
+      $('cam-v-empty-msg').textContent = 'Loading camera frame…';
+      setCamFeedStatus('CONNECTING…', 'loading');
+    }
     stopCamLoop();
     $('cam-viewer').classList.add('open');
     document.body.classList.add('cam-open');
@@ -4645,7 +4698,10 @@
     const list = getFilteredCams();
     if (!list.length) return;
     if (!cur) return openCamViewer(list[0], true);
-    const sorted = list.slice().sort((a, b) => a.lat - b.lat || a.lon - b.lon);
+    // Browse spatially from the selected tower, not by arbitrary latitude/longitude.
+    const sorted = list.slice().sort((a, b) =>
+      haversineMi(cur.lat, cur.lon, a.lat, a.lon) - haversineMi(cur.lat, cur.lon, b.lat, b.lon) ||
+      a.name.localeCompare(b.name));
     const idx = sorted.findIndex((x) => x.id === cur.id);
     const next = sorted[((idx < 0 ? 0 : idx) + delta + sorted.length) % sorted.length];
     openCamViewer(next, true);
@@ -5956,14 +6012,14 @@
       state.camLoopTimer = setInterval(() => {
         const h = state.camHistory.get(c.id) || []; if (!h.length) return stopCamLoop();
         idx = (idx + 1) % h.length; $('cam-v-scrubber').value = String(idx);
-        $('cam-v-img').src = h[idx].url; $('cam-v-ts').textContent = h[idx].label;
+        ++camImageRequestToken; $('cam-v-img').src = h[idx].url; $('cam-v-img').style.opacity = '1'; $('cam-v-ts').textContent = h[idx].label; setCamFeedStatus('HISTORY FRAME · ' + h[idx].label, '');
       }, 650);
     });
     $('cam-v-scrubber').addEventListener('input', (e) => {
       stopCamLoop();
       const c = state.cams.find((x) => x.id === state.activeCamId); if (!c) return;
       const h = state.camHistory.get(c.id) || [], idx = parseInt(e.target.value, 10);
-      if (h[idx]) { $('cam-v-img').src = h[idx].url; $('cam-v-ts').textContent = h[idx].label; }
+      if (h[idx]) { ++camImageRequestToken; $('cam-v-img').src = h[idx].url; $('cam-v-img').style.opacity = '1'; $('cam-v-ts').textContent = h[idx].label; setCamFeedStatus('HISTORY FRAME · ' + h[idx].label, ''); }
     });
 
     $('btn-radar-quick').addEventListener('click', () => { const o = ['off', 'rainviewer', 'nexrad']; setRadarMode(o[(o.indexOf(state.radarMode) + 1) % 3]); });
