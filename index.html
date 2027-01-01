@@ -1110,7 +1110,6 @@
             <input id="sl-exag" type="range" min="0" max="3" step="0.1" value="1.5" />
           </div>
           <div class="toggle-row"><span>3D Extruded Buildings (z13+)</span><div class="switch" id="sw-buildings" role="switch" aria-checked="false"></div></div>
-          <div class="toggle-row"><span>Day / Night Atmosphere Tint</span><div class="switch on" id="sw-sky" role="switch" aria-checked="true"></div></div>
         </div>
 
         <div class="section">
@@ -4184,15 +4183,9 @@
     } catch (e) { setDiag('dem', 'Disabled', 'warn'); }
   }
   function applySky() {
+    // Disable MapLibre atmospheric fog/haze. Keep the base map and its normal lighting.
     if (!mapReady || typeof map.setSky !== 'function') return;
-    try {
-      if (!state.skyOn) return map.setSky({ 'sky-color': '#0b1322', 'horizon-color': '#182438', 'fog-color': '#0b1322', 'atmosphere-blend': 0.25 });
-      const isDay = state.weather ? !!state.weather.current.is_day : true;
-      const sky = isDay ? '#1c4d8f' : '#050914';
-      const horizon = isDay ? '#7ab2e8' : '#12213d';
-      const fog = isDay ? '#5d8bbd' : '#091326';
-      map.setSky({ 'sky-color': sky, 'sky-horizon-blend': 0.55, 'horizon-color': horizon, 'horizon-fog-blend': 0.5, 'fog-color': fog, 'fog-ground-blend': 0.28, 'atmosphere-blend': 0.85 });
-    } catch (e) {}
+    try { map.setSky(null); } catch (e) {}
   }
   function toggleBuildings(on) {
     state.buildingsOn = on; if (!mapReady) return;
