@@ -114,7 +114,7 @@
         fullscreenButton: false,
         geocoder: false,
         homeButton: false,
-        infoBox: false,
+        infoBox: true,
         navigationHelpButton: false,
         sceneModePicker: false,
         selectionIndicator: false,
@@ -229,6 +229,73 @@
       });
       document.getElementById('reset').addEventListener('click', () => {
         viewer.camera.setView({ destination: initial, orientation: { heading: 0, pitch: -C.Math.PI_OVER_TWO, roll: 0 } });
+      });
+
+      // Live satellite and AIS overlays are supplied by ATMOS from its existing
+      // SGP4/CelesTrak and Open Waters feeds. No synthetic positions are generated.
+      const satelliteEntities = new Map();
+      const vesselEntities = new Map();
+      const satelliteColors = [C.Color.CYAN, C.Color.MEDIUMVIOLETRED, C.Color.GOLD, C.Color.LIME, C.Color.ORANGE, C.Color.LIGHTSKYBLUE, C.Color.VIOLET, C.Color.WHITE];
+      function removeSatelliteOverlay() {
+        for (const entity of satelliteEntities.values()) viewer.entities.remove(entity);
+        satelliteEntities.clear();
+      }
+      function updateSatelliteOverlay(items) {
+        removeSatelliteOverlay();
+        for (let i=0;i<items.length;i++) {
+          const sat=items[i];if(!sat||!Number.isFinite(sat.lat)||!Number.isFinite(sat.lon)||!Number.isFinite(sat.height))continue;
+          const color=satelliteColors[i%satelliteColors.length];
+          const marker=viewer.entities.add({
+            id:'atmos-satellite-'+String(sat.id),
+            position:C.Cartesian3.fromDegrees(sat.lon,sat.lat,sat.height),
+            point:{pixelSize:8,color,outlineColor:C.Color.WHITE,outlineWidth:1,disableDepthTestDistance:Number.POSITIVE_INFINITY},
+            label:{text:String(sat.name||'Satellite'),font:'10px sans-serif',fillColor:C.Color.WHITE,outlineColor:C.Color.BLACK,outlineWidth:3,style:C.LabelStyle.FILL_AND_OUTLINE,pixelOffset:new C.Cartesian2(0,-13),scaleByDistance:new C.NearFarScalar(100000,1,5000000,0.45),distanceDisplayCondition:new C.DistanceDisplayCondition(0,6500000)},
+            description:'Live propagated satellite position<br>NORAD: '+escapeHtml(sat.id)+'<br>Orbital altitude: '+Math.round(sat.height/1000).toLocaleString()+' km'
+          });
+          satelliteEntities.set('marker-'+sat.id,marker);
+          if(Array.isArray(sat.orbit)&&sat.orbit.length>1){
+            const coords=sat.orbit.flatMap(p=>[p[0],p[1],p[2]]);
+            const line=viewer.entities.add({id:'atmos-satellite-orbit-'+sat.id,polyline:{positions:C.Cartesian3.fromDegreesArrayHeights(coords),width:1.5,material:color.withAlpha(0.68),arcType:C.ArcType.NONE}});
+            satelliteEntities.set('orbit-'+sat.id,line);
+          }
+          if(Array.isArray(sat.groundTracks))sat.groundTracks.forEach((segment,j)=>{
+            if(!Array.isArray(segment)||segment.length<2)return;
+            const coords=segment.flatMap(p=>[p[0],p[1],1200]);
+            const line=viewer.entities.add({id:'atmos-satellite-ground-'+sat.id+'-'+j,polyline:{positions:C.Cartesian3.fromDegreesArrayHeights(coords),width:1,material:color.withAlpha(0.42),arcType:C.ArcType.NONE}});
+            satelliteEntities.set('ground-'+sat.id+'-'+j,line);
+          });
+        }
+      }
+      const vesselSvg='<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><path fill="#e8f1f8" stroke="#152331" stroke-width="1.5" d="M32 2 39 18 45 33 56 52 50 61H14L8 52 19 33 25 18Z"/><path fill="#152331" d="M24 30h16v13H24zM27 22h10v8H27z"/></svg>';
+      const vesselIcon='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(vesselSvg);
+      function updateVesselOverlay(items) {
+        const visible=new Set(),now=Date.now();
+        for(const v of items){
+          if(!v||!v.id||!Number.isFinite(v.lat)||!Number.isFinite(v.lon))continue;
+          visible.add(String(v.id));
+          const id=String(v.id),heading=Number.isFinite(v.heading)?v.heading:0;
+          let entity=vesselEntities.get(id);
+          if(!entity){
+            entity=viewer.entities.add({id:'atmos-vessel-'+id,position:C.Cartesian3.fromDegrees(v.lon,v.lat),
+              billboard:{image:vesselIcon,width:19,height:19,rotation:-C.Math.toRadians(heading),alignedAxis:C.Cartesian3.ZERO,scaleByDistance:new C.NearFarScalar(50000,1,2500000,0.48)},
+              label:{text:String(v.name||('Vessel '+id)),font:'10px sans-serif',fillColor:C.Color.WHITE,outlineColor:C.Color.BLACK,outlineWidth:3,style:C.LabelStyle.FILL_AND_OUTLINE,pixelOffset:new C.Cartesian2(0,-13),scaleByDistance:new C.NearFarScalar(30000,1,900000,0.4),distanceDisplayCondition:new C.DistanceDisplayCondition(0,1400000)},
+              description:'Live AIS vessel report<br>Name: '+escapeHtml(v.name||'Unavailable')+'<br>MMSI: '+escapeHtml(id)+'<br>AIS class: '+escapeHtml(v.type||'Unavailable')+'<br>Speed: '+(Number.isFinite(v.speed)?v.speed.toFixed(1)+' kn':'Unavailable')+'<br>Length: '+(Number.isFinite(v.length)?v.length+' m':'Unavailable')+'<br>Source: Open Waters AIS'});
+            vesselEntities.set(id,entity);
+          }else{
+            entity.position=C.Cartesian3.fromDegrees(v.lon,v.lat);
+            entity.billboard.rotation=-C.Math.toRadians(heading);
+            entity.label.text=String(v.name||('Vessel '+id));
+          }
+          entity._atmosLastSeen=now;
+        }
+        for(const [id,entity] of vesselEntities){
+          if(!visible.has(id)&&now-(entity._atmosLastSeen||0)>120000){viewer.entities.remove(entity);vesselEntities.delete(id);}
+        }
+      }
+      window.addEventListener('message',event=>{
+        if(event.origin!==window.location.origin||!event.data)return;
+        if(event.data.type==='ATMOS_SATELLITES_UPDATE'&&Array.isArray(event.data.satellites))updateSatelliteOverlay(event.data.satellites);
+        if(event.data.type==='ATMOS_VESSELS_UPDATE'&&Array.isArray(event.data.vessels))updateVesselOverlay(event.data.vessels);
       });
 
       // Accept live center updates if the prototype is hosted/embedded by ATMOS.
