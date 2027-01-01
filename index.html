@@ -2244,6 +2244,7 @@
     function applyAtmosLayerVisibility(){
       if(!mapReady||!map||typeof map.getLayer!=='function')return;
       Object.entries(atmosLayerGroups).forEach(([key,ids])=>ids.forEach(id=>{if(map.getLayer(id)){const desired=atmosLayerVisibility[key]?'visible':'none';try{if(map.getLayoutProperty(id,'visibility')!==desired)map.setLayoutProperty(id,'visibility',desired);}catch(e){}}}));
+      if(map.getLayer('atmos-selected-traffic-trail-line')){const trafficVisible=atmosLayerVisibility.trafficAircraft||atmosLayerVisibility.trafficVessels;try{map.setLayoutProperty('atmos-selected-traffic-trail-line','visibility',trafficVisible?'visible':'none');}catch(e){}}
     }
     window.atmosApplyLayerVisibility=applyAtmosLayerVisibility;
     function setAtmosLayerVisibility(key,on){
