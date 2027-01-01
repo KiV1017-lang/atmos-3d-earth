@@ -4370,7 +4370,10 @@
 
     const vis = state.camsOn ? 'visible' : 'none';
     const coneVis = (state.camsOn && state.camConesOn) ? 'visible' : 'none';
-    if (map.getLayer('ucsd-pts-circle')) map.setLayoutProperty('ucsd-pts-circle', 'visibility', vis);
+    // The compact monochrome camera silhouette is the primary marker, matching aircraft.
+    // Retain legacy point layers for style-reload compatibility, but hide their oversized dots.
+    if (map.getLayer('ucsd-pts-halo')) map.setLayoutProperty('ucsd-pts-halo', 'visibility', 'none');
+    if (map.getLayer('ucsd-pts-circle')) map.setLayoutProperty('ucsd-pts-circle', 'visibility', 'none');
     if (map.getLayer('ucsd-cones-fill')) map.setLayoutProperty('ucsd-cones-fill', 'visibility', coneVis);
     if (map.getLayer('ucsd-cones-line')) map.setLayoutProperty('ucsd-cones-line', 'visibility', coneVis);
   }
