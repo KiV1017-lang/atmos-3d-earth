@@ -1182,11 +1182,6 @@
           <div class="toggle-row"><span>Directional FOV Cones</span><div class="switch on" id="sw-cam-cones" role="switch" aria-checked="true"></div></div>
           <div class="toggle-row"><span>Hide Offline Cameras</span><div class="switch" id="sw-cam-hide-off" role="switch" aria-checked="false"></div></div>
           <div class="toggle-row"><span>PTZ Cameras Only</span><div class="switch" id="sw-cam-ptz-only" role="switch" aria-checked="false"></div></div>
-          <div class="slider-row">
-            <div class="section-label"><span>Cone Range</span><span id="lbl-cone-km" style="font-family:var(--mono);">5 km</span></div>
-            <input id="sl-cam-cone-km" type="range" min="5" max="45" step="1" value="5" />
-          </div>
-
           <div class="section-label" style="margin-top:2px;"><span>Network Filter</span></div>
           <div class="seg-row">
             <button class="pill-btn active" data-cam-filter="all">All</button>
@@ -1342,7 +1337,7 @@
     mapEngine: 'none', globeEngine: 'none', satOk: false, satErrs: 0, demErrs: 0,
     drawerTab: 'map',
     camsOn: true, camConesOn: true, camHideOff: false, camPtzOnly: false, camFilter: 'all',
-    camConeRangeKm: 5, camRefreshSec: 60, camSort: 'dist', camDirQuery: '',
+    camRefreshSec: 60, camSort: 'dist', camDirQuery: '',
     cams: [], camsSource: 'starter', camsLastSync: null, camsLoading: false, activeCamId: null,
     camFavs: new Set(),
     camAutoOn: true, camAutoTimer: null, camCountdown: 60, camLoopPlaying: false, camLoopTimer: null,
@@ -3666,7 +3661,7 @@
   function buildCamGeoJson() {
     const list = getFilteredCams();
     const pts = [], cones = [];
-    const baseKm = state.camConeRangeKm || 18;
+    const baseKm = 5;
     for (const c of list) {
       const isSel = c.id === state.activeCamId;
       pts.push({
@@ -4244,7 +4239,7 @@
         if (sx < -40 || sx > w + 40 || sy < -40 || sy > h + 40) continue;
         const isSel = c.id === state.activeCamId;
         if (state.camConesOn && c.pan !== null) {
-          const kmScale = (state.camConeRangeKm || 5) / 18, rPx = (isSel ? 34 : 20) * kmScale, a0 = ((c.pan - (c.fov || 60) / 2) - 90) * Math.PI / 180, a1 = ((c.pan + (c.fov || 60) / 2) - 90) * Math.PI / 180;
+          const kmScale = 5 / 18, rPx = (isSel ? 34 : 20) * kmScale, a0 = ((c.pan - (c.fov || 60) / 2) - 90) * Math.PI / 180, a1 = ((c.pan + (c.fov || 60) / 2) - 90) * Math.PI / 180;
           fbCtx.fillStyle = isSel ? 'rgba(251,191,36,0.3)' : (c.network === 'hpwren' ? 'rgba(52,211,153,0.18)' : 'rgba(56,189,248,0.18)');
           fbCtx.beginPath(); fbCtx.moveTo(sx, sy); fbCtx.arc(sx, sy, rPx, a0, a1); fbCtx.closePath(); fbCtx.fill();
         }
@@ -4861,11 +4856,6 @@
       const el = $(id); el.addEventListener('click', () => { const on = !el.classList.contains('on'); el.classList.toggle('on', on); el.setAttribute('aria-checked', String(on)); fn(on); });
     };
     const toggleCamsAll = (on) => {
-      if (on) {
-        state.camConeRangeKm = 5;
-        $('sl-cam-cone-km').value = '5';
-        $('lbl-cone-km').textContent = '5 km';
-      }
       state.camsOn = on; $('sw-cams').classList.toggle('on', on); $('sw-cams').setAttribute('aria-checked', String(on));
       updateCameraMapLayers();
     };
@@ -4877,11 +4867,6 @@
     bindSwitch('sw-cam-hide-off', (on) => { state.camHideOff = on; updateCameraMapLayers(); renderNearbyCameras(); updateCamStats(); });
     bindSwitch('sw-cam-ptz-only', (on) => { state.camPtzOnly = on; updateCameraMapLayers(); renderNearbyCameras(); updateCamStats(); });
 
-    $('sl-cam-cone-km').addEventListener('input', (e) => {
-      state.camConeRangeKm = parseInt(e.target.value, 10);
-      $('lbl-cone-km').textContent = `${state.camConeRangeKm} km`;
-      updateCameraMapLayers();
-    });
 
     document.querySelectorAll('[data-cam-refresh]').forEach((b) => b.addEventListener('click', () => {
       setCamRefreshSec(parseInt(b.dataset.camRefresh, 10));
