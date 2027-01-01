@@ -1128,19 +1128,6 @@
         </div>
 
         <div class="section">
-          <div class="section-label"><span>3D Weather Animation FX</span><span id="fx-active-lbl" style="font-family:var(--mono);color:var(--accent);">Auto</span></div>
-          <div class="seg-row">
-            <button class="pill-btn active" data-fx="auto">Live</button>
-            <button class="pill-btn" data-fx="clear">Clear</button>
-            <button class="pill-btn" data-fx="cloudy">Clouds</button>
-            <button class="pill-btn" data-fx="overcast">Overcast</button>
-            <button class="pill-btn" data-fx="storm">Storm</button>
-            <button class="pill-btn" data-fx="fog">Fog</button>
-            <button class="pill-btn" data-fx="wind">Wind</button>
-          </div>
-        </div>
-
-        <div class="section">
           <div class="section-label">
             <span>Forecast</span>
             <span style="display:flex;gap:4px;">
@@ -4165,13 +4152,10 @@
     if (!mapReady || typeof map.setSky !== 'function') return;
     try {
       if (!state.skyOn) return map.setSky({ 'sky-color': '#0b1322', 'horizon-color': '#182438', 'fog-color': '#0b1322', 'atmosphere-blend': 0.25 });
-      const isDay = state.weather ? !!state.weather.current.is_day : true, fx = getActiveFx();
-      let sky = '#1c4d8f', horizon = '#7ab2e8', fog = '#5d8bbd';
-      if (!isDay) { sky = '#050914'; horizon = '#12213d'; fog = '#091326'; }
-      else if (fx === 'storm') { sky = '#111827'; horizon = '#334155'; fog = '#1e293b'; }
-      else if (fx === 'rain' || fx === 'overcast') { sky = '#27364d'; horizon = '#5c728f'; fog = '#3b4e68'; }
-      else if (fx === 'fog') { sky = '#617082'; horizon = '#a5b3c4'; fog = '#8fa0b3'; }
-      else if (fx === 'snow') { sky = '#446285'; horizon = '#b7cce0'; fog = '#9eb6cf'; }
+      const isDay = state.weather ? !!state.weather.current.is_day : true;
+      const sky = isDay ? '#1c4d8f' : '#050914';
+      const horizon = isDay ? '#7ab2e8' : '#12213d';
+      const fog = isDay ? '#5d8bbd' : '#091326';
       map.setSky({ 'sky-color': sky, 'sky-horizon-blend': 0.55, 'horizon-color': horizon, 'horizon-fog-blend': 0.5, 'fog-color': fog, 'fog-ground-blend': 0.28, 'atmosphere-blend': 0.85 });
     } catch (e) {}
   }
@@ -4690,8 +4674,7 @@
     $('wx-temp').textContent = `${fmtTemp(c.temperature_2m)}°`; $('m-feels').textContent = `${fmtTemp(c.apparent_temperature)}°`;
     $('m-wind').textContent = `${fmtWind(c.wind_speed_10m)} ${degToCompass(c.wind_direction_10m)}`;
     $('m-humid').textContent = `${Math.round(c.relative_humidity_2m)}%`; $('m-press').textContent = `${Math.round(c.surface_pressure)} hPa`;
-    $('btn-unit').textContent = state.unit; state.fxCurrent = getActiveFx();
-    $('fx-active-lbl').textContent = state.fxOverride === 'auto' ? `Auto: ${state.fxCurrent}` : state.fxOverride; applySky();
+    $('btn-unit').textContent = state.unit; state.fxCurrent = 'disabled'; applySky();
     if (w.hourly && w.hourly.time) {
       const nowMs = Date.now() - 30 * 60000, si = Math.max(0, w.hourly.time.findIndex((t) => new Date(t).getTime() >= nowMs));
       $('fc-hourly').innerHTML = w.hourly.time.slice(si, si + 48).map((t, k) => {
@@ -4794,57 +4777,13 @@
     requestAnimationFrame(renderFx);
     if (document.hidden || now - lastFxRender < 33) return;
     lastFxRender = now;
-    const dt = Math.min(0.05, (now - lastFrame) / 1000); lastFrame = now;
-    if (++frames && now - lastFps >= 1000) { $('fps-readout').textContent = `${frames} fps`; frames = 0; lastFps = now; }
+    if (++frames && now - lastFps >= 1000) { $('fps-readout').textContent = frames + ' fps'; frames = 0; lastFps = now; }
+    // Decorative weather VFX are intentionally disabled at every zoom level.
+    // Forecasts, observations and optional radar overlays remain available.
     fxCtx.clearRect(0, 0, fxW, fxH);
-    const fx = getActiveFx(), isDay = state.weather ? !!state.weather.current.is_day : true, inGlobe = state.view === 'globe';
-    const windMph = state.weather ? (state.weather.current.wind_speed_10m || 8) : 8;
-    const slant = (((state.weather ? (state.weather.current.wind_direction_10m || 240) : 240) - (map ? map.getBearing() : 0) + 180) % 360) * Math.PI / 180;
-    const windX = Math.sin(slant) * Math.min(2.2, 0.2 + windMph / 18);
-
-    if (fx === 'clear' && !inGlobe) {
-      const g = fxCtx.createRadialGradient(fxW * 0.82, fxH * (isDay ? 0.08 : 0.14), 10, fxW * 0.82, fxH * (isDay ? 0.08 : 0.14), fxW * (isDay ? 0.5 : 0.32));
-      g.addColorStop(0, isDay ? 'rgba(255,240,195,0.2)' : 'rgba(186,214,255,0.12)'); g.addColorStop(1, 'rgba(255,224,150,0)');
-      fxCtx.fillStyle = g; fxCtx.fillRect(0, 0, fxW, fxH);
-    }
-    if ((fx === 'cloudy' || fx === 'overcast' || fx === 'rain' || fx === 'storm') && !inGlobe) {
-      const dk = fx === 'storm' ? '35,46,66' : (fx === 'cloudy' ? '240,247,255' : '140,160,185');
-      for (const cl of clouds) {
-        cl.x += (cl.s + windX * 0.01) * dt; if (cl.x > 1.3) cl.x = -0.3; if (cl.x < -0.35) cl.x = 1.25;
-        const gr = fxCtx.createRadialGradient(cl.x * fxW, cl.y * fxH, cl.r * 0.1, cl.x * fxW, cl.y * fxH, cl.r);
-        gr.addColorStop(0, `rgba(${dk},${Math.min(0.28, cl.o * (fx === 'storm' ? 1.5 : 0.9))})`); gr.addColorStop(1, `rgba(${dk},0)`);
-        fxCtx.fillStyle = gr; fxCtx.beginPath(); fxCtx.ellipse(cl.x * fxW, cl.y * fxH, cl.r * 1.4, cl.r * 0.5, 0, 0, Math.PI * 2); fxCtx.fill();
-      }
-    }
-    if (fx === 'storm') {
-      if (--lightningCooldown <= 0) {
-        lightningCooldown = 160 + Math.floor(Math.random() * 300);
-        const sx = fxW * (0.18 + Math.random() * 0.64), pts = [{ x: sx, y: 0 }];
-        for (let i = 1; i <= 10; i++) pts.push({ x: pts[i - 1].x + (Math.random() - 0.5) * 90, y: (fxH * 0.72 * i) / 10 });
-        lightningBolt = { pts, life: 1 }; $('flash-overlay').style.background = 'rgba(218,236,255,0.34)';
-        setTimeout(() => { $('flash-overlay').style.background = 'rgba(218,236,255,0)'; }, 90);
-        if (state.audioOn) playThunder();
-      }
-    }
-    if (lightningBolt) {
-      fxCtx.save(); fxCtx.globalAlpha = lightningBolt.life; fxCtx.strokeStyle = '#e0f2fe'; fxCtx.lineWidth = 3; fxCtx.beginPath();
-      lightningBolt.pts.forEach((p, i) => i ? fxCtx.lineTo(p.x, p.y) : fxCtx.moveTo(p.x, p.y)); fxCtx.stroke(); fxCtx.restore();
-      if ((lightningBolt.life -= dt * 4.5) <= 0) lightningBolt = null;
-    }
-    if (fx === 'fog' && !inGlobe) {
-      const g = fxCtx.createLinearGradient(0, fxH * 0.25, 0, fxH); g.addColorStop(0, 'rgba(180,198,216,0)'); g.addColorStop(1, 'rgba(195,210,224,0.42)');
-      fxCtx.fillStyle = g; fxCtx.fillRect(0, 0, fxW, fxH);
-    }
-    if (fx === 'wind' || fx === 'storm') {
-      const dir = windX >= 0 ? 1 : -1; fxCtx.lineWidth = 1.4;
-      for (const s of streaks) {
-        s.x += dt * s.sp * dir * 0.7; if (s.x > 1.2) { s.x = -0.25; s.y = Math.random(); } if (s.x < -0.3) { s.x = 1.15; s.y = Math.random(); }
-        const g = fxCtx.createLinearGradient(s.x * fxW, s.y * fxH, s.x * fxW + s.len * dir, s.y * fxH);
-        g.addColorStop(0, 'rgba(220,240,255,0)'); g.addColorStop(0.5, `rgba(220,240,255,${s.a})`); g.addColorStop(1, 'rgba(220,240,255,0)');
-        fxCtx.strokeStyle = g; fxCtx.beginPath(); fxCtx.moveTo(s.x * fxW, s.y * fxH); fxCtx.lineTo(s.x * fxW + s.len * dir, s.y * fxH); fxCtx.stroke();
-      }
-    }
   }
+
+  let audioCtx = null, masterGain = null;
 
   let audioCtx = null, masterGain = null;
   function ensureAudio() {
