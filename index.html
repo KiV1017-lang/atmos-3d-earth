@@ -4852,6 +4852,9 @@
         if (typeof map.setMinZoom === 'function') map.setMinZoom(1.8);
         if (map.getZoom() < 1.8) map.setZoom(1.8);
         applyTerrain(); applySky(); ensureAtmosTrackingIcons();
+        // The camera feed starts during boot and can finish before MapLibre is ready.
+        // Its first layer update is then a no-op, so replay it once the map is loaded.
+        updateCameraMapLayers();
         if (state.buildingsOn) toggleBuildings(true);
           function updateSatelliteMap(){if(!mapReady||!map||!map.getSource(SATELLITE_MAP_SOURCE))return;const p=selectedSatellite&&selectedSatellite._position,features=[];if(p)features.push({type:'Feature',properties:{name:selectedSatellite.OBJECT_NAME||'Satellite'},geometry:{type:'Point',coordinates:[p.longitude,p.latitude]}});map.getSource(SATELLITE_MAP_SOURCE).setData({type:'FeatureCollection',features});}
  ensurePlanetarySatelliteLayers(); applyPlanetaryViewMode(); if(!planetarySatelliteTimer)planetarySatelliteTimer=window.setInterval(()=>{if(!document.hidden&&map&&map.getZoom()<=PLANETARY_SATELLITE_ZOOM)updatePlanetarySatellites();},5000);
