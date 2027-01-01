@@ -4820,12 +4820,13 @@
     $('globe-container').classList.remove('active'); gfCanvas.classList.add('active');
     setDiag('globe', '2D Fallback', 'warn'); drawFallbackGlobe();
   }
-  let lastGlobeRender = 0;
+  let lastGlobeRender = 0, lastSatelliteGlobeRefresh = 0;
   function animateGlobe(now = 0) {
     if (state.view !== 'globe' || globeFallback || !gRenderer) { globeRaf = null; return; }
     globeRaf = requestAnimationFrame(animateGlobe);
     if (document.hidden || now - lastGlobeRender < 33) return;
     lastGlobeRender = now;
+    if (Date.now() - lastSatelliteGlobeRefresh > 10000) { lastSatelliteGlobeRefresh = Date.now(); updateSatelliteGlobe(); }
     if (!gDrag) gTargetRotY += 0.0005;
     gRotY += (gTargetRotY - gRotY) * 0.08; gRotX += (gTargetRotX - gRotX) * 0.08; gCamZ += (gTargetCamZ - gCamZ) * 0.09;
     gEarth.rotation.y = gRotY; gEarth.rotation.x = gRotX; gClouds.rotation.y = gRotY * 1.12 + 0.3; gClouds.rotation.x = gRotX; gCamera.position.z = gCamZ;
