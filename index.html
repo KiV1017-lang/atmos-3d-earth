@@ -4709,9 +4709,34 @@
      ORBITAL GLOBE (THREE.JS + 2D FALLBACK)
      ========================================================= */
   let globeInit = false, globeFallback = false, globeRaf = null;
-  let gRenderer, gScene, gCamera, gEarth, gClouds, gPin, gSunLight, gTexBuiltSize = 0;
+  let gRenderer, gScene, gCamera, gEarth, gClouds, gPin, gSunLight, gSunDirectionLocal = null, gTexBuiltSize = 0, lastGlobeSunUpdate = 0;
   let gDrag = false, gMoved = false, gLastX = 0, gLastY = 0;
   let gTargetRotY = 0.15, gTargetRotX = 0.55, gRotY = 0.15, gRotX = 0.55, gCamZ = 3.25, gTargetCamZ = 3.25;
+
+  function updateGlobeSunDirection(now = new Date()) {
+    if (!window.THREE) return;
+    // NOAA fractional-year solar equations provide a much better subsolar
+    // point than a fixed seasonal approximation.
+    const start = Date.UTC(now.getUTCFullYear(), 0, 1);
+    const day = Math.floor((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - start) / 86400000) + 1;
+    const hour = now.getUTCHours() + now.getUTCMinutes() / 60 + now.getUTCSeconds() / 3600;
+    const daysInYear = (Date.UTC(now.getUTCFullYear() + 1, 0, 1) - start) / 86400000;
+    const gamma = 2 * Math.PI / daysInYear * (day - 1 + (hour - 12) / 24);
+    const declination = 0.006918 - 0.399912 * Math.cos(gamma) + 0.070257 * Math.sin(gamma)
+      - 0.006758 * Math.cos(2 * gamma) + 0.000907 * Math.sin(2 * gamma)
+      - 0.002697 * Math.cos(3 * gamma) + 0.00148 * Math.sin(3 * gamma);
+    const equationOfTime = 229.18 * (0.000075 + 0.001868 * Math.cos(gamma) - 0.032077 * Math.sin(gamma)
+      - 0.014615 * Math.cos(2 * gamma) - 0.040849 * Math.sin(2 * gamma));
+    const utcMinutes = hour * 60;
+    const subsolarLongitude = ((180 - (utcMinutes + equationOfTime) / 4 + 540) % 360 - 180) * Math.PI / 180;
+    const cosDeclination = Math.cos(declination);
+    gSunDirectionLocal = new THREE.Vector3(
+      -cosDeclination * Math.cos(subsolarLongitude),
+      Math.sin(declination),
+      cosDeclination * Math.sin(subsolarLongitude)
+    ).normalize();
+    lastGlobeSunUpdate = now.getTime();
+  }
 
   function initThreeGlobe() {
     if (globeInit) return true;
@@ -4729,13 +4754,10 @@
       }
       const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
       gScene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xcbe3ff, size: 0.08, transparent: true, opacity: 0.8 })));
-      gScene.add(new THREE.AmbientLight(0x3a527a, 0.72));
-      gSunLight = new THREE.DirectionalLight(0xfff6e5, 2.0);
-      const now = new Date(), doy = Math.floor((now - new Date(now.getUTCFullYear(), 0, 0)) / 86400000);
-      const decl = 23.44 * Math.sin((2 * Math.PI / 365) * (doy - 81)) * Math.PI / 180;
-      const phi = ((12 - (now.getUTCHours() + now.getUTCMinutes() / 60)) * 15 + 180) * Math.PI / 180, theta = Math.PI / 2 - decl;
-      gSunLight.position.set(-5 * Math.cos(phi) * Math.sin(theta), 5 * Math.cos(theta), 5 * Math.sin(phi) * Math.sin(theta));
+      gScene.add(new THREE.AmbientLight(0x3a527a, 0.34));
+      gSunLight = new THREE.DirectionalLight(0xfff6e5, 2.35);
       gScene.add(gSunLight);
+      updateGlobeSunDirection();
 
       const bc = document.createElement('canvas'); bc.width = 1024; bc.height = 512; drawEquirectOfflineBase(bc.getContext('2d'), 1024, 512);
       const bt = new THREE.CanvasTexture(bc); bt.colorSpace = THREE.SRGBColorSpace || undefined;
@@ -4980,9 +5002,14 @@
     globeRaf = requestAnimationFrame(animateGlobe);
     if (document.hidden || now - lastGlobeRender < 33) return;
     lastGlobeRender = now;
-    if (Date.now() - lastSatelliteGlobeRefresh > 10000) { lastSatelliteGlobeRefresh = Date.now(); updateSatelliteGlobe(); }
+    const wallNow = Date.now();
+    if (wallNow - lastSatelliteGlobeRefresh > 10000) { lastSatelliteGlobeRefresh = wallNow; updateSatelliteGlobe(); }
+    if (wallNow - lastGlobeSunUpdate > 60000) updateGlobeSunDirection(new Date(wallNow));
     gRotY += (gTargetRotY - gRotY) * 0.08; gRotX += (gTargetRotX - gRotX) * 0.08; gCamZ += (gTargetCamZ - gCamZ) * 0.09;
-    gEarth.rotation.y = gRotY; gEarth.rotation.x = gRotX; if (gClouds) { gClouds.rotation.y = gRotY * 1.12 + 0.3; gClouds.rotation.x = gRotX; } gCamera.position.z = gCamZ;
+    gEarth.rotation.y = gRotY; gEarth.rotation.x = gRotX;
+    if (gSunLight && gSunDirectionLocal) gSunLight.position.copy(gSunDirectionLocal).applyEuler(gEarth.rotation).multiplyScalar(5);
+    if (gClouds) { gClouds.rotation.y = gRotY * 1.12 + 0.3; gClouds.rotation.x = gRotX; }
+    gCamera.position.z = gCamZ;
     gRenderer.render(gScene, gCamera);
   }
   function enterGlobeMode(up = true) {
