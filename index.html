@@ -4311,9 +4311,12 @@
     if (!mapReady || !map) return;
 
     const { ptsFc, conesFc } = buildCamGeoJson();
+    // A MapLibre style/basemap reload destroys custom sources and layers. Never
+    // trust the cached flag unless the actual camera layer still exists.
+    if (camLayersAdded && (!map.getSource('ucsd-cam-pts') || !map.getSource('ucsd-cam-cones') || !map.getLayer('ucsd-pts-circle') || !map.getLayer('ucsd-cones-fill') || !map.getLayer('ucsd-cones-line'))) camLayersAdded = false;
     if (!camLayersAdded) {
-      map.addSource('ucsd-cam-cones', { type: 'geojson', data: conesFc });
-      map.addSource('ucsd-cam-pts', { type: 'geojson', data: ptsFc });
+      if (!map.getSource('ucsd-cam-cones')) map.addSource('ucsd-cam-cones', { type: 'geojson', data: conesFc });
+      if (!map.getSource('ucsd-cam-pts')) map.addSource('ucsd-cam-pts', { type: 'geojson', data: ptsFc });
       map.addLayer({
         id: 'ucsd-cones-fill', type: 'fill', source: 'ucsd-cam-cones',
         paint: {
@@ -4672,7 +4675,7 @@
             'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 0.96, 7.5, 0]
           });
         } catch (error) { noteErr('Globe atmosphere unavailable'); }
-        if (mapReady) { ensureAtmosTrackingIcons(); ensureEarthquakeMapLayer(); updateEarthquakeMap(); ensureWildfireMapLayer(); updateWildfireMap(); ensureWildfirePerimeterLayer(); updateWildfirePerimeterMap(); ensureFirmsMapLayer(); updateFirmsMap(); ensureRouteMapLayer(); ensureAviationMapLayer(); ensureIssMapLayer(); ensureSatelliteMapLayer(); } });
+        if (mapReady) { updateCameraMapLayers(); ensureAtmosTrackingIcons(); ensureEarthquakeMapLayer(); updateEarthquakeMap(); ensureWildfireMapLayer(); updateWildfireMap(); ensureWildfirePerimeterLayer(); updateWildfirePerimeterMap(); ensureFirmsMapLayer(); updateFirmsMap(); ensureRouteMapLayer(); ensureAviationMapLayer(); ensureIssMapLayer(); ensureSatelliteMapLayer(); } });
       map.on('zoom', () => {
         if (map.getZoom() < 1.8) { map.stop(); map.setZoom(1.8); }
         applyPlanetaryViewMode();
