@@ -2818,7 +2818,63 @@
     }
     return points;
   }
+  function sendCesiumSatelliteData(){
+    if(!atmosCesiumFrame||!atmosCesiumReady)return;
+    const lib=window.__atmosSatelliteModule,now=new Date(),visible=[...satellitesOnGlobe];
+    if(selectedSatellite&&!visible.some(s=>String(s.NORAD_CAT_ID)===String(selectedSatellite.NORAD_CAT_ID)))visible.unshift(selectedSatellite);
+    const satellites=[];
+    if(lib)visible.slice(0,8).forEach(sat=>{
+      try{
+        sat._satrec=sat._satrec||lib.json2satrec(sat);
+        const pv=lib.propagate(sat._satrec,now);if(!pv||!pv.position)return;
+        const geo=lib.eciToGeodetic(pv.position,lib.gstime(now));
+        const lat=geo.latitude*180/Math.PI,lon=geo.longitude*180/Math.PI,height=Number(geo.height);
+        if(!Number.isFinite(lat)||!Number.isFinite(lon)||!Number.isFinite(height))return;
+        sat._position={latitude:lat,longitude:lon,height,at:Date.now()};
+        const period=Number(sat.MEAN_MOTION)>0?1440/Number(sat.MEAN_MOTION):95;
+        const duration=Math.min(period,1440)*60000,samples=72,orbit=[];
+        if(satelliteTrackVisible&&sat._trackVisible!==false){
+          for(let i=0;i<=samples;i++){
+            const date=new Date(now.getTime()+duration*i/samples),op=lib.propagate(sat._satrec,date);
+            if(!op||!op.position)continue;
+            const og=lib.eciToGeodetic(op.position,lib.gstime(date));
+            const olon=og.longitude*180/Math.PI,olat=og.latitude*180/Math.PI,oh=Number(og.height);
+            if(Number.isFinite(olon)&&Number.isFinite(olat)&&Number.isFinite(oh))orbit.push([olon,olat,Math.max(0,oh)*1000]);
+          }
+        }
+        const groundTracks=satelliteTrackVisible&&sat._trackVisible!==false?satelliteGroundTrack(sat):[];
+        satellites.push({id:String(sat.NORAD_CAT_ID),name:String(sat.OBJECT_NAME||'Satellite'),lat,lon,height:Math.max(0,height)*1000,orbit,groundTracks});
+      }catch(error){}
+    });
+    atmosCesiumFrame.contentWindow.postMessage({type:'ATMOS_SATELLITES_UPDATE',satellites},window.location.origin);
+  }
+  function sendCesiumVesselData(){
+    if(!atmosCesiumFrame||!atmosCesiumReady||!map||!mapReady)return;
+    try{
+      const features=map.querySourceFeatures('atmos-vessels-live',{sourceLayer:'vessels'}),seen=new Set(),vessels=[];
+      for(const feature of features){
+        const p=feature.properties||{},coords=feature.geometry&&feature.geometry.coordinates;
+        const id=String(p.mmsi||'');
+        if(!id||seen.has(id)||!Array.isArray(coords)||coords.length<2)continue;
+        const lon=Number(coords[0]),lat=Number(coords[1]);
+        if(!Number.isFinite(lon)||!Number.isFinite(lat)||Math.abs(lon)>180||Math.abs(lat)>90)continue;
+        seen.add(id);
+        vessels.push({id,name:String(p.name||('Vessel '+id)),lat,lon,type:Number(p.type)||0,
+          heading:Number.isFinite(Number(p.hdg))?Number(p.hdg):(Number(p.cog)||0),
+          speed:Number.isFinite(Number(p.sog))?Number(p.sog):null,length:Number.isFinite(Number(p.length))?Number(p.length):null});
+      }
+      atmosCesiumFrame.contentWindow.postMessage({type:'ATMOS_VESSELS_UPDATE',vessels:vessels.slice(0,1500)},window.location.origin);
+    }catch(error){}
+  }
+  let atmosCesiumTrafficTimer=null;
+  function startCesiumTrafficBridge(){
+    sendCesiumSatelliteData();sendCesiumVesselData();
+    if(!atmosCesiumTrafficTimer)atmosCesiumTrafficTimer=setInterval(()=>{
+      if(state.view==='globe'){sendCesiumSatelliteData();sendCesiumVesselData();}
+    },15000);
+  }
   function updateSatelliteGlobe(){
+    sendCesiumSatelliteData();
     if(!window.THREE||!gEarth)return;
     const lib=window.__atmosSatelliteModule,now=new Date();
     satellitesOnGlobe.forEach(sat=>{
@@ -5314,6 +5370,7 @@
     if (event.data.type === 'ATMOS_CESIUM_READY') {
       atmosCesiumReady = true;
       if (atmosCesiumFallbackTimer) { clearTimeout(atmosCesiumFallbackTimer); atmosCesiumFallbackTimer = null; }
+      startCesiumTrafficBridge();
     }
   });
   function enterGlobeMode(up = true) {
@@ -5334,6 +5391,7 @@
     if (!globeFallback) {
       $('globe-container').classList.add('active'); gfCanvas.classList.remove('active');
       initCesiumGlobeFrame();
+      if (atmosCesiumFrame && atmosCesiumReady) startCesiumTrafficBridge();
       if (atmosCesiumFrame && atmosCesiumReady && handoff) {
         const zoom = Number.isFinite(handoff.zoom) ? handoff.zoom : 1.5;
         const height = Math.max(900, Math.min(42000000, 20000000 * Math.pow(2, 1.5 - zoom)));
