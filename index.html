@@ -4060,7 +4060,7 @@
       pts.push({
         type: 'Feature',
         geometry: { type: 'Point', coordinates: [c.lon, c.lat] },
-        properties: { id: c.id, name: c.name, network: c.network, offline: c.offline ? 1 : 0, sel: isSel ? 1 : 0 }
+        properties: { id: c.id, name: c.name, network: c.network, pan: Number.isFinite(Number(c.pan)) ? Number(c.pan) : 0, offline: c.offline ? 1 : 0, sel: isSel ? 1 : 0 }
       });
       if (state.camConesOn && c.pan !== null) {
         const rangeKm = baseKm;
@@ -4078,6 +4078,7 @@
   }
 
   let camLayersAdded = false;
+  let cameraSymbolHandlersMap = null;
   function ensureCameraSymbolLayer() {
     if (!mapReady || !map || !map.getSource('ucsd-cam-pts') || !map.hasImage('atmos-camera-icon')) return;
     if (!map.getLayer('atmos-camera-symbols')) {
@@ -4094,8 +4095,8 @@
         }
       });
     }
-    if (!window.atmosCameraClickBound) {
-      window.atmosCameraClickBound = true;
+    if (cameraSymbolHandlersMap !== map) {
+      cameraSymbolHandlersMap = map;
       map.on('click', 'atmos-camera-symbols', (e) => {
         const f = e.features && e.features[0];
         if (!f) return;
@@ -4106,6 +4107,8 @@
       map.on('mouseleave', 'atmos-camera-symbols', () => { map.getCanvas().style.cursor = ''; });
     }
     map.setLayoutProperty('atmos-camera-symbols', 'visibility', state.camsOn ? 'visible' : 'none');
+    // Keep camera silhouettes above other overlays so they remain easy to spot.
+    try { map.moveLayer('atmos-camera-symbols'); } catch (e) {}
   }
   function addAtmosMapIcon(name, svg) {
     if (!map || map.hasImage(name)) return Promise.resolve();
@@ -4479,10 +4482,17 @@
 
     const vis = state.camsOn ? 'visible' : 'none';
     const coneVis = (state.camsOn && state.camConesOn) ? 'visible' : 'none';
-    // The compact monochrome camera silhouette is the primary marker, matching aircraft.
-    // Retain legacy point layers for style-reload compatibility, but hide their oversized dots.
+    // Keep a restrained point marker as a guaranteed fallback if SVG icons fail to decode.
+    // The monochrome silhouette remains the primary marker.
     if (map.getLayer('ucsd-pts-halo')) map.setLayoutProperty('ucsd-pts-halo', 'visibility', 'none');
-    if (map.getLayer('ucsd-pts-circle')) map.setLayoutProperty('ucsd-pts-circle', 'visibility', 'none');
+    if (map.getLayer('ucsd-pts-circle')) {
+      map.setPaintProperty('ucsd-pts-circle', 'circle-radius', ['interpolate', ['linear'], ['zoom'], 3, 2.2, 7, 2.8, 12, 3.4, 16, 4]);
+      map.setPaintProperty('ucsd-pts-circle', 'circle-color', ['case', ['==', ['get', 'sel'], 1], '#fbbf24', ['==', ['get', 'offline'], 1], '#94a3b8', ['==', ['get', 'network'], 'hpwren'], '#34d399', '#38bdf8']);
+      map.setPaintProperty('ucsd-pts-circle', 'circle-stroke-color', '#071525');
+      map.setPaintProperty('ucsd-pts-circle', 'circle-stroke-width', 1.2);
+      map.setPaintProperty('ucsd-pts-circle', 'circle-opacity', 0.96);
+      map.setLayoutProperty('ucsd-pts-circle', 'visibility', vis);
+    }
     if (map.getLayer('ucsd-cones-fill')) map.setLayoutProperty('ucsd-cones-fill', 'visibility', coneVis);
     if (map.getLayer('ucsd-cones-line')) map.setLayoutProperty('ucsd-cones-line', 'visibility', coneVis);
     // Re-check on every camera refresh so style reloads and late icon loads recover.
