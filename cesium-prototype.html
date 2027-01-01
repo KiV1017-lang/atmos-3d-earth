@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
   <title>ATMOS 3D EARTH · Continuous Globe Prototype</title>
-  <link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.132/Build/Cesium/Widgets/widgets.css">
+  <link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.144/Build/Cesium/Widgets/widgets.css">
   <style>
     :root{color-scheme:dark;font-family:Inter,system-ui,Segoe UI,sans-serif}
     *{box-sizing:border-box}
@@ -36,7 +36,7 @@
     <button id="reset" title="Reset view" aria-label="Reset view">⌂</button>
   </div>
   <div class="hint">Scroll or pinch to zoom continuously. Drag to rotate. No automatic spinning or cinematic camera flights.</div>
-  <script src="https://cesium.com/downloads/cesiumjs/releases/1.132/Build/Cesium/Cesium.js"></script>
+  <script src="https://cesium.com/downloads/cesiumjs/releases/1.144/Build/Cesium/Cesium.js"></script>
   <script>
     (() => {
       const status = document.getElementById('status');
@@ -134,15 +134,40 @@
       viewer.scene.globe.showGroundAtmosphere = true;
       viewer.scene.globe.baseColor = C.Color.fromCssColorString('#071321');
       viewer.scene.backgroundColor = C.Color.fromCssColorString('#020711');
-      viewer.scene.screenSpaceCameraController.inertiaSpin = 0;
-      viewer.scene.screenSpaceCameraController.inertiaTranslate = 0;
-      viewer.scene.screenSpaceCameraController.inertiaZoom = 0;
-      viewer.scene.screenSpaceCameraController.zoomFactor = 2.0;
-      viewer.scene.screenSpaceCameraController.minimumZoomDistance = 900;
-      viewer.scene.screenSpaceCameraController.maximumZoomDistance = 42000000;
-      viewer.scene.screenSpaceCameraController.enableCollisionDetection = false;
-      const initial = C.Cartesian3.fromDegrees(-118.14, 34.58, 18500000);
-      viewer.camera.setView({ destination: initial });
+      const cameraController = viewer.scene.screenSpaceCameraController;
+      cameraController.inertiaSpin = 0;
+      cameraController.inertiaTranslate = 0;
+      cameraController.inertiaZoom = 0;
+      cameraController.zoomFactor = 2.0;
+      cameraController.minimumZoomDistance = 900;
+      cameraController.maximumZoomDistance = 42000000;
+      cameraController.enableCollisionDetection = false;
+
+      // Zoom toward the actual place under the pointer, not the middle of the
+      // screen. This keeps the clicked/hovered map location under the cursor,
+      // the key geographic-anchor behavior people expect from a globe explorer.
+      // The dedicated controller is part of Cesium 1.144; remove wheel zoom
+      // from the legacy controller so the two systems never fight each other.
+      cameraController.zoomEventTypes = [C.CameraEventType.RIGHT_DRAG, C.CameraEventType.PINCH];
+      const pointerZoom = new C.ScreenSpaceZoomCameraController();
+      pointerZoom.usePointerPosition = true;
+      pointerZoom.dampingEnabled = false;
+      pointerZoom.inertiaEnabled = false;
+      pointerZoom.zoomAnimationDuration = 0.16;
+      viewer.addController(pointerZoom);
+
+      // The production map can hand its exact center to this globe using
+      // ?lat=...&lon=...&height=... . Invalid values safely fall back.
+      const params = new URLSearchParams(window.location.search);
+      const clamp = (value, min, max, fallback) => Number.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
+      const startLat = clamp(Number(params.get('lat')), -85, 85, 34.58);
+      const startLon = clamp(Number(params.get('lon')), -180, 180, -118.14);
+      const startHeight = clamp(Number(params.get('height')), 900, 42000000, 18500000);
+      const initial = C.Cartesian3.fromDegrees(startLon, startLat, startHeight);
+      viewer.camera.setView({
+        destination: initial,
+        orientation: { heading: 0, pitch: -C.Math.PI_OVER_TWO, roll: 0 }
+      });
       document.getElementById('zoom-in').addEventListener('click', () => {
         viewer.camera.zoomIn(Math.max(120, viewer.camera.positionCartographic.height * 0.28));
       });
@@ -151,6 +176,19 @@
       });
       document.getElementById('reset').addEventListener('click', () => {
         viewer.camera.setView({ destination: initial, orientation: { heading: 0, pitch: -C.Math.PI_OVER_TWO, roll: 0 } });
+      });
+
+      // Accept live center updates if the prototype is hosted/embedded by ATMOS.
+      // The parent map sends only the geographic center and desired altitude.
+      window.addEventListener('message', event => {
+        if (event.origin !== window.location.origin || !event.data || event.data.type !== 'ATMOS_SET_GLOBE_VIEW') return;
+        const lat = Number(event.data.lat), lon = Number(event.data.lon), height = Number(event.data.height);
+        if (!Number.isFinite(lat) || !Number.isFinite(lon) || !Number.isFinite(height)
+          || Math.abs(lat) > 85 || Math.abs(lon) > 180) return;
+        viewer.camera.setView({
+          destination: C.Cartesian3.fromDegrees(lon, lat, clamp(height, 900, 42000000, startHeight)),
+          orientation: { heading: 0, pitch: -C.Math.PI_OVER_TWO, roll: 0 }
+        });
       });
       const updateStatus = () => {
         const h = viewer.camera.positionCartographic.height;
