@@ -4902,6 +4902,98 @@
     for (let i = 0; i < 4; i++) worker();
   }
 
+  // Progressive regional imagery: keep the global texture lightweight, then
+  // drape a small high-resolution Esri tile patch over the camera-facing region.
+  let gDetailPatch = null, gDetailPatchKey = '', gDetailRequestToken = 0, gDetailLastCheck = 0;
+  function removeGlobeDetailPatch() {
+    gDetailRequestToken++;
+    gDetailPatchKey = '';
+    if (gDetailPatch && gDetailPatch.parent) gDetailPatch.parent.remove(gDetailPatch);
+    if (gDetailPatch) {
+      if (gDetailPatch.geometry) gDetailPatch.geometry.dispose();
+      if (gDetailPatch.material) {
+        if (gDetailPatch.material.map) gDetailPatch.material.map.dispose();
+        gDetailPatch.material.dispose();
+      }
+    }
+    gDetailPatch = null;
+  }
+  function updateGlobeDetailImagery(now = 0) {
+    if (!gEarth || !window.THREE || !gCamera || now - gDetailLastCheck < 180) return;
+    gDetailLastCheck = now;
+    // Hysteresis avoids repeatedly adding/removing the patch at the threshold.
+    if (gCamZ > 2.95) { if (gDetailPatch || gDetailPatchKey) removeGlobeDetailPatch(); return; }
+    if (gCamZ > 2.65) return;
+    const facing = new THREE.Vector3(0, 0, 1).applyQuaternion(gEarth.quaternion.clone().invert()).normalize();
+    const lat = Math.asin(Math.max(-1, Math.min(1, facing.y))) * 180 / Math.PI;
+    const lon = Math.atan2(facing.z, -facing.x) * 180 / Math.PI;
+    const zoom = 5, count = 1 << zoom;
+    const centerX = Math.floor(((lon + 180) / 360) * count);
+    const latRad = Math.max(-85.0511, Math.min(85.0511, lat)) * Math.PI / 180;
+    const mercatorY = (1 - Math.asinh(Math.tan(latRad)) / Math.PI) * 0.5;
+    const centerY = Math.max(0, Math.min(count - 1, Math.floor(mercatorY * count)));
+    const key = zoom + ':' + centerX + ':' + centerY;
+    if (key === gDetailPatchKey) return;
+    gDetailPatchKey = key;
+    const token = ++gDetailRequestToken;
+    const span = 5, startX = centerX - 2, startY = centerY - 2, tileSize = 256;
+    const canvas = document.createElement('canvas');
+    canvas.width = span * tileSize; canvas.height = span * tileSize;
+    const ctx = canvas.getContext('2d');
+    let next = 0, completed = 0, successful = 0;
+    const finish = () => {
+      if (completed !== span * span || token !== gDetailRequestToken) return;
+      if (!successful || !gEarth) { canvas.width = 1; canvas.height = 1; return; }
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace || undefined;
+      texture.anisotropy = Math.min(4, gRenderer && gRenderer.capabilities ? gRenderer.capabilities.getMaxAnisotropy() : 1);
+      texture.needsUpdate = true;
+      const segments = 50, positions = [], uvs = [], indices = [];
+      for (let iy = 0; iy <= segments; iy++) {
+        const v = iy / segments, tileY = startY + v * span;
+        const mercY = tileY / count;
+        const latitude = Math.atan(Math.sinh(Math.PI * (1 - 2 * mercY))) * 180 / Math.PI;
+        const latR = latitude * Math.PI / 180;
+        for (let ix = 0; ix <= segments; ix++) {
+          const u = ix / segments, longitude = ((startX + u * span) / count) * 360 - 180;
+          const phi = (longitude + 180) * Math.PI / 180;
+          const radius = 1.0045;
+          positions.push(-radius * Math.cos(phi) * Math.cos(latR), radius * Math.sin(latR), radius * Math.sin(phi) * Math.cos(latR));
+          uvs.push(u, 1 - v);
+          if (ix < segments && iy < segments) {
+            const a = iy * (segments + 1) + ix, b = a + 1, c = a + segments + 1, d = c + 1;
+            indices.push(a, c, b, b, c, d);
+          }
+        }
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geometry.setIndex(indices); geometry.computeVertexNormals();
+      const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthTest: true, depthWrite: false, side: THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const mesh = new THREE.Mesh(geometry, material); mesh.renderOrder = 1; mesh.userData.atmosDetailKey = key;
+      if (gDetailPatch && gDetailPatch.parent) gDetailPatch.parent.remove(gDetailPatch);
+      if (gDetailPatch) { gDetailPatch.geometry.dispose(); if (gDetailPatch.material.map) gDetailPatch.material.map.dispose(); gDetailPatch.material.dispose(); }
+      gDetailPatch = mesh; gEarth.add(mesh);
+    };
+    const worker = () => {
+      if (next >= span * span || token !== gDetailRequestToken) return;
+      const index = next++, col = index % span, row = Math.floor(index / span);
+      const tileX = ((startX + col) % count + count) % count, tileY = startY + row;
+      if (tileY < 0 || tileY >= count) { completed++; finish(); worker(); return; }
+      const img = new Image(); img.crossOrigin = 'anonymous'; img.decoding = 'async';
+      img.onload = () => {
+        if (token === gDetailRequestToken) {
+          try { ctx.drawImage(img, col * tileSize, row * tileSize, tileSize, tileSize); successful++; } catch (error) {}
+        }
+        completed++; finish(); worker();
+      };
+      img.onerror = () => { completed++; finish(); worker(); };
+      img.src = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${zoom}/${tileY}/${tileX}`;
+    };
+    for (let i = 0; i < 4; i++) worker();
+  }
+
   function buildGlobeSatTex(width) {
     if (!gEarth || gTexBuiltSize >= width) return;
     gTexBuiltSize = width;
@@ -5010,6 +5102,7 @@
     if (gSunLight && gSunDirectionLocal) gSunLight.position.copy(gSunDirectionLocal).applyEuler(gEarth.rotation).multiplyScalar(5);
     if (gClouds) { gClouds.rotation.y = gRotY * 1.12 + 0.3; gClouds.rotation.x = gRotX; }
     gCamera.position.z = gCamZ;
+    updateGlobeDetailImagery(now);
     gRenderer.render(gScene, gCamera);
   }
   function enterGlobeMode(up = true) {
