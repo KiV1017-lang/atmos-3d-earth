@@ -3503,14 +3503,16 @@
       earthquakes:{label:$('health-quakes')?.textContent||'NOT CHECKED',state:recent(earthquakeLastSuccess,1800000)?'ok':(earthquakeLastSuccess?'stale':'unknown')}
     });
   }
-  function updateMapLayerHealth(feedStates={}) {
+  let mapLayerFeedHealth={};
+  function updateMapLayerHealth(feedStates) {
+    if(feedStates)mapLayerFeedHealth={...mapLayerFeedHealth,...feedStates};
     const controls=document.querySelectorAll('#tool-pane-layers [data-win-layer]');
     controls.forEach(button=>{
       const key=button.dataset.winLayer,el=$('layer-health-'+key);
       if(!el)return;
       const enabled=!!(window.atmosToolLayerWindows&&window.atmosToolLayerWindows[key]&&window.atmosToolLayerWindows[key].get());
       if(!enabled){el.textContent='OFF · HIDDEN';el.dataset.state='off';return;}
-      const info=feedStates[key];
+      const info=mapLayerFeedHealth[key];
       if(!info){el.textContent='STATUS NOT TRACKED';el.dataset.state='unknown';return;}
       const label=String(info.label||'STATUS NOT AVAILABLE').split(' · ')[0];
       el.textContent=label;el.dataset.state=info.state||'unknown';
