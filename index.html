@@ -4597,7 +4597,16 @@
         if (state.buildingsOn) toggleBuildings(true);
         updateCameraMapLayers(); updateTelemetry(); ensureEarthquakeMapLayer(); updateEarthquakeMap(); ensureWildfireMapLayer(); updateWildfireMap(); ensureWildfirePerimeterLayer(); updateWildfirePerimeterMap(); ensureFirmsMapLayer(); updateFirmsMap(); ensureRouteMapLayer(); ensureAviationMapLayer(); ensureIssMapLayer(); ensureSatelliteMapLayer();
       });
-      map.on('style.load', () => { try { if (typeof map.setProjection === 'function') map.setProjection({ type: 'globe' }); } catch (error) { noteErr('Globe projection unavailable'); } if (mapReady) { ensureAtmosTrackingIcons(); ensureEarthquakeMapLayer(); updateEarthquakeMap(); ensureWildfireMapLayer(); updateWildfireMap(); ensureWildfirePerimeterLayer(); updateWildfirePerimeterMap(); ensureFirmsMapLayer(); updateFirmsMap(); ensureRouteMapLayer(); ensureAviationMapLayer(); ensureIssMapLayer(); ensureSatelliteMapLayer(); } });
+      map.on('style.load', () => {
+        try { if (typeof map.setProjection === 'function') map.setProjection({ type: 'globe' }); } catch (error) { noteErr('Globe projection unavailable'); }
+        // MapLibre's native globe supports a real shader-based atmospheric rim.
+        // Keep it strongest at planetary scale and fade it before close-up mapping.
+        try {
+          if (typeof map.setSky === 'function') map.setSky({
+            'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 0.96, 7.5, 0]
+          });
+        } catch (error) { noteErr('Globe atmosphere unavailable'); }
+        if (mapReady) { ensureAtmosTrackingIcons(); ensureEarthquakeMapLayer(); updateEarthquakeMap(); ensureWildfireMapLayer(); updateWildfireMap(); ensureWildfirePerimeterLayer(); updateWildfirePerimeterMap(); ensureFirmsMapLayer(); updateFirmsMap(); ensureRouteMapLayer(); ensureAviationMapLayer(); ensureIssMapLayer(); ensureSatelliteMapLayer(); } });
       map.on('move', updateTelemetry);
       // MapLibre's native globe projection keeps the same camera and layers
       // while smoothly morphing between the globe and Mercator at zoom levels.
