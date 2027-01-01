@@ -5024,8 +5024,6 @@
       geometry.setIndex(indices); geometry.computeVertexNormals();
       const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthTest: true, depthWrite: false, side: THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
       const mesh = new THREE.Mesh(geometry, material); mesh.renderOrder = 1; mesh.userData.atmosDetailKey = key;
-      if (gDetailPatch && gDetailPatch.parent) gDetailPatch.parent.remove(gDetailPatch);
-      if (gDetailPatch) { gDetailPatch.geometry.dispose(); if (gDetailPatch.material.map) gDetailPatch.material.map.dispose(); gDetailPatch.material.dispose(); }
       crossfadeGlobePatch(gDetailPatch, mesh); gDetailPatch = mesh;
     };
     const worker = () => {
@@ -5112,8 +5110,6 @@
       geometry.setIndex(indices); geometry.computeVertexNormals();
       const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthTest: true, depthWrite: false, side: THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
       const mesh = new THREE.Mesh(geometry, material); mesh.renderOrder = 1.5; mesh.userData.atmosDetailKey = key;
-      if (gFineDetailPatch && gFineDetailPatch.parent) gFineDetailPatch.parent.remove(gFineDetailPatch);
-      if (gFineDetailPatch) { gFineDetailPatch.geometry.dispose(); if (gFineDetailPatch.material.map) gFineDetailPatch.material.map.dispose(); gFineDetailPatch.material.dispose(); }
       crossfadeGlobePatch(gFineDetailPatch, mesh); gFineDetailPatch = mesh;
     };
     const worker = () => {
