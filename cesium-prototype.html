@@ -12,6 +12,9 @@
     #earth{position:absolute;inset:0}
     .cesium-viewer-bottom{left:12px!important;right:auto!important;bottom:8px!important}
     .cesium-widget-credits{font-size:10px!important;opacity:.78}
+    body.embed .topbar,body.embed .controls,body.embed .hint{display:none!important}
+    body.embed .cesium-viewer-bottom{bottom:4px!important;left:8px!important}
+    body.embed .cesium-widget-credits{font-size:9px!important}
     .topbar{position:absolute;z-index:5;top:14px;left:14px;right:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none}
     .brand,.status{background:rgba(7,16,27,.82);border:1px solid rgba(145,180,210,.18);border-radius:12px;padding:10px 13px;backdrop-filter:blur(12px);box-shadow:0 8px 28px #0005}
     .brand{font-size:13px;font-weight:750;letter-spacing:.13em;color:#e7f2ff}
@@ -39,6 +42,7 @@
   <script src="https://cesium.com/downloads/cesiumjs/releases/1.144/Build/Cesium/Cesium.js"></script>
   <script>
     (() => {
+      document.body.classList.toggle('embed', new URLSearchParams(window.location.search).has('embed'));
       const status = document.getElementById('status');
       if (!window.Cesium) {
         status.textContent = 'CesiumJS failed to load';
@@ -143,18 +147,47 @@
       cameraController.maximumZoomDistance = 42000000;
       cameraController.enableCollisionDetection = false;
 
-      // Zoom toward the actual place under the pointer, not the middle of the
-      // screen. This keeps the clicked/hovered map location under the cursor,
-      // the key geographic-anchor behavior people expect from a globe explorer.
-      // The dedicated controller is part of Cesium 1.144; remove wheel zoom
-      // from the legacy controller so the two systems never fight each other.
+      // Keep wheel zoom anchored to the exact geographic point beneath the
+      // cursor. Cesium's stock wheel zoom moves toward screen center, so handle
+      // wheel input ourselves and translate along the cursor's world-space ray.
+      // Pinch and right-drag remain handled by Cesium for touch/alternate input.
       cameraController.zoomEventTypes = [C.CameraEventType.RIGHT_DRAG, C.CameraEventType.PINCH];
-      const pointerZoom = new C.ScreenSpaceZoomCameraController();
-      pointerZoom.usePointerPosition = true;
-      pointerZoom.dampingEnabled = false;
-      pointerZoom.inertiaEnabled = false;
-      pointerZoom.zoomAnimationDuration = 0.16;
-      viewer.addController(pointerZoom);
+      const globeCanvas = viewer.scene.canvas;
+      const anchoredWheelZoom = event => {
+        if (!event || !Number.isFinite(event.deltaY) || event.deltaY === 0) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const rect = globeCanvas.getBoundingClientRect();
+        const pointer = new C.Cartesian2(event.clientX - rect.left, event.clientY - rect.top);
+        const ray = viewer.camera.getPickRay(pointer);
+        if (!ray) return;
+        const scene = viewer.scene;
+        let target = scene.pickPositionSupported ? scene.pickPosition(pointer) : undefined;
+        if (!C.defined(target)) target = scene.globe.pick(ray, scene);
+        if (!C.defined(target)) target = viewer.camera.pickEllipsoid(pointer, scene.globe.ellipsoid);
+        if (!C.defined(target)) {
+          const fallbackStep = Math.min(viewer.camera.positionCartographic.height * 0.22, 2500000);
+          viewer.camera.moveForward(event.deltaY < 0 ? fallbackStep : -fallbackStep);
+          return;
+        }
+        const offset = C.Cartesian3.subtract(target, viewer.camera.position, new C.Cartesian3());
+        const distance = C.Cartesian3.magnitude(offset);
+        if (!Number.isFinite(distance) || distance < 1) return;
+        const exponent = Math.max(-0.65, Math.min(0.65, event.deltaY * 0.0012));
+        const desiredDistance = distance * Math.exp(exponent);
+        let moveDistance = distance - desiredDistance;
+        if (moveDistance > 0) {
+          moveDistance = Math.min(moveDistance, Math.max(0, viewer.camera.positionCartographic.height - 900), distance * 0.65);
+        } else {
+          moveDistance = Math.max(moveDistance, -distance * 0.65);
+        }
+        if (Math.abs(moveDistance) < 0.01) return;
+        viewer.camera.move(ray.direction, moveDistance);
+      };
+      globeCanvas.addEventListener('wheel', anchoredWheelZoom, { passive: false, capture: true });
+      window.addEventListener('beforeunload', () => {
+        globeCanvas.removeEventListener('wheel', anchoredWheelZoom, true);
+      }, { once: true });
 
       // The production map can hand its exact center to this globe using
       // ?lat=...&lon=...&height=... . Invalid values safely fall back.
@@ -177,12 +210,17 @@
       };
       const startLat = clamp(readNumber('lat', savedMapView ? Number(savedMapView.lat) : 34.58), -85, 85, 34.58);
       const startLon = clamp(readNumber('lon', savedMapView ? Number(savedMapView.lon) : -118.14), -180, 180, -118.14);
-      const startHeight = clamp(readNumber('height', 18500000), 900, 42000000, 18500000);
+      const mapZoom = savedMapView && Number.isFinite(Number(savedMapView.zoom)) ? Number(savedMapView.zoom) : null;
+      const mapMatchedHeight = mapZoom === null ? 18500000 : 20000000 * Math.pow(2, 1.5 - mapZoom);
+      const startHeight = clamp(readNumber('height', mapMatchedHeight), 900, 42000000, 18500000);
       const initial = C.Cartesian3.fromDegrees(startLon, startLat, startHeight);
       viewer.camera.setView({
         destination: initial,
         orientation: { heading: 0, pitch: -C.Math.PI_OVER_TWO, roll: 0 }
       });
+      if (window.parent !== window) {
+        window.parent.postMessage({ type: 'ATMOS_CESIUM_READY' }, window.location.origin);
+      }
       document.getElementById('zoom-in').addEventListener('click', () => {
         viewer.camera.zoomIn(Math.max(120, viewer.camera.positionCartographic.height * 0.28));
       });
