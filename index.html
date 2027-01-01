@@ -2333,7 +2333,7 @@
     flyoutClose.addEventListener('click',closeFlyout);
     railToggle.addEventListener('click',()=>{if(flyout.hidden){const first=rail.querySelector('.dock-rail-btn');if(first)first.click();railToggle.setAttribute('aria-expanded','true');}else closeFlyout();});
     $('dock-settings-open')?.addEventListener('click',()=>{closeFlyout();openToolWindow('interface');});
-    $('dock-search-open')?.addEventListener('click',()=>{closeFlyout();const input=$('search-input');if(input){input.focus({preventScroll:true});input.scrollIntoView({block:'nearest',behavior:'smooth'});}});
+    $('dock-search-open')?.addEventListener('click',()=>{closeFlyout();const input=$('search-input');if(input)window.setTimeout(()=>input.focus(),0);});
     $('dock-account-open')?.addEventListener('click',()=>showToast('Account sign-in is not connected yet. Account access will be added when authentication is ready.'));
     // Real map-layer switches share persisted visibility state and reapply after style/source changes.
     const ATMOS_LAYER_VISIBILITY_KEY='atmos3d_layer_visibility_v1';
