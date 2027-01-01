@@ -114,7 +114,7 @@
         fullscreenButton: false,
         geocoder: false,
         homeButton: false,
-        infoBox: false,
+        infoBox: true,
         navigationHelpButton: false,
         sceneModePicker: false,
         selectionIndicator: false,
@@ -218,9 +218,6 @@
         destination: initial,
         orientation: { heading: 0, pitch: -C.Math.PI_OVER_TWO, roll: 0 }
       });
-      if (window.parent !== window) {
-        window.parent.postMessage({ type: 'ATMOS_CESIUM_READY' }, window.location.origin);
-      }
       document.getElementById('zoom-in').addEventListener('click', () => {
         viewer.camera.zoomIn(Math.max(120, viewer.camera.positionCartographic.height * 0.28));
       });
@@ -229,6 +226,88 @@
       });
       document.getElementById('reset').addEventListener('click', () => {
         viewer.camera.setView({ destination: initial, orientation: { heading: 0, pitch: -C.Math.PI_OVER_TWO, roll: 0 } });
+      });
+
+      // Live satellite and AIS overlays are supplied by ATMOS from its existing
+      // SGP4/CelesTrak and Open Waters feeds. No synthetic positions are generated.
+      const satelliteEntities = new Map();
+      const vesselEntities = new Map();
+      const satelliteColors = ['#67e8f9','#e879f9','#fbbf24','#86efac','#fb923c','#93c5fd','#c4b5fd','#ffffff'].map(value=>C.Color.fromCssColorString(value));
+      function removeSatelliteOverlay() {
+        for (const entity of satelliteEntities.values()) viewer.entities.remove(entity);
+        satelliteEntities.clear();
+      }
+      function updateSatelliteOverlay(items) {
+        removeSatelliteOverlay();
+        for (let i=0;i<items.length;i++) {
+          const sat=items[i];if(!sat||!Number.isFinite(sat.lat)||!Number.isFinite(sat.lon)||!Number.isFinite(sat.height))continue;
+          const color=satelliteColors[i%satelliteColors.length];
+          const marker=viewer.entities.add({
+            id:'atmos-satellite-'+String(sat.id),
+            position:C.Cartesian3.fromDegrees(sat.lon,sat.lat,sat.height),
+            point:{pixelSize:8,color,outlineColor:C.Color.WHITE,outlineWidth:1,disableDepthTestDistance:Number.POSITIVE_INFINITY},
+            label:{text:String(sat.name||'Satellite'),font:'10px sans-serif',fillColor:C.Color.WHITE,outlineColor:C.Color.BLACK,outlineWidth:3,style:C.LabelStyle.FILL_AND_OUTLINE,pixelOffset:new C.Cartesian2(0,-13),scaleByDistance:new C.NearFarScalar(100000,1,5000000,0.45),distanceDisplayCondition:new C.DistanceDisplayCondition(0,6500000)},
+            description:'Live propagated satellite position<br>NORAD: '+escapeHtml(sat.id)+'<br>Orbital altitude: '+Math.round(sat.height/1000).toLocaleString()+' km'
+          });
+          satelliteEntities.set('marker-'+sat.id,marker);
+          if(Array.isArray(sat.orbit)&&sat.orbit.length>1){
+            const coords=sat.orbit.flatMap(p=>[p[0],p[1],p[2]]);
+            const line=viewer.entities.add({id:'atmos-satellite-orbit-'+sat.id,polyline:{positions:C.Cartesian3.fromDegreesArrayHeights(coords),width:1.5,material:color.withAlpha(0.68),arcType:C.ArcType.NONE}});
+            satelliteEntities.set('orbit-'+sat.id,line);
+          }
+          if(Array.isArray(sat.groundTracks))sat.groundTracks.forEach((segment,j)=>{
+            if(!Array.isArray(segment)||segment.length<2)return;
+            const coords=segment.flatMap(p=>[p[0],p[1],1200]);
+            const line=viewer.entities.add({id:'atmos-satellite-ground-'+sat.id+'-'+j,polyline:{positions:C.Cartesian3.fromDegreesArrayHeights(coords),width:1,material:color.withAlpha(0.42),arcType:C.ArcType.NONE}});
+            satelliteEntities.set('ground-'+sat.id+'-'+j,line);
+          });
+        }
+      }
+      const vesselShapes={
+        generic:'<path d="M32 2 39 18 45 33 56 52 50 61H14L8 52 19 33 25 18Z"/><path d="M24 30h16v13H24zM27 22h10v8H27z" fill="#152331"/>',
+        cargo:'<path d="M32 2 40 19 47 36 57 53 50 61H14L7 53 17 36 24 19Z"/><path d="M16 30h13v10H16zM34 30h14v10H34zM18 43h14v8H18zM35 43h14v8H35z" fill="#152331"/>',
+        tanker:'<path d="M32 2 40 20 47 37 57 53 50 61H14L7 53 17 37 24 20Z"/><path d="M18 28Q32 22 46 28L49 47Q32 53 15 47Z" fill="none" stroke="#152331" stroke-width="3"/>',
+        passenger:'<path d="M32 2 40 20 47 37 57 53 50 61H14L7 53 17 37 24 20Z"/><path d="M20 25h24v27H20z" fill="#152331"/><path d="M23 29h4v5h-4zm8 0h4v5h-4zm8 0h3v5h-3zM23 38h4v5h-4zm8 0h4v5h-4zm8 0h3v5h-3z" fill="#e8f1f8"/>',
+        fishing:'<path d="M32 4 39 21 47 38 56 53 49 61H15L8 53 17 38 25 21Z"/><path d="M32 7v32M32 17 16 34M32 22 49 36" fill="none" stroke="#152331" stroke-width="2.5"/>',
+        sail:'<path d="M31 6 37 50H12Z"/><path d="M37 22 54 50H39Z"/><path d="M32 5v49M9 53h48l-6 8H16Z" fill="none" stroke="#152331" stroke-width="2.5"/>',
+        tug:'<path d="M32 4 40 21 47 38 56 53 49 61H15L8 53 17 38 25 21Z"/><path d="M22 35h20v14H22zM25 26h14v9H25zM28 19h8v7h-8z" fill="#152331"/>',
+        fast:'<path d="M32 3 43 25 52 45 58 56H6l6-11 9-20Z"/><path d="M24 31h16v13H24z" fill="#152331"/>',
+        service:'<path d="M32 3 40 20 47 37 56 53 50 61H14L8 53 17 37 24 20Z"/><path d="M22 32h20v18H22zM27 23h10v9H27z" fill="#152331"/>'
+      };
+      const vesselIconFor=type=>{
+        const code=Number(type),kind=code>=70&&code<=79?'cargo':code>=80&&code<=89?'tanker':code>=60&&code<=69?'passenger':code===30?'fishing':code===36?'sail':code===31||code===32||code===52?'tug':code>=40&&code<=49?'fast':code>=50&&code<=59?'service':'generic';
+        const svg='<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><g fill="#e8f1f8" stroke="#e8f1f8" stroke-width="1.2" stroke-linejoin="round">'+vesselShapes[kind]+'</g></svg>';
+        return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+      };
+      function updateVesselOverlay(items) {
+        const visible=new Set(),now=Date.now();
+        for(const v of items){
+          if(!v||!v.id||!Number.isFinite(v.lat)||!Number.isFinite(v.lon))continue;
+          visible.add(String(v.id));
+          const id=String(v.id),heading=Number.isFinite(v.heading)?v.heading:0;
+          let entity=vesselEntities.get(id);
+          if(!entity){
+            entity=viewer.entities.add({id:'atmos-vessel-'+id,position:C.Cartesian3.fromDegrees(v.lon,v.lat),
+              billboard:{image:vesselIconFor(v.type),width:19,height:19,rotation:-C.Math.toRadians(heading),alignedAxis:C.Cartesian3.ZERO,scaleByDistance:new C.NearFarScalar(50000,1,2500000,0.48)},
+              label:{text:String(v.name||('Vessel '+id)),font:'10px sans-serif',fillColor:C.Color.WHITE,outlineColor:C.Color.BLACK,outlineWidth:3,style:C.LabelStyle.FILL_AND_OUTLINE,pixelOffset:new C.Cartesian2(0,-13),scaleByDistance:new C.NearFarScalar(30000,1,900000,0.4),distanceDisplayCondition:new C.DistanceDisplayCondition(0,1400000)},
+              description:'Live AIS vessel report<br>Name: '+escapeHtml(v.name||'Unavailable')+'<br>MMSI: '+escapeHtml(id)+'<br>AIS class: '+escapeHtml(v.type||'Unavailable')+'<br>Speed: '+(Number.isFinite(v.speed)?v.speed.toFixed(1)+' kn':'Unavailable')+'<br>Length: '+(Number.isFinite(v.length)?v.length+' m':'Unavailable')+'<br>Source: Open Waters AIS'});
+            entity._atmosVesselType=Number(v.type);vesselEntities.set(id,entity);
+          }else{
+            entity.position=C.Cartesian3.fromDegrees(v.lon,v.lat);
+            if(entity._atmosVesselType!==Number(v.type)){entity.billboard.image=vesselIconFor(v.type);entity._atmosVesselType=Number(v.type);}
+            entity.billboard.rotation=-C.Math.toRadians(heading);
+            entity.label.text=String(v.name||('Vessel '+id));
+          }
+          entity._atmosLastSeen=now;
+        }
+        for(const [id,entity] of vesselEntities){
+          if(!visible.has(id)&&now-(entity._atmosLastSeen||0)>120000){viewer.entities.remove(entity);vesselEntities.delete(id);}
+        }
+      }
+      window.addEventListener('message',event=>{
+        if(event.origin!==window.location.origin||!event.data)return;
+        if(event.data.type==='ATMOS_SATELLITES_UPDATE'&&Array.isArray(event.data.satellites))updateSatelliteOverlay(event.data.satellites);
+        if(event.data.type==='ATMOS_VESSELS_UPDATE'&&Array.isArray(event.data.vessels))updateVesselOverlay(event.data.vessels);
       });
 
       // Accept live center updates if the prototype is hosted/embedded by ATMOS.
@@ -243,12 +322,28 @@
           orientation: { heading: 0, pitch: -C.Math.PI_OVER_TWO, roll: 0 }
         });
       });
+      if (window.parent !== window) {
+        window.parent.postMessage({ type: 'ATMOS_CESIUM_READY' }, window.location.origin);
+      }
       const updateStatus = () => {
         const h = viewer.camera.positionCartographic.height;
         const view = h > 10000000 ? 'SPACE VIEW' : h > 1500000 ? 'GLOBAL VIEW' : h > 150000 ? 'REGIONAL VIEW' : 'LOCAL VIEW';
         status.textContent = view + ' · ' + terrainState + ' · ' + aircraftState;
       };
       viewer.camera.changed.addEventListener(updateStatus);
+      let parentCenterTimer=null;
+      viewer.camera.changed.addEventListener(()=>{
+        if(window.parent===window)return;
+        if(parentCenterTimer)clearTimeout(parentCenterTimer);
+        parentCenterTimer=setTimeout(()=>{
+          const canvas=viewer.scene.canvas,center=new C.Cartesian2(canvas.clientWidth/2,canvas.clientHeight/2);
+          const surface=viewer.camera.pickEllipsoid(center,viewer.scene.globe.ellipsoid);
+          if(!C.defined(surface))return;
+          const carto=C.Cartographic.fromCartesian(surface),height=viewer.camera.positionCartographic.height;
+          const zoom=1.5-Math.log2(Math.max(900,height)/20000000);
+          window.parent.postMessage({type:'ATMOS_GLOBE_CENTER',lat:C.Math.toDegrees(carto.latitude),lon:C.Math.toDegrees(carto.longitude),zoom},window.location.origin);
+        },450);
+      });
 
       // Reuse ATMOS's existing locally saved ADS-B proxy URL. No new API key
       // or fabricated traffic: aircraft appear only when a real feed responds.
