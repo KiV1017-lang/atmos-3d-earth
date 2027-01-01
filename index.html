@@ -4739,7 +4739,7 @@
 
       const bc = document.createElement('canvas'); bc.width = 1024; bc.height = 512; drawEquirectOfflineBase(bc.getContext('2d'), 1024, 512);
       const bt = new THREE.CanvasTexture(bc); bt.colorSpace = THREE.SRGBColorSpace || undefined;
-      gEarth = new THREE.Mesh(new THREE.SphereGeometry(1, 256, 128), new THREE.MeshPhongMaterial({ map: bt, specular: 0x224466, shininess: 14 }));
+      gEarth = new THREE.Mesh(new THREE.SphereGeometry(1, 512, 256), new THREE.MeshPhongMaterial({ map: bt, specular: 0x224466, shininess: 14 }));
       gEarth.rotation.order = 'YXZ'; gScene.add(gEarth); buildGlobeTerrain();
       // Avoid synthetic random cloud blobs: the satellite imagery already
       // contains observed cloud formations. Keep the atmosphere as a thin rim.
@@ -4805,7 +4805,7 @@
       let pixels;
       try { pixels = ctx.getImageData(0, 0, sourceSize, sourceSize).data; }
       catch (error) { setDiag('globe', 'Elevation blocked · smooth Earth', 'warn'); return; }
-      const geometry = new THREE.SphereGeometry(1, 256, 128);
+      const geometry = new THREE.SphereGeometry(1, 512, 256);
       const positions = geometry.getAttribute('position');
       const uvs = geometry.getAttribute('uv');
       const heights = new Float32Array(positions.count);
