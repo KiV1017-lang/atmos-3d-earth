@@ -1209,7 +1209,7 @@
         <div class="section">
           <div class="section-label"><span>View Mode</span></div>
           <div class="seg-row">
-            <button class="pill-btn active" id="btn-view-map">Satellite 3D</button>
+            <button class="pill-btn active" id="btn-view-map">Continuous Earth</button>
             <button class="pill-btn" id="btn-view-globe">Orbital Globe</button>
             <button class="pill-btn" id="btn-sync-center" title="Fetch live weather for current view center">Sync Center</button>
           </div>
@@ -4576,7 +4576,7 @@
       });
       if (typeof map.setPixelRatio === 'function') map.setPixelRatio(Math.min(window.devicePixelRatio || 1, QUALITY_PRESETS[state.quality].dpr));
       map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
-      state.mapEngine = 'maplibre'; setDiag('map', 'MapLibre 3D', 'ok');
+      state.mapEngine = 'maplibre'; setDiag('map', 'MapLibre Globe', 'ok');
       map.getCanvas().addEventListener('webglcontextlost', (e) => { e.preventDefault(); activateMapFallback('WebGL context lost — switched to 2D map'); });
       map.on('sourcedata', (e) => {
         if (e.sourceId === 'esri-sat' && e.isSourceLoaded && !state.satOk) { state.satOk = true; setDiag('sat', 'Esri Live', 'ok'); }
@@ -4597,31 +4597,13 @@
         if (state.buildingsOn) toggleBuildings(true);
         updateCameraMapLayers(); updateTelemetry(); ensureEarthquakeMapLayer(); updateEarthquakeMap(); ensureWildfireMapLayer(); updateWildfireMap(); ensureWildfirePerimeterLayer(); updateWildfirePerimeterMap(); ensureFirmsMapLayer(); updateFirmsMap(); ensureRouteMapLayer(); ensureAviationMapLayer(); ensureIssMapLayer(); ensureSatelliteMapLayer();
       });
-      map.on('style.load', () => { if (mapReady) { ensureAtmosTrackingIcons(); ensureEarthquakeMapLayer(); updateEarthquakeMap(); ensureWildfireMapLayer(); updateWildfireMap(); ensureWildfirePerimeterLayer(); updateWildfirePerimeterMap(); ensureFirmsMapLayer(); updateFirmsMap(); ensureRouteMapLayer(); ensureAviationMapLayer(); ensureIssMapLayer(); ensureSatelliteMapLayer(); } });
+      map.on('style.load', () => { try { if (typeof map.setProjection === 'function') map.setProjection({ type: 'globe' }); } catch (error) { noteErr('Globe projection unavailable'); } if (mapReady) { ensureAtmosTrackingIcons(); ensureEarthquakeMapLayer(); updateEarthquakeMap(); ensureWildfireMapLayer(); updateWildfireMap(); ensureWildfirePerimeterLayer(); updateWildfirePerimeterMap(); ensureFirmsMapLayer(); updateFirmsMap(); ensureRouteMapLayer(); ensureAviationMapLayer(); ensureIssMapLayer(); ensureSatelliteMapLayer(); } });
       map.on('move', updateTelemetry);
-      const checkAutomaticGlobeTransition = () => {
-        if (!map || !mapReady) return;
-        const zoom = map.getZoom();
-        // Re-arm only after the user has deliberately zoomed back into the map.
-        if (globeAutoZoomLock) {
-          if (zoom > 2.2) globeAutoZoomLock = false;
-          return;
-        }
-        if (state.view === 'map' && zoom <= 1.5) {
-          const center = map.getCenter();
-          state.lat = center.lat; state.lon = center.lng; state.zoom = zoom;
-          state.pitch = map.getPitch(); state.bearing = map.getBearing();
-          enterGlobeMode(false);
-          showToast('Global view · 3D orbital globe');
-        }
-      };
-      // Listen to zoom itself, not only moveend: other moveend work can fail
-      // independently, and touch-wheel zoom should switch as soon as the threshold is crossed.
-      map.on('zoom', checkAutomaticGlobeTransition);
+      // MapLibre's native globe projection keeps the same camera and layers
+      // while smoothly morphing between the globe and Mercator at zoom levels.
       map.on('moveend', () => {
         const c = map.getCenter();
         state.lat = c.lat; state.lon = c.lng; state.zoom = map.getZoom(); state.pitch = map.getPitch(); state.bearing = map.getBearing();
-        checkAutomaticGlobeTransition();
         writeHash(); if (state.drawerTab === 'cams') renderActiveCamInfo(); renderNearbyCameras(); autoFetchIfMovedFar(c.lat, c.lng); refreshAtmosAircraft(true);
       });
     } catch (err) {
@@ -4736,7 +4718,6 @@
       state.zoom = Math.max(0.5, Math.min(18.8, state.zoom - e.deltaY * 0.002));
       if (globeAutoZoomLock && state.zoom > 2.2) globeAutoZoomLock = false;
       drawFallbackMap(); writeHash();
-      if (!globeAutoZoomLock && state.zoom <= 1.5) { enterGlobeMode(false); showToast('Global view · 3D orbital globe'); }
     }, { passive: false });
   }
 
@@ -5411,7 +5392,7 @@
   }
   function exitGlobeMode() {
     state.view = 'map'; globeAutoZoomLock = true; $('globe-container').classList.remove('active'); gfCanvas.classList.remove('active'); $('globe-hint').classList.remove('show');
-    $('btn-view-map').textContent = 'Satellite 3D'; $('btn-view-map').classList.add('active'); $('btn-view-globe').classList.remove('active');
+    $('btn-view-map').textContent = 'Continuous Earth'; $('btn-view-map').classList.add('active'); $('btn-view-globe').classList.remove('active');
     if (globeRaf) { cancelAnimationFrame(globeRaf); globeRaf = null; }
     if (mapFallbackActive) { $('fb-zoom').classList.add('show'); drawFallbackMap(); }
     writeHash();
@@ -5741,7 +5722,6 @@
     $('btn-fb-zout').addEventListener('click', () => {
       state.zoom = Math.max(0.5, state.zoom - 1);
       drawFallbackMap(); writeHash();
-      if (!globeAutoZoomLock && state.zoom <= 1.5) { enterGlobeMode(false); showToast('Global view · 3D orbital globe'); }
     });
 
     const bindSwitch = (id, fn) => {
@@ -5904,8 +5884,8 @@
     loadUcsdCameras();
 
     const [mlOk] = await Promise.all([
-      loadCss(['https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css', 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css'])
-        .then(() => loadScript(['https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js', 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js'], () => !!window.maplibregl)),
+      loadCss(['https://cdn.jsdelivr.net/npm/maplibre-gl@5.0.1/dist/maplibre-gl.css', 'https://unpkg.com/maplibre-gl@5.0.1/dist/maplibre-gl.css'])
+        .then(() => loadScript(['https://cdn.jsdelivr.net/npm/maplibre-gl@5.0.1/dist/maplibre-gl.js', 'https://unpkg.com/maplibre-gl@5.0.1/dist/maplibre-gl.js'], () => !!window.maplibregl)),
       loadScript(['https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js', 'https://unpkg.com/three@0.160.0/build/three.min.js'], () => !!window.THREE)
     ]);
 
