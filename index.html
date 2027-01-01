@@ -2133,37 +2133,46 @@
 
 
   const ATMOS_TOOL_INVENTORY = [
+    ["CAMERAS","cams",[
+      ["Live Cameras","▣","cams"],["Camera View","▣","cams"],["Camera Sources","⌁","cams"],
+      ["Observation","◎","cams"],["Camera Search","⌕","cams"],["Camera Grid","▦",null],
+      ["Live Data","◉",null],["Notifications","♢",null]
+    ]],
+    ["FLIGHTS","aviation",[
+      ["Aircraft","✈","aviation"],["Departures","↗",null],["Arrivals","↘",null],
+      ["Flight Radar","◉","aviation"],["Airports","▦","aviation"],["Flight Paths","⌁",null]
+    ]],
+    ["BOATS","boats",[
+      ["Vessels","🚢","aviation"]
+    ]],
     ["WEATHER","weather",[
       ["Weather","☁","weather"],["Forecast","▥","forecast"],["Radar","◉","radar"],["Storms","ϟ","effects"],
       ["Wind","≋","wxdetails"],["Temperature","°","wxdetails"],["Clouds","☁","wxdetails"],["Rainfall","☂","wxdetails"],
       ["Snow","❄","wxdetails"],["UV Index","☀","wxdetails"],["Weather Alerts","⚠","alerts"],["Saved Cities","⌂","weather"]
     ]],
-    ["ENVIRONMENT","environment",[
-      ["Wildfires","♨","wildfires"],["Satellite Fire Detections","◉","firms"],["Earthquakes","〰","earthquakes"],
-      ["Air Quality","◌","airquality"],["Ocean Conditions","≈",null],["Tsunami Alerts","⚠",null],
-      ["Volcanoes","♨",null],["Environment","♧",null],["Climate","◒",null],["Severe Events","⚠",null]
+    ["SATELLITES","satellites",[
+      ["Space Tracker","✦","space"],["Satellites","⌁","space"],["ISS Tracker","⌖","space"]
     ]],
-    ["AVIATION & MARINE","aviation",[
-      ["Aircraft","✈","aviation"],["Vessels","🚢","aviation"],["Departures","↗",null],["Arrivals","↘",null],
-      ["Flight Radar","◉","aviation"],["Airports","▦","aviation"],["Flight Paths","⌁",null]
-    ]],
-    ["SPACE","space",[
-      ["Space Tracker","✦","space"],["Satellites","⌁","space"],["ISS Tracker","⌖","space"],
+    ["ASTRONOMY","astronomy",[
       ["Sky Viewer","✧",null],["Moon","☾",null],["Sun","☼",null],["Planets","◎",null],
       ["Space Images","▧",null],["Astronomy Events","✧","space"]
+    ]],
+    ["HAZARDS","hazards",[
+      ["Wildfires","♨","wildfires"],["Satellite Fire Detections","◉","firms"],["Earthquakes","〰","earthquakes"],
+      ["Tsunami Alerts","⚠",null],["Volcanoes","♨",null],["Severe Events","⚠",null]
     ]],
     ["EARTH","map",[
       ["Map","⌖","map"],["3D Earth","🌐","earth"],["Satellite View","▧","earth"],["Map Layers","▤","layers"],
       ["Navigation","➤","map"],["Locations","⌖","map"],["Routes","⇢","routes"],["Compass","✥","map"],["Full Screen","⛶","interface"]
     ]],
-    ["MONITORING","cams",[
-      ["Live Cameras","▣","cams"],["Camera View","▣","cams"],["Camera Sources","⌁","cams"],
-      ["Observation","◎","cams"],["Camera Search","⌕","cams"],["Camera Grid","▦",null],
-      ["Live Data","◉",null],["Notifications","♢",null]
+    ["ENVIRONMENT","environment",[
+      ["Air Quality","◌","airquality"],["Ocean Conditions","≈",null],["Environment","♧",null],["Climate","◒",null]
     ]],
-    ["UTILITIES","data",[
+    ["INTELLIGENCE","intelligence",[
       ["Charts","▥","wxdetails"],["Data Sources","⌘","performance"],["Downloads","⇩",null],
-      ["History","◷",null],["Reports","▤",null],["Research","⌕",null],["Saved Items","☆",null],
+      ["History","◷",null],["Reports","▤",null],["Research","⌕",null],["Saved Items","☆",null]
+    ]],
+    ["SYSTEM","system",[
       ["Settings","⚙","interface"],["Interface","▦","interface"],["Performance","◌","performance"],
       ["Layouts","▤","interface"],["Themes","◐","interface"],["Move Icons","✥","interface"],
       ["Display","▣","interface"],["Shortcuts","⌘","interface"],["About","ⓘ","interface"]
@@ -2310,7 +2319,7 @@
     if(workspaceControls&&panes.interface&&!workspaceControls.dataset.moved){workspaceControls.dataset.moved='1';const heading=document.createElement('div');heading.className='section-label';heading.textContent='WORKSPACE & LAYOUT';panes.interface.appendChild(heading);panes.interface.appendChild(workspaceControls);}
     // Build a true icon-only category rail. The existing tool inventory remains the source of truth.
     const rail=$('dock-rail'),flyout=$('dock-flyout'),flyoutTitle=$('dock-flyout-title'),flyoutClose=$('dock-flyout-close'),railToggle=$('dock-toggle');
-    const railIcons={'WEATHER':'☁','ENVIRONMENT':'🌿','AVIATION & MARINE':'✈','SPACE':'🪐','EARTH':'🌍','MONITORING':'◉','UTILITIES':'⚙'};
+    const railIcons={'CAMERAS':'📷','FLIGHTS':'✈','BOATS':'🚢','WEATHER':'☁','SATELLITES':'🛰','ASTRONOMY':'🌌','HAZARDS':'⚠','EARTH':'🌍','ENVIRONMENT':'🌿','INTELLIGENCE':'📊','SYSTEM':'⚙'};
     let activeDockCategory='';
     const categories=Array.from(dock.querySelectorAll('.dock-category'));
     categories.forEach((section,index)=>{
