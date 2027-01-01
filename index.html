@@ -4212,6 +4212,7 @@
       map.on('mouseleave','atmos-camera-symbols',()=>{map.getCanvas().style.cursor='';});
       map.setLayoutProperty('atmos-camera-symbols','visibility',state.camsOn?'visible':'none');
     }
+    applyPlanetaryViewMode();
   }
 
   let atmosAircraftTimer = null;
