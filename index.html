@@ -2832,7 +2832,7 @@
       window.atmosPlanetaryLayerVisibility=window.atmosPlanetaryLayerVisibility||new Map();
       const keep=new Set(['atmos-live-satellite-halo','atmos-live-satellite-points','atmos-live-satellite-labels']);
       (map.getStyle()?.layers||[]).forEach(layer=>{
-        if(keep.has(layer.id)||(!layer.id.startsWith('atmos-')&&layer.type!=='symbol'))return;
+        if(keep.has(layer.id)||(!layer.id.startsWith('atmos-')&&!layer.id.startsWith('ucsd-')&&layer.type!=='symbol'))return;
         if(active){
           if(!window.atmosPlanetaryLayerVisibility.has(layer.id))window.atmosPlanetaryLayerVisibility.set(layer.id,map.getLayoutProperty(layer.id,'visibility')||'visible');
           map.setLayoutProperty(layer.id,'visibility','none');
@@ -4313,7 +4313,7 @@
     const { ptsFc, conesFc } = buildCamGeoJson();
     // A MapLibre style/basemap reload destroys custom sources and layers. Never
     // trust the cached flag unless the actual camera layer still exists.
-    if (camLayersAdded && (!map.getSource('ucsd-cam-pts') || !map.getSource('ucsd-cam-cones') || !map.getLayer('ucsd-pts-circle') || !map.getLayer('ucsd-cones-fill') || !map.getLayer('ucsd-cones-line'))) camLayersAdded = false;
+    if (camLayersAdded && (!map.getSource('ucsd-cam-pts') || !map.getSource('ucsd-cam-cones') || !map.getLayer('ucsd-pts-halo') || !map.getLayer('ucsd-pts-circle') || !map.getLayer('ucsd-cones-fill') || !map.getLayer('ucsd-cones-line'))) camLayersAdded = false;
     if (!camLayersAdded) {
       if (!map.getSource('ucsd-cam-cones')) map.addSource('ucsd-cam-cones', { type: 'geojson', data: conesFc });
       if (!map.getSource('ucsd-cam-pts')) map.addSource('ucsd-cam-pts', { type: 'geojson', data: ptsFc });
@@ -4330,6 +4330,15 @@
           'line-color': ['case', ['==', ['get', 'sel'], 1], '#fbbf24', ['==', ['get', 'network'], 'hpwren'], '#34d399', '#38bdf8'],
           'line-width': ['case', ['==', ['get', 'sel'], 1], 1.8, 0.8],
           'line-opacity': 0.55
+        }
+      });
+      map.addLayer({
+        id: 'ucsd-pts-halo', type: 'circle', source: 'ucsd-cam-pts',
+        paint: {
+          'circle-radius': ['case', ['==', ['get', 'sel'], 1], 15, ['interpolate', ['linear'], ['zoom'], 4, 6.5, 10, 10]],
+          'circle-color': ['case', ['==', ['get', 'sel'], 1], '#fbbf24', ['==', ['get', 'offline'], 1], '#94a3b8', ['==', ['get', 'network'], 'hpwren'], '#34d399', '#38bdf8'],
+          'circle-opacity': ['case', ['==', ['get', 'sel'], 1], 0.32, 0.18],
+          'circle-blur': 0.72
         }
       });
       map.addLayer({
