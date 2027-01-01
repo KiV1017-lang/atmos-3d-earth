@@ -2282,9 +2282,9 @@
     const ATMOS_LAYER_VISIBILITY_KEY='atmos3d_layer_visibility_v1';
     let savedAtmosLayerVisibility={};try{savedAtmosLayerVisibility=JSON.parse(localStorage.getItem(ATMOS_LAYER_VISIBILITY_KEY)||'{}')||{};}catch(e){}
     const atmosLayerDefaults={trafficAircraft:true,trafficVessels:true,satellites:true,earthquakes:true,firms:true,wildfires:true,cams:true,radar:false};
+    const atmosLayerVisibility={...atmosLayerDefaults,...savedAtmosLayerVisibility};
     state.camsOn=atmosLayerVisibility.cams!==false;
     state.radarMode=atmosLayerVisibility.radar?'rainviewer':'off';
-    const atmosLayerVisibility={...atmosLayerDefaults,...savedAtmosLayerVisibility};
     const atmosLayerGroups={
       trafficAircraft:['atmos-aircraft-symbols','atmos-aircraft-labels','atmos-aircraft-selected-ring'],
       trafficVessels:['atmos-vessel-symbols','atmos-vessel-labels','atmos-vessel-selected-ring'],
