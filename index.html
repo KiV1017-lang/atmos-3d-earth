@@ -2819,8 +2819,9 @@
           }catch(error){}
         }
         map.getSource('atmos-live-satellites').setData({type:'FeatureCollection',features});
-      }else map.getSource('atmos-live-satellites').setData({type:'FeatureCollection',features:[]});
-    }catch(error){noteErr('Live satellite positions unavailable');}
+        window.atmosPlanetarySatelliteStatus={count:features.length,updatedAt:Date.now(),error:null};
+      }else {map.getSource('atmos-live-satellites').setData({type:'FeatureCollection',features:[]});window.atmosPlanetarySatelliteStatus={count:0,updatedAt:Date.now(),error:'No satellite selected'};}
+    }catch(error){window.atmosPlanetarySatelliteStatus={count:0,updatedAt:Date.now(),error:String(error&&error.message||error)};noteErr('Live satellite positions unavailable');}
     finally{planetarySatelliteBusy=false;}
   }
   function applyPlanetaryViewMode(){
