@@ -160,14 +160,23 @@
       // ?lat=...&lon=...&height=... . Invalid values safely fall back.
       const params = new URLSearchParams(window.location.search);
       const clamp = (value, min, max, fallback) => Number.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
+      let savedMapView = null;
+      try {
+        const raw = localStorage.getItem('atmos3d_globe_start_view');
+        const candidate = raw ? JSON.parse(raw) : null;
+        if (candidate && Number.isFinite(Number(candidate.lat)) && Number.isFinite(Number(candidate.lon))
+          && Number.isFinite(Number(candidate.updatedAt)) && Date.now() - Number(candidate.updatedAt) < 30 * 60 * 1000) {
+          savedMapView = candidate;
+        }
+      } catch (error) { savedMapView = null; }
       const readNumber = (key, fallback) => {
         const raw = params.get(key);
         if (raw === null || raw.trim() === '') return fallback;
         const value = Number(raw);
         return Number.isFinite(value) ? value : fallback;
       };
-      const startLat = clamp(readNumber('lat', 34.58), -85, 85, 34.58);
-      const startLon = clamp(readNumber('lon', -118.14), -180, 180, -118.14);
+      const startLat = clamp(readNumber('lat', savedMapView ? Number(savedMapView.lat) : 34.58), -85, 85, 34.58);
+      const startLon = clamp(readNumber('lon', savedMapView ? Number(savedMapView.lon) : -118.14), -180, 180, -118.14);
       const startHeight = clamp(readNumber('height', 18500000), 900, 42000000, 18500000);
       const initial = C.Cartesian3.fromDegrees(startLon, startLat, startHeight);
       viewer.camera.setView({
