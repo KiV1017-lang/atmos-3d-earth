@@ -210,7 +210,9 @@
       };
       const startLat = clamp(readNumber('lat', savedMapView ? Number(savedMapView.lat) : 34.58), -85, 85, 34.58);
       const startLon = clamp(readNumber('lon', savedMapView ? Number(savedMapView.lon) : -118.14), -180, 180, -118.14);
-      const startHeight = clamp(readNumber('height', 18500000), 900, 42000000, 18500000);
+      const mapZoom = savedMapView && Number.isFinite(Number(savedMapView.zoom)) ? Number(savedMapView.zoom) : null;
+      const mapMatchedHeight = mapZoom === null ? 18500000 : 20000000 * Math.pow(2, 1.5 - mapZoom);
+      const startHeight = clamp(readNumber('height', mapMatchedHeight), 900, 42000000, 18500000);
       const initial = C.Cartesian3.fromDegrees(startLon, startLat, startHeight);
       viewer.camera.setView({
         destination: initial,
