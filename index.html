@@ -3889,8 +3889,8 @@
       ['C150','C152','C172','C182','C206','C210','PA28','PA32','SR20','SR22','BE36'],'atmos-aircraft-light-icon',
       ['R22','R44','R66','B06','B06X','B407','B429','EC35','EC45','H125','H135','H145','H160','S76','S92'],'atmos-aircraft-helicopter-icon',
       'atmos-aircraft-icon'];
-    if (!map.getLayer('atmos-aircraft-symbols') && map.hasImage('atmos-aircraft-icon')) map.addLayer({id:'atmos-aircraft-symbols',type:'symbol',source:'atmos-aircraft-live',layout:{'icon-image':['step',['zoom'],'atmos-aircraft-icon',15,['case',['has','t'],aircraftTypeIcon,'atmos-aircraft-icon']],'icon-size':['interpolate',['linear'],['zoom'],3,0.20,6,0.30,9,0.48,12,0.68,15,0.84,18,1.02],'icon-rotate':['coalesce',['get','track'],0],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}});
-    if (!map.getLayer('atmos-aircraft-labels')) map.addLayer({id:'atmos-aircraft-labels',type:'symbol',source:'atmos-aircraft-live',minzoom:8,layout:{'text-field':['coalesce',['case',['!=',['get','flight'],''],['get','flight'],null],['get','r'],['get','hex']],'text-font':['Open Sans Semibold','Arial Unicode MS Bold'],'text-size':['interpolate',['linear'],['zoom'],8,9,11,11,14,12,17,13],'text-offset':[0,1.45],'text-anchor':'top','text-max-width':9,'text-allow-overlap':false,'text-ignore-placement':false},paint:{'text-color':'#f0f4f8','text-halo-color':'#111820','text-halo-width':1.4}});
+    if (!map.getLayer('atmos-aircraft-symbols') && map.hasImage('atmos-aircraft-icon')) map.addLayer({id:'atmos-aircraft-symbols',type:'symbol',source:'atmos-aircraft-live',layout:{'icon-image':['step',['zoom'],'atmos-aircraft-icon',15,['case',['has','t'],aircraftTypeIcon,'atmos-aircraft-icon']],'icon-size':['interpolate',['linear'],['zoom'],3,0.20,6,0.30,9,0.48,12,0.68,15,0.84,18,1.02],'icon-rotate':['coalesce',['get','track'],0],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true},paint:{'icon-opacity':['interpolate',['linear'],['get','position_age_s'],0,1,20,0.96,45,0.78,75,0.52,110,0.24]}});
+    if (!map.getLayer('atmos-aircraft-labels')) map.addLayer({id:'atmos-aircraft-labels',type:'symbol',source:'atmos-aircraft-live',minzoom:8,layout:{'text-field':['coalesce',['case',['!=',['get','flight'],''],['get','flight'],null],['get','r'],['get','hex']],'text-font':['Open Sans Semibold','Arial Unicode MS Bold'],'text-size':['interpolate',['linear'],['zoom'],8,9,11,11,14,12,17,13],'text-offset':[0,1.45],'text-anchor':'top','text-max-width':9,'text-allow-overlap':false,'text-ignore-placement':false},paint:{'text-color':'#f0f4f8','text-halo-color':'#111820','text-halo-width':1.4,'text-opacity':['interpolate',['linear'],['get','position_age_s'],0,1,30,0.9,60,0.45,90,0.15]}});
     if (!window.atmosTrafficClickBound) {
       window.atmosTrafficClickBound = true;
       map.on('click','atmos-vessel-symbols',(e)=>{
@@ -3919,7 +3919,7 @@
         const numeric=(v,digits=0)=>v!==undefined&&v!==null&&v!==''&&Number.isFinite(Number(v))?Number(v).toFixed(digits):'Unavailable';
         const call=safe((p.flight||'').trim()||p.hex||'Aircraft'),registration=safe(p.r),type=safe(p.t),altitude=numeric(p.alt_baro);
         const speed=numeric(p.gs),heading=numeric(p.track);
-        const popup=new maplibregl.Popup({closeButton:true,maxWidth:'280px',className:'atmos-traffic-popup'}).setLngLat(e.lngLat).setHTML('<div style="min-width:218px;color:#e8f2ff;font:12px/1.45 system-ui,sans-serif"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px"><div style="font-size:14px;font-weight:750;letter-spacing:.01em">'+call+'</div><span style="font-size:9px;font-weight:800;letter-spacing:.1em;color:#78e7f7">ADS-B</span></div><div style="font-size:10px;color:#91a9c4;text-transform:uppercase;letter-spacing:.1em;margin-bottom:7px">'+type+'</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><div style="background:rgba(120,170,220,.09);border:1px solid rgba(150,190,230,.13);border-radius:7px;padding:7px"><div style="font-size:9px;color:#91a9c4">ALTITUDE</div><b>'+(altitude==='Unavailable'?'Unavailable':Number(p.alt_baro).toLocaleString()+' ft')+'</b></div><div style="background:rgba(120,170,220,.09);border:1px solid rgba(150,190,230,.13);border-radius:7px;padding:7px"><div style="font-size:9px;color:#91a9c4">GROUND SPEED</div><b>'+(speed==='Unavailable'?'Unavailable':speed+' kn')+'</b></div><div style="background:rgba(120,170,220,.09);border:1px solid rgba(150,190,230,.13);border-radius:7px;padding:7px"><div style="font-size:9px;color:#91a9c4">HEADING</div><b>'+(heading==='Unavailable'?'Unavailable':heading+'°')+'</b></div><div style="background:rgba(120,170,220,.09);border:1px solid rgba(150,190,230,.13);border-radius:7px;padding:7px"><div style="font-size:9px;color:#91a9c4">REGISTRATION</div><b>'+registration+'</b></div></div><div style="margin-top:9px;padding-top:7px;border-top:1px solid rgba(150,190,230,.15);font-size:10px;color:#91a9c4">ICAO hex: '+safe(p.hex)+' · Departure origin: '+(trafficOrigin(p,'aircraft')?(safe(trafficOriginLabel(p,'aircraft')||'Reported origin')+' (route shown)'):'Unavailable from this ADS-B feed')+' · Source: ADS-B community network</div></div>');
+        const popup=new maplibregl.Popup({closeButton:true,maxWidth:'280px',className:'atmos-traffic-popup'}).setLngLat(e.lngLat).setHTML('<div style="min-width:218px;color:#e8f2ff;font:12px/1.45 system-ui,sans-serif"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px"><div style="font-size:14px;font-weight:750;letter-spacing:.01em">'+call+'</div><span style="font-size:9px;font-weight:800;letter-spacing:.1em;color:#78e7f7">ADS-B</span></div><div style="font-size:10px;color:#91a9c4;text-transform:uppercase;letter-spacing:.1em;margin-bottom:7px">'+type+'</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><div style="background:rgba(120,170,220,.09);border:1px solid rgba(150,190,230,.13);border-radius:7px;padding:7px"><div style="font-size:9px;color:#91a9c4">ALTITUDE</div><b>'+(altitude==='Unavailable'?'Unavailable':Number(p.alt_baro).toLocaleString()+' ft')+'</b></div><div style="background:rgba(120,170,220,.09);border:1px solid rgba(150,190,230,.13);border-radius:7px;padding:7px"><div style="font-size:9px;color:#91a9c4">GROUND SPEED</div><b>'+(speed==='Unavailable'?'Unavailable':speed+' kn')+'</b></div><div style="background:rgba(120,170,220,.09);border:1px solid rgba(150,190,230,.13);border-radius:7px;padding:7px"><div style="font-size:9px;color:#91a9c4">HEADING</div><b>'+(heading==='Unavailable'?'Unavailable':heading+'°')+'</b></div><div style="background:rgba(120,170,220,.09);border:1px solid rgba(150,190,230,.13);border-radius:7px;padding:7px"><div style="font-size:9px;color:#91a9c4">REGISTRATION</div><b>'+registration+'</b></div></div><div style="margin-top:9px;padding-top:7px;border-top:1px solid rgba(150,190,230,.15);font-size:10px;color:#91a9c4">ICAO hex: '+safe(p.hex)+' · Position age: '+numeric(p.position_age_s)+' s · Position source: '+safe(p.source_type||'Not reported')+' · Departure origin: '+(trafficOrigin(p,'aircraft')?(safe(trafficOriginLabel(p,'aircraft')||'Reported origin')+(p.origin_source?' · '+safe(p.origin_source):' · feed-reported')+' (route shown)'):'Not observed yet. ATMOS can mark takeoff only after it sees this aircraft on the ground and then airborne.')+' · ADS-B community network</div></div>');
         window.atmosActiveTrafficPopup=popup;popup.addTo(map);
         popup.on('close',()=>{if(window.atmosActiveTrafficPopup===popup){window.atmosActiveTrafficPopup=null;if(map&&map.getLayer('atmos-aircraft-selected-ring'))map.setFilter('atmos-aircraft-selected-ring',['==',['to-string',['get','hex']],'']);stopTrafficTrail();}});
       });
@@ -3959,7 +3959,9 @@
       const list=Array.isArray(data.ac)?data.ac:[];
       const now=Date.now();
       const cache=window.atmosAircraftPositionCache||(window.atmosAircraftPositionCache=new Map());
-      const incoming=list.filter(a=>a.hex&&Number.isFinite(Number(a.lat))&&Number.isFinite(Number(a.lon))&&Number(a.seen||0)<90).map(a=>({type:'Feature',properties:{hex:String(a.hex||''),flight:String(a.flight||'').trim(),r:String(a.r||''),t:String(a.t||''),alt_baro:a.alt_baro,gs:a.gs,track:a.track,seen:a.seen,origin_lon:a.origin_lon??a.originLon??a.departure_lon??a.departureLon??a.from_lon??a.fromLon,origin_lat:a.origin_lat??a.originLat??a.departure_lat??a.departureLat??a.from_lat??a.fromLat,origin_airport:a.origin_airport??a.originAirport??a.departure_airport??a.departureAirport??a.origin??a.from},geometry:{type:'Point',coordinates:[Number(a.lon),Number(a.lat)]}}));
+      let departureStore={};try{departureStore=JSON.parse(localStorage.getItem('atmos3d_observed_aircraft_departures')||'{}')||{};}catch(e){}
+
+      const incoming=list.filter(a=>a.hex&&Number.isFinite(Number(a.lat))&&Number.isFinite(Number(a.lon))&&Number(a.seen||0)<90).map(a=>({type:'Feature',properties:{hex:String(a.hex||''),flight:String(a.flight||'').trim(),r:String(a.r||''),t:String(a.t||''),alt_baro:a.alt_baro,alt_geom:a.alt_geom,gs:a.gs,track:a.track,seen:a.seen,source_type:a.type||'unknown',messages:a.messages,rssi:a.rssi,vert_rate:a.baro_rate??a.geom_rate??a.vert_rate,squawk:a.squawk,category:a.category,on_ground:a.on_ground===true||a.ground===true||String(a.alt_baro||'').toLowerCase()==='ground',origin_lon:a.origin_lon??a.originLon??a.departure_lon??a.departureLon??a.from_lon??a.fromLon,origin_lat:a.origin_lat??a.originLat??a.departure_lat??a.departureLat??a.from_lat??a.fromLat,origin_airport:a.origin_airport??a.originAirport??a.departure_airport??a.departureAirport??a.origin??a.from},geometry:{type:'Point',coordinates:[Number(a.lon),Number(a.lat)]}}));
       // Keep the last valid position briefly when an individual aircraft is omitted
       // from one receiver update. Age from the source's reported "seen" value.
       for(const feature of incoming){
@@ -3967,14 +3969,51 @@
         const previous=cache.get(feature.properties.hex);
         const history=previous&&previous.history?previous.history.slice():[];
         const coord=feature.geometry.coordinates;
+        const hex=feature.properties.hex;
+        const stored=departureStore[hex];
+        if(feature.properties.on_ground){
+          departureStore[hex]={phase:'ground',lon:coord[0],lat:coord[1],time:now};
+        } else {
+          const priorGround=previous&&previous.feature&&previous.feature.properties.on_ground
+            ? {phase:'ground',lon:previous.feature.geometry.coordinates[0],lat:previous.feature.geometry.coordinates[1],time:previous.lastSeen}
+            : null;
+          const departed=stored&&stored.phase==='departed'&&now-Number(stored.time)<12*60*60*1000?stored:null;
+          const ground=departed||priorGround||(stored&&stored.phase==='ground'?stored:null);
+          if(!feature.properties.origin_lon&&departed){
+            feature.properties.origin_lon=Number(departed.lon);
+            feature.properties.origin_lat=Number(departed.lat);
+            feature.properties.origin_airport='Observed takeoff position';
+            feature.properties.origin_source='ATMOS observed ground-to-air transition';
+          } else if(!feature.properties.origin_lon&&ground&&now-Number(ground.time)<60*60*1000){
+            const dLat=(coord[1]-Number(ground.lat))*111.32;
+            const dLon=(coord[0]-Number(ground.lon))*111.32*Math.cos(coord[1]*Math.PI/180);
+            const distanceKm=Math.hypot(dLat,dLon);
+            const altitude=Number(feature.properties.alt_baro);
+            const speed=Number(feature.properties.gs);
+            if(ground.phase==='ground'&&distanceKm<=50&&Number.isFinite(altitude)&&altitude>300&&Number.isFinite(speed)&&speed>40){
+              feature.properties.origin_lon=Number(ground.lon);
+              feature.properties.origin_lat=Number(ground.lat);
+              feature.properties.origin_airport='Observed takeoff position';
+              feature.properties.origin_source='ATMOS observed ground-to-air transition';
+              departureStore[hex]={phase:'departed',lon:Number(ground.lon),lat:Number(ground.lat),time:now};
+            }
+          }
+        }
         if(!history.length||Math.hypot((coord[0]-history[history.length-1][0])*Math.cos(coord[1]*Math.PI/180),coord[1]-history[history.length-1][1])>0.00005){history.push(coord);if(history.length>180)history.shift();}
-        cache.set(feature.properties.hex,{feature,lastSeen:now-seenSeconds*1000,history});
+        const ageMs=seenSeconds*1000;
+        feature.properties.position_age_s=Math.round(ageMs/1000);
+        cache.set(feature.properties.hex,{feature,lastSeen:now-ageMs,history});
         if(atmosSelectedTraffic&&atmosSelectedTraffic.kind==='aircraft'&&atmosSelectedTraffic.id===feature.properties.hex){atmosSelectedTraffic.current=coord;renderTrafficTrail();}
       }
+      const departureEntries=Object.entries(departureStore).sort((a,b)=>Number(b[1]&&b[1].time||0)-Number(a[1]&&a[1].time||0)).slice(0,1200);
+      try{localStorage.setItem('atmos3d_observed_aircraft_departures',JSON.stringify(Object.fromEntries(departureEntries)));}catch(e){}
       for(const [hex,entry] of cache){
         if(now-entry.lastSeen>120000)cache.delete(hex);
       }
-      const features=Array.from(cache.values(),entry=>entry.feature);
+      const features=Array.from(cache.values(),entry=>{
+        entry.feature.properties.position_age_s=Math.max(0,Math.round((now-entry.lastSeen)/1000));
+        return entry.feature;
+      });
       const src=map.getSource('atmos-aircraft-live');if(src)src.setData({type:'FeatureCollection',features});
       setDiag('aviation','ADS-B LIVE · '+incoming.length,'ok');
       const status=$('aviation-live-status');
