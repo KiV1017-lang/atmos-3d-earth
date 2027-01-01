@@ -4844,10 +4844,11 @@
     gTargetRotY = -(phi - Math.PI / 2); gTargetRotX = (lat * Math.PI / 180) * 0.92;
   }
 
-  let gTerrainBuilt = false, gTerrainLoading = false;
+  let gTerrainBuilt = false, gTerrainLoading = false, gTerrainQuality = '', gTerrainBuildToken = 0;
   function buildGlobeTerrain() {
     if (!gEarth || gTerrainBuilt || gTerrainLoading || !window.THREE) return;
     gTerrainLoading = true;
+    const buildToken = ++gTerrainBuildToken;
     // Match global elevation detail to the selected graphics preset. Eco keeps
     // the lighter 4x4 mosaic; Balanced and Ultra use 8x8 real elevation tiles.
     const terrainQuality = QUALITY_PRESETS[state.quality] ? state.quality : 'balanced';
@@ -4859,7 +4860,7 @@
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     let next = 0, completed = 0, good = 0;
     const finish = () => {
-      if (completed !== n * n) return;
+      if (buildToken !== gTerrainBuildToken || completed !== n * n) return;
       gTerrainLoading = false;
       if (!good) { setDiag('globe', 'Elevation unavailable · smooth Earth', 'warn'); return; }
       let pixels;
@@ -4888,11 +4889,12 @@
       gEarth.geometry = geometry;
       if (oldGeometry && oldGeometry.dispose) oldGeometry.dispose();
       gTerrainBuilt = true;
+      gTerrainQuality = terrainQuality;
       setDiag('globe', '3D terrain · AWS zoom ' + zoom, 'ok');
       canvas.width = 1; canvas.height = 1;
     };
     const worker = () => {
-      if (next >= n * n) return;
+      if (buildToken !== gTerrainBuildToken || next >= n * n) return;
       const index = next++, x = index % n, y = Math.floor(index / n);
       const img = new Image(); img.crossOrigin = 'anonymous';
       img.onload = () => {
@@ -5572,7 +5574,14 @@
     try { localStorage.setItem('atmos3d_quality', q); } catch (e) {}
     document.querySelectorAll('[data-quality]').forEach((b) => b.classList.toggle('active', b.dataset.quality === q));
     resizeFx(); seedParticles(); if (map && typeof map.setPixelRatio === 'function') map.setPixelRatio(Math.min(window.devicePixelRatio || 1, QUALITY_PRESETS[q].dpr));
-    if (globeInit && !globeFallback) buildGlobeSatTex(QUALITY_PRESETS[q].globeTex);
+    if (globeInit && !globeFallback) {
+      buildGlobeSatTex(QUALITY_PRESETS[q].globeTex);
+      if (gEarth && gTerrainQuality !== q) {
+        // Keep the current relief visible while the newly selected DEM resolution loads.
+        gTerrainBuildToken++; gTerrainLoading = false; gTerrainBuilt = false;
+        buildGlobeTerrain();
+      }
+    }
   }
 
   function bindEvents() {
