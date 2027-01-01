@@ -4885,6 +4885,22 @@
         positions.setXYZ(i, p.x, p.y, p.z);
       }
       geometry.computeVertexNormals();
+      // SphereGeometry duplicates its first and last longitude columns for UVs.
+      // Average those matching edge normals so displaced terrain has no visible
+      // lighting seam where the equirectangular texture wraps at the dateline.
+      const normals = geometry.getAttribute('normal');
+      const rowWidth = segments + 1;
+      for (let row = 0; row <= segments / 2; row++) {
+        const first = row * rowWidth, last = first + segments;
+        const nx = normals.getX(first) + normals.getX(last);
+        const ny = normals.getY(first) + normals.getY(last);
+        const nz = normals.getZ(first) + normals.getZ(last);
+        const length = Math.hypot(nx, ny, nz) || 1;
+        const x = nx / length, y = ny / length, z = nz / length;
+        normals.setXYZ(first, x, y, z); normals.setXYZ(last, x, y, z);
+      }
+      normals.needsUpdate = true;
+      geometry.computeBoundingSphere();
       const oldGeometry = gEarth.geometry;
       gEarth.geometry = geometry;
       if (oldGeometry && oldGeometry.dispose) oldGeometry.dispose();
