@@ -4848,9 +4848,12 @@
   function buildGlobeTerrain() {
     if (!gEarth || gTerrainBuilt || gTerrainLoading || !window.THREE) return;
     gTerrainLoading = true;
-    // A compact global DEM gives the globe subtle real relief without competing
-    // with the detailed terrain that the main map streams at closer zooms.
-    const zoom = 2, n = 1 << zoom, tileSize = 256, sourceSize = n * tileSize;
+    // Match global elevation detail to the selected graphics preset. Eco keeps
+    // the lighter 4x4 mosaic; Balanced and Ultra use 8x8 real elevation tiles.
+    const terrainQuality = QUALITY_PRESETS[state.quality] ? state.quality : 'balanced';
+    const zoom = terrainQuality === 'eco' ? 2 : 3;
+    const segments = terrainQuality === 'ultra' ? 512 : (terrainQuality === 'balanced' ? 384 : 256);
+    const n = 1 << zoom, tileSize = 256, sourceSize = n * tileSize;
     const canvas = document.createElement('canvas');
     canvas.width = sourceSize; canvas.height = sourceSize;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -4862,7 +4865,7 @@
       let pixels;
       try { pixels = ctx.getImageData(0, 0, sourceSize, sourceSize).data; }
       catch (error) { setDiag('globe', 'Elevation blocked · smooth Earth', 'warn'); return; }
-      const geometry = new THREE.SphereGeometry(1, 256, 128);
+      const geometry = new THREE.SphereGeometry(1, segments, segments / 2);
       const positions = geometry.getAttribute('position');
       const uvs = geometry.getAttribute('uv');
       for (let i = 0; i < positions.count; i++) {
@@ -4885,7 +4888,7 @@
       gEarth.geometry = geometry;
       if (oldGeometry && oldGeometry.dispose) oldGeometry.dispose();
       gTerrainBuilt = true;
-      setDiag('globe', '3D terrain · AWS elevation', 'ok');
+      setDiag('globe', '3D terrain · AWS zoom ' + zoom, 'ok');
       canvas.width = 1; canvas.height = 1;
     };
     const worker = () => {
