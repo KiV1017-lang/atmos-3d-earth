@@ -4962,7 +4962,7 @@
           uvs.push(u, 1 - v);
           if (ix < segments && iy < segments) {
             const a = iy * (segments + 1) + ix, b = a + 1, c = a + segments + 1, d = c + 1;
-            indices.push(a, b, c, b, d, c);
+            indices.push(a, c, b, b, c, d);
           }
         }
       }
@@ -4975,7 +4975,6 @@
       if (gDetailPatch && gDetailPatch.parent) gDetailPatch.parent.remove(gDetailPatch);
       if (gDetailPatch) { gDetailPatch.geometry.dispose(); if (gDetailPatch.material.map) gDetailPatch.material.map.dispose(); gDetailPatch.material.dispose(); }
       gDetailPatch = mesh; gEarth.add(mesh);
-      canvas.width = 1; canvas.height = 1;
     };
     const worker = () => {
       if (next >= span * span || token !== gDetailRequestToken) return;
