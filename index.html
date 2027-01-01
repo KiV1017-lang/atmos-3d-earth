@@ -2020,7 +2020,7 @@
     buffer: 'ALERTCalifornia Buffer Layer'
   };
 
-  const TOOL_PANEL_TITLES = { layers:'Map Layers', space:'Space & Astronomy', aviation:'Aircraft & Vessel Tracking', routes:'Routes & Navigation', wildfires:'Wildfire Tracking', firms:'NASA Satellite Fire Detections', earthquakes:'Earthquakes', map:'Map & Navigation', earth:'3D Earth & Satellite', weather:'Current Weather', forecast:'Forecast', wxdetails:'Weather Details & Charts', alerts:'Weather Alerts', radar:'Radar', effects:'Weather Effects', cams:'Cameras & Observation', performance:'Performance & Diagnostics', interface:'Interface & Customization', airquality:'Air Quality' };
+  const TOOL_PANEL_TITLES = { layers:'Map Layers', space:'Space & Astronomy', boats:'Maritime & Vessel Tracking', aviation:'Aircraft & Flight Tracking', routes:'Routes & Navigation', wildfires:'Wildfire Tracking', firms:'NASA Satellite Fire Detections', earthquakes:'Earthquakes', map:'Map & Navigation', earth:'3D Earth & Satellite', weather:'Current Weather', forecast:'Forecast', wxdetails:'Weather Details & Charts', alerts:'Weather Alerts', radar:'Radar', effects:'Weather Effects', cams:'Cameras & Observation', performance:'Performance & Diagnostics', interface:'Interface & Customization', airquality:'Air Quality' };
   function setDrawerTab(tab) {
     const target = TOOL_PANEL_TITLES[tab] ? tab : 'map';
     state.drawerTab = target;
@@ -2076,6 +2076,21 @@
       section.innerHTML='<div class="section-label"><span>Sound & Interface</span></div>';
       section.appendChild(wxActions); panels.interface.appendChild(section);
     }
+    panels.boats.insertAdjacentHTML('beforeend',
+      '<div class="section"><div class="section-label"><span>LIVE MARITIME TRAFFIC</span><span class="fire-status">AIS MAP LAYER</span></div>'+
+      '<div class="cam-info-card"><div class="cam-info-title">Vessel positions on the Earth map</div><div class="cam-info-sub">ATMOS displays vessel positions from Open Waters AIS vector tiles. Turn the Vessels switch in this window on, then zoom toward coastal waters and shipping lanes. Select a vessel on the map to inspect its available identity, type, heading and movement details.</div></div>'+
+      '<div class="wx-detail-grid">'+
+      '<div class="wx-detail-card"><div class="k">Map overlay</div><div class="v" id="boats-overlay-state">Controlled above</div></div>'+
+      '<div class="wx-detail-card"><div class="k">Position source</div><div class="v">AIS</div></div>'+
+      '<div class="wx-detail-card"><div class="k">Vessel details</div><div class="v">Select on map</div></div>'+
+      '</div></div>'+
+      '<div class="section"><div class="section-label">VESSEL TYPE KEY</div>'+
+      '<div class="cam-info-card"><div class="cam-info-title">Cargo vessels and tankers</div><div class="cam-info-sub">Commercial freight and liquid-bulk traffic.</div></div>'+
+      '<div class="cam-info-card"><div class="cam-info-title">Passenger vessels</div><div class="cam-info-sub">Passenger ships and ferries.</div></div>'+
+      '<div class="cam-info-card"><div class="cam-info-title">Fishing and sailing vessels</div><div class="cam-info-sub">Fishing craft, sailing vessels and leisure traffic.</div></div>'+
+      '<div class="cam-info-card"><div class="cam-info-title">Service and other vessels</div><div class="cam-info-sub">Tugs, pilot boats, support craft and other AIS classes.</div></div></div>'+
+      '<div class="wx-source-note">Data source: Open Waters AIS vector tiles. Coverage and vessel details depend on AIS reception and available tile data; this is not a guaranteed complete maritime picture.</div>'
+    );
     panels.wxdetails.insertAdjacentHTML('beforeend',
       '<div class="section"><div class="section-label"><span>Conditions at a Glance</span><span id="wx-detail-updated" style="font:9px var(--mono);color:var(--muted);">Waiting</span></div>' +
       '<div class="wx-detail-grid">' +
@@ -2148,7 +2163,7 @@
       ["Flight Radar","◉","aviation"],["Airports","▦","aviation"],["Flight Paths","⌁",null]
     ]],
     ["BOATS","boats",[
-      ["Vessels","🚢","aviation"]
+      ["Vessels","🚢","boats"]
     ]],
     ["WEATHER","weather",[
       ["Weather","☁","weather"],["Forecast","▥","forecast"],["Radar","◉","radar"],["Storms","ϟ","effects"],
@@ -2183,7 +2198,7 @@
       ["Display","▣","interface"],["Shortcuts","⌘","interface"],["About","ⓘ","interface"]
     ]]
   ];
-  const TOOL_WINDOW_TITLES = {layers:'Map Layers',space:'Space & Astronomy',aviation:'Aircraft & Vessel Tracking',routes:'Routes & Navigation',airquality:'Air Quality', wildfires:'Wildfire Tracking',firms:'NASA Satellite Fire Detections',earthquakes:'Earthquakes',map:'Map & Navigation',earth:'3D Earth & Satellite',weather:'Current Weather',forecast:'Forecast',wxdetails:'Weather Details & Charts',alerts:'Weather Alerts',radar:'Radar',effects:'Weather Effects',cams:'Cameras & Observation',performance:'Performance & Diagnostics',interface:'Interface & Customization'};
+  const TOOL_WINDOW_TITLES = {layers:'Map Layers',space:'Space & Astronomy',boats:'Maritime & Vessel Tracking',aviation:'Aircraft & Flight Tracking',routes:'Routes & Navigation',airquality:'Air Quality', wildfires:'Wildfire Tracking',firms:'NASA Satellite Fire Detections',earthquakes:'Earthquakes',map:'Map & Navigation',earth:'3D Earth & Satellite',weather:'Current Weather',forecast:'Forecast',wxdetails:'Weather Details & Charts',alerts:'Weather Alerts',radar:'Radar',effects:'Weather Effects',cams:'Cameras & Observation',performance:'Performance & Diagnostics',interface:'Interface & Customization'};
   const toolWindows = {};
   let toolWindowZ = 50;
   const toolWindowResizeObservers = new WeakMap();
@@ -2385,7 +2400,7 @@
       cams:{window:'cams',label:'CAMERAS',get:()=>!!atmosLayerVisibility.cams,set:on=>setAtmosLayerVisibility('cams',on)},
       radar:{window:'radar',label:'RADAR',get:()=>!!atmosLayerVisibility.radar,set:on=>setAtmosLayerVisibility('radar',on)},
       aircraft:{window:'aviation',label:'AIRCRAFT',get:()=>!!atmosLayerVisibility.trafficAircraft,set:on=>setAtmosLayerVisibility('trafficAircraft',on)},
-      vessels:{window:'aviation',label:'VESSELS',get:()=>!!atmosLayerVisibility.trafficVessels,set:on=>setAtmosLayerVisibility('trafficVessels',on)},
+      vessels:{window:'boats',label:'VESSELS',get:()=>!!atmosLayerVisibility.trafficVessels,set:on=>setAtmosLayerVisibility('trafficVessels',on)},
       satellites:{window:'space',label:'SATELLITES',get:()=>!!atmosLayerVisibility.satellites,set:on=>setAtmosLayerVisibility('satellites',on)},
       earthquakes:{window:'earthquakes',label:'EARTHQUAKES',get:()=>!!atmosLayerVisibility.earthquakes,set:on=>setAtmosLayerVisibility('earthquakes',on)},
       wildfires:{window:'wildfires',label:'WILDFIRES',get:()=>!!atmosLayerVisibility.wildfires,set:on=>setAtmosLayerVisibility('wildfires',on)},
