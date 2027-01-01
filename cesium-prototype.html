@@ -218,9 +218,6 @@
         destination: initial,
         orientation: { heading: 0, pitch: -C.Math.PI_OVER_TWO, roll: 0 }
       });
-      if (window.parent !== window) {
-        window.parent.postMessage({ type: 'ATMOS_CESIUM_READY' }, window.location.origin);
-      }
       document.getElementById('zoom-in').addEventListener('click', () => {
         viewer.camera.zoomIn(Math.max(120, viewer.camera.positionCartographic.height * 0.28));
       });
@@ -235,7 +232,7 @@
       // SGP4/CelesTrak and Open Waters feeds. No synthetic positions are generated.
       const satelliteEntities = new Map();
       const vesselEntities = new Map();
-      const satelliteColors = [C.Color.CYAN, C.Color.MEDIUMVIOLETRED, C.Color.GOLD, C.Color.LIME, C.Color.ORANGE, C.Color.LIGHTSKYBLUE, C.Color.VIOLET, C.Color.WHITE];
+      const satelliteColors = ['#67e8f9','#e879f9','#fbbf24','#86efac','#fb923c','#93c5fd','#c4b5fd','#ffffff'].map(value=>C.Color.fromCssColorString(value));
       function removeSatelliteOverlay() {
         for (const entity of satelliteEntities.values()) viewer.entities.remove(entity);
         satelliteEntities.clear();
@@ -310,6 +307,9 @@
           orientation: { heading: 0, pitch: -C.Math.PI_OVER_TWO, roll: 0 }
         });
       });
+      if (window.parent !== window) {
+        window.parent.postMessage({ type: 'ATMOS_CESIUM_READY' }, window.location.origin);
+      }
       const updateStatus = () => {
         const h = viewer.camera.positionCartographic.height;
         const view = h > 10000000 ? 'SPACE VIEW' : h > 1500000 ? 'GLOBAL VIEW' : h > 150000 ? 'REGIONAL VIEW' : 'LOCAL VIEW';
