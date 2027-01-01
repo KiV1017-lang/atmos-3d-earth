@@ -48,6 +48,10 @@
     background: radial-gradient(circle at 50% 42%, #0c1931 0%, #040811 65%, #020408 100%);
     opacity: 0; pointer-events: none; transition: opacity 0.38s ease;
   }
+  #globe-container > iframe.atmos-cesium-globe {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    border: 0; display: block; background: #020711;
+  }
   #globe-container.active, #globe-fallback-canvas.active { opacity: 1; pointer-events: auto; }
   #globe-fallback-canvas { cursor: grab; display: none; }
   #globe-fallback-canvas.active { display: block; }
@@ -5273,14 +5277,51 @@
     updateGlobePatchFades(performance.now());
     gRenderer.render(gScene, gCamera);
   }
+  let atmosCesiumFrame = null, atmosCesiumReady = false, atmosCesiumFallbackTimer = null;
+  function showLegacyGlobeFallback() {
+    if (atmosCesiumFallbackTimer) { clearTimeout(atmosCesiumFallbackTimer); atmosCesiumFallbackTimer = null; }
+    if (atmosCesiumFrame) { atmosCesiumFrame.remove(); atmosCesiumFrame = null; }
+    atmosCesiumReady = false;
+    if (initThreeGlobe() && !globeFallback) {
+      $('globe-container').classList.add('active'); gfCanvas.classList.remove('active');
+      gRenderer.setSize(window.innerWidth, window.innerHeight);
+      gCamera.aspect = window.innerWidth / window.innerHeight;
+      gCamera.updateProjectionMatrix();
+      updateGlobePin(state.lat, state.lon); updateSatelliteGlobe();
+      buildGlobeSatTex(QUALITY_PRESETS[state.quality].globeTex);
+      if (!globeRaf) animateGlobe();
+    } else activateGlobeFallback();
+    showToast('Continuous globe unavailable. Using backup globe.');
+  }
+  function initCesiumGlobeFrame() {
+    if (atmosCesiumFrame) return;
+    atmosCesiumReady = false;
+    const frame = document.createElement('iframe');
+    frame.className = 'atmos-cesium-globe';
+    frame.title = 'ATMOS continuous 3D Earth globe';
+    frame.loading = 'eager';
+    frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    frame.src = 'cesium-prototype.html?embed=1';
+    frame.addEventListener('error', showLegacyGlobeFallback, { once: true });
+    $('globe-container').appendChild(frame);
+    atmosCesiumFrame = frame;
+    atmosCesiumFallbackTimer = setTimeout(() => {
+      if (!atmosCesiumReady && state.view === 'globe') showLegacyGlobeFallback();
+    }, 20000);
+  }
+  window.addEventListener('message', event => {
+    if (event.origin !== window.location.origin || !event.data) return;
+    if (event.data.type === 'ATMOS_CESIUM_READY') {
+      atmosCesiumReady = true;
+      if (atmosCesiumFallbackTimer) { clearTimeout(atmosCesiumFallbackTimer); atmosCesiumFallbackTimer = null; }
+    }
+  });
   function enterGlobeMode(up = true) {
-    // Preserve the exact map center for the continuous Cesium globe handoff.
-    // Both pages share the ATMOS origin, so the prototype can reuse this
-    // location without guessing or resetting to a hard-coded coordinate.
+    let handoff = null;
     try {
       const center = map && typeof map.getCenter === 'function'
         ? map.getCenter() : { lat: state.lat, lng: state.lon };
-      const handoff = {
+      handoff = {
         lat: Number(center.lat), lon: Number(center.lng),
         zoom: Number(map && typeof map.getZoom === 'function' ? map.getZoom() : state.zoom),
         updatedAt: Date.now()
@@ -5288,12 +5329,18 @@
       if (Number.isFinite(handoff.lat) && Number.isFinite(handoff.lon)) {
         localStorage.setItem('atmos3d_globe_start_view', JSON.stringify(handoff));
       }
-    } catch (error) { /* Storage may be unavailable; URL handoff remains supported. */ }
+    } catch (error) { handoff = null; }
     state.view = 'globe'; $('btn-view-globe').classList.add('active'); $('btn-view-map').classList.remove('active'); $('btn-view-map').textContent = 'Return to map'; $('fb-zoom').classList.remove('show'); $('globe-hint').classList.add('show');
-    if (initThreeGlobe() && !globeFallback) {
+    if (!globeFallback) {
       $('globe-container').classList.add('active'); gfCanvas.classList.remove('active');
-      gRenderer.setSize(window.innerWidth, window.innerHeight); gCamera.aspect = window.innerWidth / window.innerHeight; gCamera.updateProjectionMatrix();
-      updateGlobePin(state.lat, state.lon); updateSatelliteGlobe(); buildGlobeSatTex(QUALITY_PRESETS[state.quality].globeTex); if (!globeRaf) animateGlobe();
+      initCesiumGlobeFrame();
+      if (atmosCesiumFrame && atmosCesiumReady && handoff) {
+        const zoom = Number.isFinite(handoff.zoom) ? handoff.zoom : 1.5;
+        const height = Math.max(900, Math.min(42000000, 20000000 * Math.pow(2, 1.5 - zoom)));
+        atmosCesiumFrame.contentWindow.postMessage({
+          type: 'ATMOS_SET_GLOBE_VIEW', lat: handoff.lat, lon: handoff.lon, height
+        }, window.location.origin);
+      }
     } else activateGlobeFallback();
     if (up) writeHash();
   }
