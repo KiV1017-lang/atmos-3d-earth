@@ -3972,22 +3972,30 @@
         const hex=feature.properties.hex;
         const stored=departureStore[hex];
         if(feature.properties.on_ground){
-          departureStore[hex]={lon:coord[0],lat:coord[1],time:now};
+          departureStore[hex]={phase:'ground',lon:coord[0],lat:coord[1],time:now};
         } else {
-          const ground=previous&&previous.feature&&previous.feature.properties.on_ground
-            ? {lon:previous.feature.geometry.coordinates[0],lat:previous.feature.geometry.coordinates[1],time:previous.lastSeen}
-            : stored;
-          if(!feature.properties.origin_lon&&ground&&now-Number(ground.time)<60*60*1000){
+          const priorGround=previous&&previous.feature&&previous.feature.properties.on_ground
+            ? {phase:'ground',lon:previous.feature.geometry.coordinates[0],lat:previous.feature.geometry.coordinates[1],time:previous.lastSeen}
+            : null;
+          const departed=stored&&stored.phase==='departed'&&now-Number(stored.time)<12*60*60*1000?stored:null;
+          const ground=departed||priorGround||(stored&&stored.phase==='ground'?stored:null);
+          if(!feature.properties.origin_lon&&departed){
+            feature.properties.origin_lon=Number(departed.lon);
+            feature.properties.origin_lat=Number(departed.lat);
+            feature.properties.origin_airport='Observed takeoff position';
+            feature.properties.origin_source='ATMOS observed ground-to-air transition';
+          } else if(!feature.properties.origin_lon&&ground&&now-Number(ground.time)<60*60*1000){
             const dLat=(coord[1]-Number(ground.lat))*111.32;
             const dLon=(coord[0]-Number(ground.lon))*111.32*Math.cos(coord[1]*Math.PI/180);
             const distanceKm=Math.hypot(dLat,dLon);
             const altitude=Number(feature.properties.alt_baro);
             const speed=Number(feature.properties.gs);
-            if(distanceKm<=50&&Number.isFinite(altitude)&&altitude>300&&Number.isFinite(speed)&&speed>40){
+            if(ground.phase==='ground'&&distanceKm<=50&&Number.isFinite(altitude)&&altitude>300&&Number.isFinite(speed)&&speed>40){
               feature.properties.origin_lon=Number(ground.lon);
               feature.properties.origin_lat=Number(ground.lat);
               feature.properties.origin_airport='Observed takeoff position';
               feature.properties.origin_source='ATMOS observed ground-to-air transition';
+              departureStore[hex]={phase:'departed',lon:Number(ground.lon),lat:Number(ground.lat),time:now};
             }
           }
         }
