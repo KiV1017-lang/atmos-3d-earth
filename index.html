@@ -2212,7 +2212,7 @@
     const workspaceControls=document.querySelector('#atmos-tool-dock .dock-workspaces');
     if(workspaceControls&&panes.interface&&!workspaceControls.dataset.moved){workspaceControls.dataset.moved='1';const heading=document.createElement('div');heading.className='section-label';heading.textContent='WORKSPACE & LAYOUT';panes.interface.appendChild(heading);panes.interface.appendChild(workspaceControls);}
     // Build a true icon-only category rail. The existing tool inventory remains the source of truth.
-    const rail=$('dock-rail'),flyout=$('dock-flyout'),flyoutTitle=$('dock-flyout-title'),flyoutClose=$('dock-flyout-close'),dockToggle=$('dock-toggle');
+    const rail=$('dock-rail'),flyout=$('dock-flyout'),flyoutTitle=$('dock-flyout-title'),flyoutClose=$('dock-flyout-close'),railToggle=$('dock-toggle');
     const railIcons={'Weather':'☁','Environment':'🌿','Aviation & Marine':'✈','Aviation':'✈','Space':'🪐','Earth':'🌍','Monitoring':'◉','Navigation':'⌖','Utilities':'⚙','Emergency':'🚨'};
     let activeDockCategory='';
     const categories=Array.from(dock.querySelectorAll('.dock-category'));
@@ -2222,9 +2222,9 @@
       button.addEventListener('click',()=>{const same=activeDockCategory===name&&!flyout.hidden;activeDockCategory=same?'':name;categories.forEach(x=>x.classList.toggle('active',!same&&x===section));rail.querySelectorAll('.dock-rail-btn').forEach(x=>{const selected=x.title===activeDockCategory;x.classList.toggle('active',selected);x.setAttribute('aria-pressed',String(selected));});flyout.hidden=same;flyoutTitle.textContent=name.toUpperCase()+' TOOLS';if(!same){dockQuery='';const search=$('dock-tool-search');if(search)search.value='';dockFilter='all';updateDockInventory();section.classList.add('active');}});
       rail.appendChild(button);
     });
-    const closeFlyout=()=>{flyout.hidden=true;activeDockCategory='';categories.forEach(x=>x.classList.remove('active'));rail.querySelectorAll('.dock-rail-btn').forEach(x=>{x.classList.remove('active');x.setAttribute('aria-pressed','false');});dockToggle.setAttribute('aria-expanded','false');};
+    const closeFlyout=()=>{flyout.hidden=true;activeDockCategory='';categories.forEach(x=>x.classList.remove('active'));rail.querySelectorAll('.dock-rail-btn').forEach(x=>{x.classList.remove('active');x.setAttribute('aria-pressed','false');});railToggle.setAttribute('aria-expanded','false');};
     flyoutClose.addEventListener('click',closeFlyout);
-    dockToggle.addEventListener('click',()=>{if(flyout.hidden){const first=rail.querySelector('.dock-rail-btn');if(first)first.click();dockToggle.setAttribute('aria-expanded','true');}else closeFlyout();});
+    railToggle.addEventListener('click',()=>{if(flyout.hidden){const first=rail.querySelector('.dock-rail-btn');if(first)first.click();railToggle.setAttribute('aria-expanded','true');}else closeFlyout();});
     $('dock-settings-open')?.addEventListener('click',()=>{closeFlyout();openToolWindow('interface');});
     // Only windows with a real, existing map-layer controller receive a layer switch.
     const layerWindows={cams:{label:'CAMERAS',get:()=>!!state.camsOn,set:on=>{state.camsOn=on;const sw=$('sw-cams');if(sw){sw.classList.toggle('on',on);sw.setAttribute('aria-checked',String(on));}updateCameraMapLayers();}},radar:{label:'RADAR',get:()=>state.radarMode!=='off',set:on=>setRadarMode(on?'rainviewer':'off')}};
