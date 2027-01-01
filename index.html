@@ -4572,10 +4572,10 @@
       map = new maplibregl.Map({
         container: 'map-container', style: mapStyle,
         center: [state.lon, state.lat], zoom: state.zoom, pitch: state.pitch, bearing: state.bearing,
-        maxPitch: 85, minZoom: 1.1, antialias: allowRetry, fadeDuration: 150
+        maxPitch: 85, minZoom: 1.4, antialias: allowRetry, fadeDuration: 150
       });
       // Enforce the globe-friendly floor through the public camera API as well.
-      if (typeof map.setMinZoom === 'function') map.setMinZoom(1.1);
+      if (typeof map.setMinZoom === 'function') map.setMinZoom(1.4);
       if (typeof map.setPixelRatio === 'function') map.setPixelRatio(Math.min(window.devicePixelRatio || 1, QUALITY_PRESETS[state.quality].dpr));
       map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
       state.mapEngine = 'maplibre'; setDiag('map', 'MapLibre Globe', 'ok');
@@ -4595,7 +4595,11 @@
         }
       });
       map.on('load', () => {
-        mapReady = true; applyTerrain(); applySky(); ensureAtmosTrackingIcons();
+        mapReady = true;
+        // Apply the planetary-scale floor after the style/camera are fully ready.
+        if (typeof map.setMinZoom === 'function') map.setMinZoom(1.4);
+        if (typeof map.getZoom === 'function' && map.getZoom() < 1.4) map.setZoom(1.4);
+        applyTerrain(); applySky(); ensureAtmosTrackingIcons();
         if (state.buildingsOn) toggleBuildings(true);
         updateCameraMapLayers(); updateTelemetry(); ensureEarthquakeMapLayer(); updateEarthquakeMap(); ensureWildfireMapLayer(); updateWildfireMap(); ensureWildfirePerimeterLayer(); updateWildfirePerimeterMap(); ensureFirmsMapLayer(); updateFirmsMap(); ensureRouteMapLayer(); ensureAviationMapLayer(); ensureIssMapLayer(); ensureSatelliteMapLayer();
       });
