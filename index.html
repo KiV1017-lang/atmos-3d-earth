@@ -1135,7 +1135,7 @@
   #atmos-tool-dock .dock-toggle{width:40px;height:36px;flex:0 0 36px;border-radius:11px;font-size:18px;}
   .dock-rail{display:flex;flex:1 1 auto;min-height:0;width:100%;flex-direction:column;align-items:center;gap:6px;overflow-y:auto;overflow-x:hidden;}
   .dock-rail-btn,.dock-settings-shortcut button{appearance:none;width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;border:1px solid rgba(148,184,232,.17);border-radius:12px;background:rgba(255,255,255,.045);color:#d9efff;cursor:pointer;font:20px var(--font);}
-  .dock-rail-btn:hover,.dock-rail-btn.active,.dock-settings-shortcut button:hover{background:rgba(56,189,248,.2);border-color:rgba(125,211,252,.72);box-shadow:0 0 15px rgba(14,165,233,.12);}
+  .dock-rail-btn svg{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}.dock-rail-btn:hover,.dock-rail-btn.active,.dock-settings-shortcut button:hover{background:rgba(56,189,248,.2);border-color:rgba(125,211,252,.72);box-shadow:0 0 15px rgba(14,165,233,.12);}
   .dock-rail-btn[aria-pressed="true"]{background:rgba(56,189,248,.22);border-color:var(--accent);}
   .dock-rail-divider{display:block;flex:0 0 1px;width:28px;height:1px;margin:3px 0;background:linear-gradient(90deg,transparent,rgba(125,211,252,.48),transparent);}
   .dock-rail-btn:focus-visible,.dock-settings-shortcut button:focus-visible{outline:2px solid #7dd3fc;outline-offset:2px;}
@@ -2324,12 +2324,24 @@
     if(workspaceControls&&panes.interface&&!workspaceControls.dataset.moved){workspaceControls.dataset.moved='1';const heading=document.createElement('div');heading.className='section-label';heading.textContent='WORKSPACE & LAYOUT';panes.interface.appendChild(heading);panes.interface.appendChild(workspaceControls);}
     // Build a true icon-only category rail. The existing tool inventory remains the source of truth.
     const rail=$('dock-rail'),flyout=$('dock-flyout'),flyoutTitle=$('dock-flyout-title'),flyoutClose=$('dock-flyout-close'),railToggle=$('dock-toggle');
-    const railIcons={'CAMERAS':'📷','FLIGHTS':'✈','BOATS':'🚢','WEATHER':'☁','SATELLITES':'🛰','ASTRONOMY':'🌌','HAZARDS':'⚠','EARTH':'🌍','ENVIRONMENT':'🌿','INTELLIGENCE':'📊','SYSTEM':'⚙'};
+    const railIcons={
+      CAMERAS:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h3l1.6-2h6.8l1.6 2h3A1.5 1.5 0 0 1 21.5 9v9A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5Z"/><circle cx="12" cy="13.2" r="3.6"/></svg>',
+      FLIGHTS:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 13 7.1-1.9 2.1-7.2c.3-1 1.7-1 2 0l1.2 6 5.1-1.4c1.1-.3 1.9.9 1.1 1.7l-2.2 2.2-5.3 2-2.1 5.1-1.7.5-.2-4.6-4.1 1.5-1.8 2-.9-.3.8-3.1Z"/></svg>',
+      BOATS:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14.5 5.5 8h13l2.5 6.5-3.2 4H6.2L3 14.5Z"/><path d="M12 3v5M12 4 6.5 9M12 4l5.5 5M3 20c1.4 1 2.7 1 4.1 0 1.4 1 2.7 1 4.1 0 1.4 1 2.7 1 4.1 0 1.4 1 2.7 1 4.1 0"/></svg>',
+      WEATHER:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5h10.2a4 4 0 0 0 .2-8 6 6 0 0 0-11.6-1.2A4.6 4.6 0 0 0 7 18.5Z"/><path d="m8 21-1 1M13 21l-1 1M18 21l-1 1"/></svg>',
+      SATELLITES:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="6" height="6" rx="1" transform="rotate(-45 12 12)"/><path d="m5 5 3 3M16 16l3 3M3 9l5-5M16 20l5-5M4 14l-1 1M20 4l1-1"/><path d="M8 8 4 4M16 16l4 4"/></svg>',
+      ASTRONOMY:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.3 6.1L21 10l-6.7 2.1L12 19l-2.3-6.9L3 10l6.7-1.9L12 2Z"/><path d="m19 16 .9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16ZM5 2l.8 1.8L8 4.5l-2.2.8L5 7l-.8-1.7L2 4.5l2.2-.7L5 2Z"/></svg>',
+      HAZARDS:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 22 20.5H2L12 3Z"/><path d="M12 9v5M12 17.5v.1"/></svg>',
+      EARTH:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.8 9h18.4M2.8 15h18.4M12 2.5c2.5 2.7 3.8 5.9 3.8 9.5s-1.3 6.8-3.8 9.5C9.5 18.8 8.2 15.6 8.2 12s1.3-6.8 3.8-9.5Z"/></svg>',
+      ENVIRONMENT:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5C11 3.5 5 6.2 5 13a6 6 0 0 0 6 6c6.8 0 9.5-6 9.5-15.5Z"/><path d="M3 21c3.5-5.5 7.5-8.5 13-12"/></svg>',
+      INTELLIGENCE:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20.5h18M5.5 18V11M10 18V5M14.5 18v-4M19 18V8"/><path d="m4 8 5-4 5 5 6-5"/></svg>',
+      SYSTEM:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.1.9-1.6 2.8-1.4-.6a7.7 7.7 0 0 1-1.6.9l-.2 1.5h-3.2l-.2-1.5a7.7 7.7 0 0 1-1.6-.9l-1.4.6-1.6-2.8 1.1-.9a7.2 7.2 0 0 1 0-1.9l-1.1-.9 1.6-2.8 1.4.6a7.7 7.7 0 0 1 1.6-.9l.2-1.5h3.2l.2 1.5a7.7 7.7 0 0 1 1.6.9l1.4-.6 1.6 2.8-1.1.9a7.2 7.2 0 0 1 0 1.9Z" transform="translate(-1 -1) scale(1.08)"/></svg>'
+    };
     const categories=Array.from(dock.querySelectorAll('.dock-category'));
     categories.forEach((section,index)=>{
       const name=(section.querySelector('.dock-category-title')?.textContent||'Category '+(index+1)).trim();
       if(index===5){const divider=document.createElement('span');divider.className='dock-rail-divider';divider.setAttribute('role','separator');divider.setAttribute('aria-label','Additional tools');rail.appendChild(divider);}
-      const button=document.createElement('button');button.type='button';button.className='dock-rail-btn';button.textContent=railIcons[name]||(['☁','🌿','✈','🪐','🌍','◉','⌖','⚙'][index%8]);button.title=name;button.setAttribute('aria-label',name);button.setAttribute('aria-pressed','false');
+      const button=document.createElement('button');button.type='button';button.className='dock-rail-btn';button.innerHTML=railIcons[name]||'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2 2.2 3 4.8 3 8s-1 5.8-3 8c-2-2.2-3-4.8-3-8s1-5.8 3-8Z"/></svg>';button.title=name;button.setAttribute('aria-label',name);button.setAttribute('aria-pressed','false');
       button.addEventListener('click',()=>{const same=activeDockCategory===name&&!flyout.hidden;activeDockCategory=same?'':name;categories.forEach(x=>x.classList.toggle('active',!same&&x===section));rail.querySelectorAll('.dock-rail-btn').forEach(x=>{const selected=x.title===activeDockCategory;x.classList.toggle('active',selected);x.setAttribute('aria-pressed',String(selected));});flyout.hidden=same;document.querySelector('#atmos-tool-dock').classList.toggle('panel-open',!same);railToggle.setAttribute('aria-expanded',String(!same));flyoutTitle.textContent=name.toUpperCase()+' TOOLS';if(!same){dockQuery='';const search=$('dock-tool-search');if(search)search.value='';dockFilter='all';updateDockInventory();section.classList.add('active');}});
       rail.appendChild(button);
     });
