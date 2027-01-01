@@ -3871,7 +3871,9 @@
       map.on('mouseenter','atmos-aircraft-symbols',()=>{map.getCanvas().style.cursor='pointer';});
       map.on('mouseleave','atmos-aircraft-symbols',()=>{map.getCanvas().style.cursor='';});
     }
-    if (!window.atmosVesselTileRefresh) window.atmosVesselTileRefresh=setInterval(()=>{try{if(map&&map.getSource('atmos-vessels-live')){if(typeof map.refreshTiles==='function')map.refreshTiles('atmos-vessels-live');else if(map.getSource('atmos-vessels-live').setUrl)map.getSource('atmos-vessels-live').setUrl('https://ais.openwaters.io/v1/vessels/tiles.json?refresh='+Date.now());}}catch(e){}},15000);
+    // Do not force-reload every AIS vector tile on a timer: cache-busting the tile URL
+    // caused all vessel markers to blink out together during each 15-second reload.
+    // Let MapLibre manage viewport tile loading and its normal cache lifecycle.
     if (!window.atmosAircraftRefresh) window.atmosAircraftRefresh=setInterval(refreshAtmosAircraft,30000);
     if (map.getLayer('atmos-camera-symbols')) {
       map.on('click','atmos-camera-symbols',(e)=>{const f=e.features&&e.features[0];if(!f)return;const cam=state.cams.find(x=>x.id===f.properties.id);if(cam)openCamViewer(cam,true);});
@@ -3900,10 +3902,28 @@
       if(!res.ok)throw new Error('Aircraft feed HTTP '+res.status);
       const data=await res.json();
       const list=Array.isArray(data.ac)?data.ac:[];
-      const features=list.filter(a=>Number.isFinite(Number(a.lat))&&Number.isFinite(Number(a.lon))&&Number(a.seen||0)<90).map(a=>({type:'Feature',properties:{hex:String(a.hex||''),flight:String(a.flight||'').trim(),r:String(a.r||''),t:String(a.t||''),alt_baro:a.alt_baro,gs:a.gs,track:a.track,seen:a.seen},geometry:{type:'Point',coordinates:[Number(a.lon),Number(a.lat)]}}));
+      const now=Date.now();
+      const cache=window.atmosAircraftPositionCache||(window.atmosAircraftPositionCache=new Map());
+      const incoming=list.filter(a=>a.hex&&Number.isFinite(Number(a.lat))&&Number.isFinite(Number(a.lon))&&Number(a.seen||0)<90).map(a=>({type:'Feature',properties:{hex:String(a.hex||''),flight:String(a.flight||'').trim(),r:String(a.r||''),t:String(a.t||''),alt_baro:a.alt_baro,gs:a.gs,track:a.track,seen:a.seen},geometry:{type:'Point',coordinates:[Number(a.lon),Number(a.lat)]}}));
+      // Keep the last valid position briefly when an individual aircraft is omitted
+      // from one receiver update. Age from the source's reported "seen" value.
+      for(const feature of incoming){
+        const seenSeconds=Math.max(0,Number(feature.properties.seen)||0);
+        cache.set(feature.properties.hex,{feature,lastSeen:now-seenSeconds*1000});
+      }
+      for(const [hex,entry] of cache){
+        if(now-entry.lastSeen>120000)cache.delete(hex);
+      }
+      const features=Array.from(cache.values(),entry=>entry.feature);
       const src=map.getSource('atmos-aircraft-live');if(src)src.setData({type:'FeatureCollection',features});
-      setDiag('aviation','ADS-B LIVE · '+features.length,'ok'); const status=$('aviation-live-status');if(status)status.textContent='ADS-B LIVE · '+features.length+' aircraft in the 250 NM search radius.';
-    } catch(e) { setDiag('aviation','ADS-B OFFLINE','warn'); const status=$('aviation-live-status');if(status)status.textContent='Aircraft feed unavailable. Check the proxy URL and try again.'; }
+      setDiag('aviation','ADS-B LIVE · '+incoming.length,'ok');
+      const status=$('aviation-live-status');
+      if(status)status.textContent='ADS-B LIVE · '+incoming.length+' currently reported aircraft; '+features.length+' markers including briefly retained last positions.';
+    } catch(e) {
+      setDiag('aviation','ADS-B OFFLINE','warn');
+      const status=$('aviation-live-status');
+      if(status)status.textContent='Aircraft feed unavailable. Showing recent last-known positions while they remain fresh.';
+    }
     finally { atmosAircraftBusy=false; }
   }
 
