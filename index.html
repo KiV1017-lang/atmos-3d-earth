@@ -2265,6 +2265,7 @@
     };
     window.atmosToolLayerWindows=layerWindows;
     window.atmosLayerVisibility=atmosLayerVisibility;
+    applyAtmosLayerVisibility();
     Object.keys(TOOL_WINDOW_TITLES).forEach((key, index) => {
       const win = document.createElement('section');
       win.className = 'tool-window'; win.id = 'tool-window-' + key;
