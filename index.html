@@ -4576,7 +4576,7 @@
       });
       if (typeof map.setPixelRatio === 'function') map.setPixelRatio(Math.min(window.devicePixelRatio || 1, QUALITY_PRESETS[state.quality].dpr));
       map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
-      state.mapEngine = 'maplibre'; setDiag('map', 'MapLibre 3D', 'ok');
+      state.mapEngine = 'maplibre'; setDiag('map', 'MapLibre Globe', 'ok');
       map.getCanvas().addEventListener('webglcontextlost', (e) => { e.preventDefault(); activateMapFallback('WebGL context lost — switched to 2D map'); });
       map.on('sourcedata', (e) => {
         if (e.sourceId === 'esri-sat' && e.isSourceLoaded && !state.satOk) { state.satOk = true; setDiag('sat', 'Esri Live', 'ok'); }
@@ -5392,7 +5392,7 @@
   }
   function exitGlobeMode() {
     state.view = 'map'; globeAutoZoomLock = true; $('globe-container').classList.remove('active'); gfCanvas.classList.remove('active'); $('globe-hint').classList.remove('show');
-    $('btn-view-map').textContent = 'Satellite 3D'; $('btn-view-map').classList.add('active'); $('btn-view-globe').classList.remove('active');
+    $('btn-view-map').textContent = 'Continuous Earth'; $('btn-view-map').classList.add('active'); $('btn-view-globe').classList.remove('active');
     if (globeRaf) { cancelAnimationFrame(globeRaf); globeRaf = null; }
     if (mapFallbackActive) { $('fb-zoom').classList.add('show'); drawFallbackMap(); }
     writeHash();
