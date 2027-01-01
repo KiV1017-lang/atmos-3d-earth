@@ -1134,9 +1134,7 @@
             <button class="pill-btn" data-fx="clear">Clear</button>
             <button class="pill-btn" data-fx="cloudy">Clouds</button>
             <button class="pill-btn" data-fx="overcast">Overcast</button>
-            <button class="pill-btn" data-fx="rain">Rain</button>
             <button class="pill-btn" data-fx="storm">Storm</button>
-            <button class="pill-btn" data-fx="snow">Snow</button>
             <button class="pill-btn" data-fx="fog">Fog</button>
             <button class="pill-btn" data-fx="wind">Wind</button>
           </div>
@@ -4682,6 +4680,7 @@
     if (state.fxOverride !== 'auto') return state.fxOverride;
     if (!state.weather) return 'cloudy';
     const c = state.weather.current, info = wmoInfo(c.weather_code, c.is_day);
+    if (info.fx === 'rain' || info.fx === 'snow') return 'overcast';
     return (info.fx === 'clear' && c.wind_speed_10m >= 22) ? 'wind' : info.fx;
   }
   function renderWeather() {
@@ -4817,16 +4816,8 @@
         fxCtx.fillStyle = gr; fxCtx.beginPath(); fxCtx.ellipse(cl.x * fxW, cl.y * fxH, cl.r * 1.4, cl.r * 0.5, 0, 0, Math.PI * 2); fxCtx.fill();
       }
     }
-    if (fx === 'rain' || fx === 'storm') {
-      const isS = fx === 'storm', cnt = isS ? drops.length : Math.floor(drops.length * 0.65);
-      fxCtx.strokeStyle = `rgba(182,218,255,${isS ? 0.5 : 0.34})`; fxCtx.lineWidth = isS ? 1.35 : 1; fxCtx.beginPath();
-      for (let i = 0; i < cnt; i++) {
-        const d = drops[i]; d.y += dt * (0.68 + d.z * 0.55) * (isS ? 1.45 : 1); d.x += dt * windX * (0.14 + d.z * 0.08);
-        if (d.y > 1.05) { d.y = -0.05; d.x = Math.random() * 1.3 - 0.15; }
-        fxCtx.moveTo(d.x * fxW, d.y * fxH); fxCtx.lineTo(d.x * fxW + windX * d.z * 5.2, d.y * fxH + d.len * d.z);
-      }
-      fxCtx.stroke();
-      if (isS && --lightningCooldown <= 0) {
+    if (fx === 'storm') {
+      if (--lightningCooldown <= 0) {
         lightningCooldown = 160 + Math.floor(Math.random() * 300);
         const sx = fxW * (0.18 + Math.random() * 0.64), pts = [{ x: sx, y: 0 }];
         for (let i = 1; i <= 10; i++) pts.push({ x: pts[i - 1].x + (Math.random() - 0.5) * 90, y: (fxH * 0.72 * i) / 10 });
@@ -4839,14 +4830,6 @@
       fxCtx.save(); fxCtx.globalAlpha = lightningBolt.life; fxCtx.strokeStyle = '#e0f2fe'; fxCtx.lineWidth = 3; fxCtx.beginPath();
       lightningBolt.pts.forEach((p, i) => i ? fxCtx.lineTo(p.x, p.y) : fxCtx.moveTo(p.x, p.y)); fxCtx.stroke(); fxCtx.restore();
       if ((lightningBolt.life -= dt * 4.5) <= 0) lightningBolt = null;
-    }
-    if (fx === 'snow') {
-      const t = now * 0.001;
-      for (const f of flakes) {
-        f.y += dt * (0.055 + f.z * 0.065); f.x += dt * (windX * 0.04 + Math.sin(t + f.p) * 0.02);
-        if (f.y > 1.04) { f.y = -0.04; f.x = Math.random(); }
-        fxCtx.fillStyle = 'rgba(255,255,255,0.8)'; fxCtx.beginPath(); fxCtx.arc(f.x * fxW, f.y * fxH, f.r * f.z * 0.65, 0, Math.PI * 2); fxCtx.fill();
-      }
     }
     if (fx === 'fog' && !inGlobe) {
       const g = fxCtx.createLinearGradient(0, fxH * 0.25, 0, fxH); g.addColorStop(0, 'rgba(180,198,216,0)'); g.addColorStop(1, 'rgba(195,210,224,0.42)');
