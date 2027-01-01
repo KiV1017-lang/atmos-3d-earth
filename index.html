@@ -4346,6 +4346,15 @@
     const grid = $('camera-grid');
     if (!grid) return;
     const search = $('cam-grid-search');
+    if (search && !search.dataset.gridBound) {
+      search.dataset.gridBound = '1';
+      search.addEventListener('input', () => { state.camGridQuery = search.value; renderCameraGrid(); });
+    }
+    const refresh = $('cam-grid-refresh');
+    if (refresh && !refresh.dataset.gridBound) {
+      refresh.dataset.gridBound = '1';
+      refresh.addEventListener('click', () => loadUcsdCameras(true));
+    }
     if (search && search.value !== state.camGridQuery) search.value = state.camGridQuery || '';
     const q = String(state.camGridQuery || '').trim().toLowerCase();
     const rows = getFilteredCams().filter((cam) =>
