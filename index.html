@@ -4411,9 +4411,11 @@
         return entry.feature;
       });
       const src=map.getSource('atmos-aircraft-live');if(src)src.setData({type:'FeatureCollection',features});
-      setDiag('aviation','ADS-B LIVE · '+incoming.length,'ok');
+      const aircraftSource=String(data.source||'community feed');
+      const sourceLabel=data.failover?'BACKUP · '+aircraftSource:aircraftSource;
+      setDiag('aviation','ADS-B LIVE · '+sourceLabel+' · '+incoming.length,'ok');
       const status=$('aviation-live-status');
-      if(status)status.textContent='ADS-B LIVE · '+incoming.length+' currently reported aircraft; '+features.length+' markers including briefly retained last positions.';
+      if(status)status.textContent='ADS-B LIVE · '+sourceLabel+' · '+incoming.length+' currently reported aircraft; '+features.length+' markers including briefly retained last positions.';
     } catch(e) {
       setDiag('aviation','ADS-B OFFLINE','warn');
       const status=$('aviation-live-status');
