@@ -1165,7 +1165,7 @@
   @media(max-width:600px){
     #atmos-tool-dock{left:8px;right:8px;top:auto;bottom:8px;width:auto;height:62px;max-height:62px;padding:6px 8px;flex-direction:row;justify-content:space-between;gap:7px;}
     #atmos-tool-dock .dock-heading{display:none}.dock-rail{flex-direction:row;align-items:center;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;gap:7px;}
-    .dock-rail-btn{width:44px;height:44px;flex-basis:44px}.dock-settings-shortcut{width:auto;margin:0;padding:0 0 0 7px;border-top:0;border-left:1px solid rgba(148,184,232,.16);}
+    .dock-rail-btn{width:44px;height:44px;flex-basis:44px}.dock-settings-shortcut{width:auto;margin:0;padding:0 0 0 7px;border-top:0;border-left:1px solid rgba(148,184,232,.16);flex-direction:row;align-items:center;gap:4px;}.dock-settings-shortcut button{width:32px;height:32px;flex-basis:32px;font-size:15px;}
     .dock-flyout{left:8px;right:8px;top:auto;bottom:78px;width:auto;max-height:min(56vh,440px);}
     #atmos-tool-categories .dock-tools{grid-template-columns:repeat(4,minmax(0,1fr));}
     #atmos-tool-categories .dock-tool{min-height:58px}.tool-window,.tool-window.maximized{left:8px!important;right:8px!important;top:8px!important;bottom:80px!important;width:auto!important;height:auto!important;max-width:none;max-height:none;}
@@ -1177,12 +1177,12 @@
   #atmos-tool-dock.panel-open {
     width:360px; flex-direction:row; align-items:stretch; gap:8px;
   }
-  #atmos-tool-dock:has(#dock-flyout:not([hidden])) .dock-heading { display:none; }
-  #atmos-tool-dock:has(#dock-flyout:not([hidden])) .dock-rail {
+  #atmos-tool-dock.panel-open .dock-heading { display:none; }
+  #atmos-tool-dock.panel-open .dock-rail {
     width:48px; flex:0 0 48px; height:100%; min-height:0;
     flex-direction:column; align-items:center; overflow-y:auto; overflow-x:hidden;
   }
-  #atmos-tool-dock:has(#dock-flyout:not([hidden])) .dock-settings-shortcut {
+  #atmos-tool-dock.panel-open .dock-settings-shortcut {
     width:48px; flex:0 0 48px; margin-top:auto;
   }
   #atmos-tool-dock .dock-flyout {
@@ -1190,25 +1190,27 @@
     width:auto; min-width:0; max-height:none; height:100%; margin:0;
   }
   #atmos-tool-dock .dock-flyout[hidden] { display:none!important; }
-  #atmos-tool-dock:has(#dock-flyout:not([hidden])) #atmos-tool-categories {
+  #atmos-tool-dock.panel-open #atmos-tool-categories {
     min-height:0; overflow-y:auto; overscroll-behavior:contain;
   }
   @media(max-width:600px) {
-    #atmos-tool-dock:has(#dock-flyout:not([hidden])) {
+    #atmos-tool-dock.panel-open {
       left:7px; right:7px; top:82px; bottom:76px; width:auto; height:auto;
       max-height:none; padding:7px; flex-direction:column; gap:7px;
       overflow:hidden;
     }
-    #atmos-tool-dock:has(#dock-flyout:not([hidden])) .dock-heading { display:none; }
-    #atmos-tool-dock:has(#dock-flyout:not([hidden])) .dock-rail {
-      width:100%; height:48px; flex:0 0 48px; flex-direction:row;
+    #atmos-tool-dock.panel-open .dock-heading { display:none; }
+    #atmos-tool-dock.panel-open .dock-rail {
+      width:calc(100% - 112px); height:48px; flex:0 0 calc(100% - 112px); flex-direction:row;
       justify-content:flex-start; overflow-x:auto; overflow-y:hidden;
     }
-    #atmos-tool-dock:has(#dock-flyout:not([hidden])) .dock-settings-shortcut {
+    #atmos-tool-dock.panel-open .dock-settings-shortcut {
       position:absolute; right:7px; top:7px; width:auto; height:34px;
       margin:0; padding:0; border:0; z-index:2; flex-direction:row; gap:4px;
     }
-    #atmos-tool-dock:has(#dock-flyout:not([hidden])) .dock-settings-shortcut button { width:32px; height:32px; flex-basis:32px; font-size:15px; }
+    #atmos-tool-dock.panel-open .dock-search { display:block!important; }
+    #atmos-tool-dock.panel-open .dock-shortcuts { display:flex!important; }
+    #atmos-tool-dock.panel-open .dock-settings-shortcut button { width:32px; height:32px; flex-basis:32px; font-size:15px; }
     #atmos-tool-dock .dock-flyout {
       width:100%; height:auto; min-height:0; flex:1 1 auto;
       padding:9px; overflow-y:auto;
