@@ -75,7 +75,8 @@ export default {
     if (url.pathname !== "/api/aircraft") return json({ error: "Not found" }, 404);
     const lat = Number(url.searchParams.get("lat"));
     const lon = Number(url.searchParams.get("lon"));
-    const radius = Math.min(250, Math.max(1, Number(url.searchParams.get("radius") || 100)));
+    const requestedRadius = Number(url.searchParams.get("radius") || 100);
+    const radius = Number.isFinite(requestedRadius) ? Math.min(250, Math.max(1, requestedRadius)) : 100;
     if (!Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lon) || Math.abs(lon) > 180) {
       return json({ error: "Invalid map center" }, 400);
     }
