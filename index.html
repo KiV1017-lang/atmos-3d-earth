@@ -1129,6 +1129,7 @@
 
 
   /* ATMOS 2027 icon rail + category flyout */
+  #atmos-tool-dock.collapsed{width:58px;}
   #atmos-tool-dock{position:fixed;z-index:42;left:12px;top:112px;bottom:12px;width:58px;max-height:none;overflow:visible;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:8px;border:1px solid rgba(117,190,235,.34);border-radius:16px;background:linear-gradient(155deg,rgba(10,23,41,.97),rgba(4,11,23,.96));box-shadow:0 18px 48px rgba(0,0,0,.48);backdrop-filter:blur(20px);}
   #atmos-tool-dock .dock-heading{display:flex;justify-content:center;margin:0;}
   #atmos-tool-dock .dock-toggle{width:40px;height:36px;flex:0 0 36px;border-radius:11px;font-size:18px;}
@@ -1174,6 +1175,7 @@
     <div class="dock-flyout-head"><strong id="dock-flyout-title">TOOLS</strong><button type="button" id="dock-flyout-close" class="dock-flyout-close" aria-label="Close categories">×</button></div>
     <input id="dock-tool-search" class="dock-search" type="search" placeholder="Search all tools..." aria-label="Search ATMOS tools">
     <div class="dock-shortcuts" role="group" aria-label="Tool filters"><button type="button" data-dock-filter="all" class="active">All tools</button><button type="button" data-dock-filter="recent">Recent</button><button type="button" data-tool-info-toggle aria-pressed="false">ⓘ Info</button></div>
+    <div class="dock-workspaces" role="group" aria-label="Saved workspace layouts"><label for="dock-workspace-select">WORKSPACE</label><select id="dock-workspace-select" aria-label="Choose workspace layout"><option value="">Choose a layout...</option><option value="weather">Weather Desk</option><option value="emergency">Emergency Watch</option><option value="aviation">Aviation Desk</option><option value="space">Space Operations</option></select><input id="dock-workspace-name" type="text" maxlength="32" placeholder="Name new layout" aria-label="Name new workspace layout"><button type="button" id="dock-workspace-save" title="Save current panels as a named workspace">Save layout</button><button type="button" id="dock-workspace-tile" title="Arrange all open panels into a tidy grid">Tile panels</button><button type="button" id="dock-workspace-delete" title="Delete the selected saved workspace">Delete</button><label for="dock-layout-columns">TILE COLUMNS</label><select id="dock-layout-columns" aria-label="Tile panel columns"><option value="auto">Automatic</option><option value="1">1 column</option><option value="2">2 columns</option><option value="3">3 columns</option><option value="4">4 columns</option></select><label for="dock-layout-gap">PANEL GAP</label><select id="dock-layout-gap" aria-label="Panel spacing"><option value="6">Compact</option><option value="10">Standard</option><option value="16">Relaxed</option><option value="22">Wide</option></select><button type="button" id="dock-workspace-sizes" title="Restore default dimensions for all panels">Restore panel sizes</button><button type="button" id="dock-workspace-reset" title="Close all panels and reset the current workspace without deleting saved layouts">Reset workspace</button><label for="dock-workspace-profile-status">DEVICE PROFILES</label><div id="dock-workspace-profile-status" class="dock-profile-status" role="status">No saved profile for this device</div><button type="button" id="dock-workspace-profile-save" title="Save the current panel arrangement for this device type">Save this device layout</button></div>
     <div id="atmos-tool-categories"></div>
   </div>
   <div class="dock-settings-shortcut"><button type="button" id="dock-settings-open" title="Workspace and interface settings" aria-label="Workspace settings">⚙</button></div>
@@ -2277,18 +2279,13 @@
     if (drawer) drawer.classList.remove('open');
     syncDockWindowStates();
     updateMaximizedPanelOffset();
-    const toolDock=$('atmos-tool-dock'),dockToggle=$('dock-toggle');
-    if(toolDock&&dockToggle){
-      let savedDockMode='';try{savedDockMode=localStorage.getItem('atmos3d_dock_mode')||'';}catch(e){}
-      const collapsed=window.innerWidth>600&&(savedDockMode?savedDockMode==='collapsed':true);
-      toolDock.classList.toggle('collapsed',collapsed);
-      const syncDockToggle=()=>{const isExpanded=!toolDock.classList.contains('collapsed');dockToggle.setAttribute('aria-expanded',String(isExpanded));dockToggle.title=isExpanded?'Collapse tool inventory':'Expand tool inventory';dockToggle.setAttribute('aria-label',dockToggle.title);dockToggle.textContent=isExpanded?'‹':'☰';};
-      syncDockToggle();
+    const toolDock=$('atmos-tool-dock');
+    if(toolDock){
+      toolDock.classList.remove('collapsed');
       updateMaximizedPanelOffset();
       let lastWorkspaceDevice=getWorkspaceDevice();
       window.addEventListener('resize',()=>{
         updateMaximizedPanelOffset();
-        if(window.innerWidth<=600&&toolDock.classList.contains('collapsed')){toolDock.classList.remove('collapsed');syncDockToggle();}
         Object.keys(toolWindows).forEach(key=>{
           const win=toolWindows[key];if(!win||!win.classList.contains('open')||win.classList.contains('maximized'))return;
           const rect=win.getBoundingClientRect(),maxLeft=Math.max(4,window.innerWidth-rect.width-4),maxTop=Math.max(4,window.innerHeight-Math.min(rect.height,window.innerHeight-12)-4);
@@ -2298,7 +2295,6 @@
         const nextDevice=getWorkspaceDevice();if(nextDevice!==lastWorkspaceDevice){lastWorkspaceDevice=nextDevice;applyDeviceWorkspaceProfile(nextDevice,true);}
       });
       applyDeviceWorkspaceProfile(lastWorkspaceDevice,false);
-      dockToggle.addEventListener('click',()=>{toolDock.classList.toggle('collapsed');try{localStorage.setItem('atmos3d_dock_mode',toolDock.classList.contains('collapsed')?'collapsed':'expanded');}catch(e){}syncDockToggle();updateMaximizedPanelOffset();});
     }
     const search=$('dock-tool-search');if(search&&!search.dataset.bound){search.dataset.bound='1';search.addEventListener('input',()=>{dockQuery=search.value.trim().toLowerCase();updateDockInventory();});}
     const workspaceSelect=$('dock-workspace-select');if(workspaceSelect&&!workspaceSelect.dataset.bound){workspaceSelect.dataset.bound='1';workspaceSelect.addEventListener('change',()=>loadWorkspaceSelection(workspaceSelect.value));}
