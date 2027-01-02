@@ -3157,14 +3157,14 @@
       if (otherKey !== key && toolWindows[otherKey]?.classList.contains('open')) closeToolWindow(otherKey);
     });
     if (window.innerWidth > 760 && !win.classList.contains('maximized')) {
-      const dock = $('atmos-tool-dock');
-      const dockRect = dock ? dock.getBoundingClientRect() : {right:12};
-      const availableLeft = Math.max(150, dockRect.right + 18);
-      const targetWidth = Math.min(480, window.innerWidth - availableLeft - 24);
+      // The tool dock is centered along the bottom, not a left-side rail.
+      // Center panels in the viewport instead of treating the dock's right edge as a map boundary.
+      const sideMargin = 24;
+      const targetWidth = Math.min(480, window.innerWidth - sideMargin * 2);
       const targetHeight = Math.min(Math.max(520, Math.round(window.innerHeight * 0.76)), window.innerHeight - 104);
       win.style.width = targetWidth + 'px';
       win.style.height = targetHeight + 'px';
-      win.style.setProperty('--atmos-panel-left', (availableLeft + (window.innerWidth - availableLeft - targetWidth) / 2 + targetWidth / 2) + 'px');
+      win.style.setProperty('--atmos-panel-left', (window.innerWidth / 2) + 'px');
       win.style.top = Math.max(12, (window.innerHeight - targetHeight) / 2) + 'px';
     }
     win.classList.add('open'); win.style.zIndex = String(++toolWindowZ);
