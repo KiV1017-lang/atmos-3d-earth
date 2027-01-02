@@ -2022,6 +2022,7 @@
             <button class="pill-btn active" data-cam-filter="all">All</button>
             <button class="pill-btn" data-cam-filter="alertca">ALERTCalifornia</button>
             <button class="pill-btn" data-cam-filter="hpwren">HPWREN</button>
+            <button class="pill-btn" data-cam-filter="windy">Worldwide</button>
             <button class="pill-btn" data-cam-filter="fav">Starred &#9733;</button>
           </div>
 
@@ -2559,7 +2560,9 @@
     alertwest: 'ALERTWest / ALERTCalifornia API',
     'alertca-public': 'ALERTCalifornia Public Camera Layer',
     caloes: 'Cal OES ArcGIS FeatureServer',
-    buffer: 'ALERTCalifornia Buffer Layer'
+    buffer: 'ALERTCalifornia Buffer Layer',
+    'global+local': 'Worldwide + Local Camera Networks',
+    windy: 'Windy Worldwide Webcam Network'
   };
 
   const TOOL_PANEL_TITLES = { layers:'Map Layers', space:'Space & Astronomy', boats:'Maritime & Vessel Tracking', aviation:'Aircraft & Flight Tracking', routes:'Routes & Navigation', wildfires:'Wildfire Tracking', firms:'NASA Satellite Fire Detections', earthquakes:'Earthquakes', map:'Map & Navigation', earth:'3D Earth & Satellite', weather:'Current Weather', forecast:'Forecast', wxdetails:'Weather Details & Charts', alerts:'Weather Alerts', radar:'Radar', effects:'Weather Effects', cams:'Cameras & Observation', performance:'Performance & Diagnostics', airquality:'Air Quality' };
@@ -7614,7 +7617,7 @@
     document.querySelectorAll('[data-cam-filter]').forEach((b) => b.addEventListener('click', () => {
       state.camFilter = b.dataset.camFilter;
       document.querySelectorAll('[data-cam-filter]').forEach((x) => x.classList.toggle('active', x.dataset.camFilter === state.camFilter));
-      updateCameraMapLayers(); renderNearbyCameras(); updateCamStats();
+      updateCameraMapLayers(); renderNearbyCameras(); renderCameraGrid(); updateCamStats();
     }));
     document.querySelectorAll('[data-region]').forEach((b) => b.addEventListener('click', () => {
       const rg = REGIONS[b.dataset.region]; if (rg) flyToTarget(rg.lat, rg.lon, rg.zoom, rg.pitch, rg.name);
