@@ -1332,7 +1332,7 @@
     <div class="dock-shortcuts" role="group" aria-label="Tool filters"><button type="button" data-dock-filter="all" class="active">All tools</button><button type="button" data-dock-filter="recent">Recent</button><button type="button" data-tool-info-toggle aria-pressed="false">ⓘ Info</button></div>
     <div id="atmos-tool-categories"></div>
   </div>
-  <div class="dock-settings-shortcut" role="group" aria-label="Utility shortcuts"><button type="button" id="dock-settings-open" title="Workspace and interface settings" aria-label="Settings">⚙</button><button type="button" id="dock-account-open" title="Account access" aria-label="Account">👤</button><button type="button" id="dock-search-open" title="Search all ATMOS tools" aria-label="Search tools" onclick='if(document.getElementById("dock-flyout").hidden)document.getElementById("dock-toggle").click();window.setTimeout(()=>document.getElementById("dock-tool-search")?.focus(),0)'><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg></button></div>
+  <div class="dock-settings-shortcut" role="group" aria-label="Utility shortcuts"><button type="button" id="dock-account-open" title="Account access" aria-label="Account">👤</button><button type="button" id="dock-search-open" title="Search all ATMOS tools" aria-label="Search tools" onclick='if(document.getElementById("dock-flyout").hidden)document.getElementById("dock-toggle").click();window.setTimeout(()=>document.getElementById("dock-tool-search")?.focus(),0)'><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg></button></div>
 </nav>
 
 
@@ -1396,14 +1396,6 @@
         <div class="metric"><span class="metric-label">Press</span><span class="metric-val" id="m-press">--</span></div>
       </div>
 
-      <div class="wx-actions">
-        <button class="pill-btn" id="btn-audio" title="Toggle ambient weather audio">
-          <svg id="audio-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg>
-          <span>Sound</span>
-        </button>
-        <button class="pill-btn" id="btn-zen" title="Hide UI">Zen</button>
-        <!-- Map & WX control is positioned beside the map zoom controls. -->
-      </div>
     </div>
   </div>
 
@@ -1700,7 +1692,6 @@
   </div>
 </div>
 
-<button class="glass pill-btn zen-restore interactive" id="btn-zen-exit">Show HUD</button>
 <div class="glass" id="toast"></div>
 
 <script>
@@ -1764,7 +1755,7 @@
     fxOverride: 'auto', fxCurrent: 'cloudy',
     radarMode: 'off', radarOpacity: 0.65, radarPlaying: false, radarFrames: [], radarIdx: 0, radarTimer: null,
     labelsOn: true, terrainOn: true, terrainExag: 1.5, buildingsOn: false, skyOn: true, buildingsAdded: false,
-    audioOn: false, lastWxLat: null, lastWxLon: null,
+    lastWxLat: null, lastWxLon: null,
     mapEngine: 'none', globeEngine: 'none', satOk: false, satErrs: 0, demErrs: 0,
     drawerTab: 'map',
     camsOn: true, camConesOn: true, camHideOff: false, camPtzOnly: false, camFilter: 'all',
@@ -2112,7 +2103,7 @@
     buffer: 'ALERTCalifornia Buffer Layer'
   };
 
-  const TOOL_PANEL_TITLES = { layers:'Map Layers', space:'Space & Astronomy', boats:'Maritime & Vessel Tracking', aviation:'Aircraft & Flight Tracking', routes:'Routes & Navigation', wildfires:'Wildfire Tracking', firms:'NASA Satellite Fire Detections', earthquakes:'Earthquakes', map:'Map & Navigation', earth:'3D Earth & Satellite', weather:'Current Weather', forecast:'Forecast', wxdetails:'Weather Details & Charts', alerts:'Weather Alerts', radar:'Radar', effects:'Weather Effects', cams:'Cameras & Observation', performance:'Performance & Diagnostics', interface:'Interface & Customization', airquality:'Air Quality' };
+  const TOOL_PANEL_TITLES = { layers:'Map Layers', space:'Space & Astronomy', boats:'Maritime & Vessel Tracking', aviation:'Aircraft & Flight Tracking', routes:'Routes & Navigation', wildfires:'Wildfire Tracking', firms:'NASA Satellite Fire Detections', earthquakes:'Earthquakes', map:'Map & Navigation', earth:'3D Earth & Satellite', weather:'Current Weather', forecast:'Forecast', wxdetails:'Weather Details & Charts', alerts:'Weather Alerts', radar:'Radar', effects:'Weather Effects', cams:'Cameras & Observation', performance:'Performance & Diagnostics', airquality:'Air Quality' };
   function setDrawerTab(tab) {
     const target = TOOL_PANEL_TITLES[tab] ? tab : 'map';
     state.drawerTab = target;
@@ -2162,12 +2153,6 @@
     if (wxCard) {
       const section = document.createElement('div'); section.className='section weather-card-host';
       section.appendChild(wxCard); panels.weather.appendChild(section);
-    }
-    const wxActions = document.querySelector('#weather-card .wx-actions');
-    if (wxActions) {
-      const section = document.createElement('div'); section.className='section';
-      section.innerHTML='<div class="section-label"><span>Sound & Interface</span></div>';
-      section.appendChild(wxActions); panels.interface.appendChild(section);
     }
     panels.boats.insertAdjacentHTML('beforeend',
       '<div class="section"><div class="section-label"><span>LIVE MARITIME TRAFFIC</span><span class="fire-status">AIS MAP LAYER</span></div>'+
@@ -2276,7 +2261,7 @@
     ]],
     ["EARTH","map",[
       ["Map","⌖","map"],["3D Earth","🌐","earth"],["Satellite View","▧","earth"],["Map Layers","▤","layers"],
-      ["Navigation","➤","map"],["Locations","⌖","map"],["Routes","⇢","routes"],["Compass","✥","map"],["Full Screen","⛶","interface"]
+      ["Navigation","➤","map"],["Locations","⌖","map"],["Routes","⇢","routes"],["Compass","✥","map"]
     ]],
     ["ENVIRONMENT","environment",[
       ["Air Quality","◌","airquality"],["Ocean Conditions","≈",null],["Environment","♧",null],["Climate","◒",null]
@@ -2286,12 +2271,10 @@
       ["History","◷",null],["Reports","▤",null],["Research","⌕",null],["Saved Items","☆",null]
     ]],
     ["SYSTEM","system",[
-      ["Settings","⚙","interface"],["Interface","▦","interface"],["Performance","◌","performance"],
-      ["Themes","◐","interface"],
-      ["Display","▣","interface"],["Shortcuts","⌘","interface"],["About","ⓘ","interface"]
+      ["Performance","◌","performance"],["About","ⓘ",null]
     ]]
   ];
-  const TOOL_WINDOW_TITLES = {layers:'Map Layers',space:'Space & Astronomy',boats:'Maritime & Vessel Tracking',aviation:'Aircraft & Flight Tracking',routes:'Routes & Navigation',airquality:'Air Quality', wildfires:'Wildfire Tracking',firms:'NASA Satellite Fire Detections',earthquakes:'Earthquakes',map:'Map & Navigation',earth:'3D Earth & Satellite',weather:'Current Weather',forecast:'Forecast',wxdetails:'Weather Details & Charts',alerts:'Weather Alerts',radar:'Radar',effects:'Weather Effects',cams:'Cameras & Observation',performance:'Performance & Diagnostics',interface:'Interface & Customization'};
+  const TOOL_WINDOW_TITLES = {layers:'Map Layers',space:'Space & Astronomy',boats:'Maritime & Vessel Tracking',aviation:'Aircraft & Flight Tracking',routes:'Routes & Navigation',airquality:'Air Quality', wildfires:'Wildfire Tracking',firms:'NASA Satellite Fire Detections',earthquakes:'Earthquakes',map:'Map & Navigation',earth:'3D Earth & Satellite',weather:'Current Weather',forecast:'Forecast',wxdetails:'Weather Details & Charts',alerts:'Weather Alerts',radar:'Radar',effects:'Weather Effects',cams:'Cameras & Observation',performance:'Performance & Diagnostics'};
   const toolWindows = {};
   let toolWindowZ = 50;
   const toolWindowResizeObservers = new WeakMap();
@@ -2319,7 +2302,6 @@
     'Airports':'Search worldwide airports by name, city, IATA or ICAO code and plot selected airports on the map.',
     'ISS Tracker':'Track the International Space Station with current position, altitude, orbital speed, visibility and a live map marker.','Space Tracker':'Open the space workspace for live ISS position, upcoming rocket launches and spaceflight events.','Astronomy Events':'Browse upcoming spaceflight events and launch schedule entries from Launch Library 2.','Satellites':'Search selected CelesTrak satellite groups and calculate predicted ground positions with SGP4.',
     'Compass':'Use map bearing and north-reset controls.',
-    'Full Screen':'Adjust the interface and display layout.',
     'Weather':'Current conditions and location-based weather data.',
     'Radar':'Weather radar imagery and timeline controls.',
     'Storms':'Weather visual effects and storm-related display controls.',
@@ -2363,8 +2345,7 @@
     firms:'NASA FIRMS; requires your private MAP_KEY',
     airquality:'Open-Meteo Air Quality API', aviation:'FreeAirportDB airport reference API; live aircraft ADS-B and vessel AIS map overlays', space:'Where the ISS at? ISS position API; The Space Devs Launch Library 2; CelesTrak OMM orbital catalog; satellite.js SGP4', routes:'Photon geocoding and OSRM public routing demo; OpenStreetMap data',
     layers:'Live map overlay visibility controls',
-    performance:'Browser and application diagnostics',
-    interface:'Local interface and layout controls'
+    performance:'Browser and application diagnostics'
   };
   function showDockToolInfo(label,category,target){
     selectedDockTool={label,category,target};
@@ -2488,8 +2469,6 @@
     const closeFlyout=()=>{};
     flyoutClose?.addEventListener('click',closeFlyout);
     railToggle?.addEventListener('click',()=>{});
-    $('dock-settings-open')?.addEventListener('click',()=>openToolWindow('interface'));
-    
     $('dock-account-open')?.addEventListener('click',()=>showToast('Account sign-in is not connected yet. Account access will be added when authentication is ready.'));
     // Real map-layer switches share persisted visibility state and reapply after style/source changes.
     const ATMOS_LAYER_VISIBILITY_KEY='atmos3d_layer_visibility_v1';
@@ -6456,31 +6435,6 @@
     fxCtx.clearRect(0, 0, fxW, fxH);
   }
 
-  let audioCtx = null, masterGain = null;
-  function ensureAudio() {
-    if (audioCtx) return; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    audioCtx = new AC(); masterGain = audioCtx.createGain(); masterGain.gain.value = 0; masterGain.connect(audioCtx.destination);
-    const sz = audioCtx.sampleRate * 2, buf = audioCtx.createBuffer(1, sz, audioCtx.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < sz; i++) d[i] = (Math.random() * 2 - 1) * 0.25;
-    const n = audioCtx.createBufferSource(); n.buffer = buf; n.loop = true;
-    const lpf = audioCtx.createBiquadFilter(); lpf.type = 'lowpass'; lpf.frequency.value = 900;
-    n.connect(lpf); lpf.connect(masterGain); n.start();
-  }
-  function playThunder() {
-    if (!audioCtx || audioCtx.state !== 'running') return;
-    const o = audioCtx.createOscillator(), g = audioCtx.createGain(), f = audioCtx.createBiquadFilter();
-    o.type = 'sawtooth'; o.frequency.setValueAtTime(65, audioCtx.currentTime); o.frequency.exponentialRampToValueAtTime(28, audioCtx.currentTime + 1.6);
-    f.type = 'lowpass'; f.frequency.value = 140;
-    g.gain.setValueAtTime(0.001, audioCtx.currentTime); g.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + 0.08); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 2.2);
-    o.connect(f); f.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + 2.3);
-  }
-  function toggleAudio() {
-    ensureAudio(); if (!audioCtx) return showToast('Web Audio unavailable');
-    state.audioOn = !state.audioOn;
-    if (state.audioOn) { audioCtx.resume(); const fx = getActiveFx(); masterGain.gain.setTargetAtTime((fx === 'rain' || fx === 'storm') ? 0.22 : 0.08, audioCtx.currentTime, 0.2); $('btn-audio').classList.add('active'); }
-    else { masterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.15); $('btn-audio').classList.remove('active'); }
-  }
-
   /* =========================================================
      UI WIRING & BOOT
      ========================================================= */
@@ -6621,11 +6575,7 @@
     $('btn-unit').addEventListener('click', () => { state.unit = state.unit === 'F' ? 'C' : 'F'; renderWeather(); });
 
     // The floating A/filter shortcut was removed from the map.
-    $('btn-drawer-close').addEventListener('click', () => closeToolWindow('interface'));
 
-    $('btn-zen').addEventListener('click', () => document.body.classList.add('zen'));
-    $('btn-zen-exit').addEventListener('click', () => document.body.classList.remove('zen'));
-    $('btn-audio').addEventListener('click', toggleAudio);
 
     document.querySelectorAll('[data-quality]').forEach((b) => { b.classList.toggle('active', b.dataset.quality === state.quality); b.addEventListener('click', () => setQuality(b.dataset.quality)); });
     document.querySelectorAll('[data-basemap]').forEach((b) => b.addEventListener('click', () => setBasemap(b.dataset.basemap)));
