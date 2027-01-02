@@ -1235,42 +1235,43 @@
   .camera-grid-caption small{font:9px var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   @media(max-width:520px){.camera-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.camera-grid-caption{padding:6px}}
 
-  /* Fixed in-place category toolbar: no adjacent flyout or sliding drawer. */
+  /* Compact in-place tool panel: keep the Earth map visible. */
   #atmos-tool-dock{
-    position:fixed!important;left:12px!important;top:112px!important;bottom:12px!important;
-    width:292px!important;max-width:calc(100vw - 24px)!important;max-height:none!important;
-    display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;
-    overflow:hidden!important;padding:10px!important;border:1px solid rgba(117,190,235,.38)!important;
+    position:fixed!important;left:12px!important;top:112px!important;bottom:auto!important;
+    width:292px!important;max-width:calc(100vw - 24px)!important;
+    height:auto!important;max-height:min(560px,calc(100vh - 132px))!important;
+    display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:7px!important;
+    overflow:hidden!important;padding:9px!important;border:1px solid rgba(117,190,235,.38)!important;
     border-radius:15px!important;background:linear-gradient(155deg,rgba(10,23,41,.97),rgba(4,11,23,.96))!important;
     box-shadow:0 18px 48px rgba(0,0,0,.48)!important;backdrop-filter:blur(20px)!important;
   }
-  #atmos-tool-dock.collapsed{width:292px!important;padding:10px!important;}
-  #atmos-tool-dock .dock-heading{display:flex!important;align-items:center;justify-content:flex-start!important;flex:0 0 22px;margin:0 2px!important;}
+  #atmos-tool-dock.collapsed{width:292px!important;padding:9px!important;}
+  #atmos-tool-dock .dock-heading{display:flex!important;align-items:center;justify-content:flex-start!important;flex:0 0 20px;margin:0 2px!important;}
   #atmos-tool-dock .dock-heading::before{content:"ATMOS TOOLS";color:#dff2ff;font:800 10px var(--mono);letter-spacing:.14em;}
   #atmos-tool-dock #dock-toggle{display:none!important;}
   #atmos-tool-dock .dock-rail{
     display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
-    grid-auto-rows:52px;gap:5px!important;flex:0 0 auto!important;width:100%!important;
-    min-height:0;max-height:174px;overflow-y:auto!important;overflow-x:hidden!important;
-    padding:2px 1px 7px;border-bottom:1px solid rgba(148,184,232,.18);
+    grid-auto-rows:40px;gap:4px!important;flex:0 0 auto!important;width:100%!important;
+    min-height:0;max-height:128px;overflow-y:auto!important;overflow-x:hidden!important;
+    padding:1px 1px 6px;border-bottom:1px solid rgba(148,184,232,.18);
   }
   #atmos-tool-dock .dock-rail-divider{display:none!important;}
   #atmos-tool-dock .dock-rail-btn{
-    width:100%!important;height:52px!important;min-width:0;flex:initial!important;
-    display:flex!important;flex-direction:column!important;align-items:center;justify-content:center;gap:3px;
-    padding:4px 2px!important;border:1px solid rgba(148,184,232,.16)!important;
-    border-radius:9px!important;background:rgba(255,255,255,.035)!important;
+    width:100%!important;height:40px!important;min-width:0;flex:initial!important;
+    display:flex!important;flex-direction:row!important;align-items:center;justify-content:flex-start;gap:5px;
+    padding:4px 5px!important;border:1px solid rgba(148,184,232,.16)!important;
+    border-radius:8px!important;background:rgba(255,255,255,.035)!important;
     color:#d9efff!important;font:600 8px var(--font)!important;cursor:pointer;
   }
-  #atmos-tool-dock .dock-rail-btn svg{width:19px!important;height:19px!important;flex:0 0 19px;}
+  #atmos-tool-dock .dock-rail-btn svg{width:15px!important;height:15px!important;flex:0 0 15px;}
   #atmos-tool-dock .dock-rail-label{display:block!important;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 7px var(--mono)!important;letter-spacing:.015em;}
   #atmos-tool-dock .dock-rail-btn:hover,#atmos-tool-dock .dock-rail-btn.active{
     background:rgba(56,189,248,.18)!important;border-color:rgba(125,211,252,.72)!important;color:#fff!important;
   }
   #atmos-tool-dock .dock-flyout,#atmos-tool-dock .dock-flyout[hidden]{
     position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
-    width:100%!important;max-width:none!important;max-height:none!important;min-height:0!important;
-    flex:1 1 auto!important;display:flex!important;flex-direction:column!important;gap:7px;
+    width:100%!important;max-width:none!important;max-height:none!important;min-height:150px!important;
+    flex:1 1 auto!important;display:flex!important;flex-direction:column!important;gap:6px;
     overflow:hidden!important;padding:0!important;border:0!important;border-radius:0!important;
     background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;
   }
@@ -1279,30 +1280,35 @@
   #atmos-tool-dock .dock-search{flex:0 0 auto;margin:0!important;}
   #atmos-tool-dock .dock-shortcuts{flex:0 0 auto;margin:0!important;}
   #atmos-tool-dock .dock-workspaces{display:none!important;}
-  #atmos-tool-categories{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding:0 2px 4px;}
+  #atmos-tool-categories{flex:1 1 auto;min-height:0;max-height:224px;overflow-y:auto;overflow-x:hidden;padding:0 2px 4px;}
   #atmos-tool-categories .dock-category{display:none!important;border:0!important;padding:2px 0!important;}
   #atmos-tool-categories .dock-category.active{display:block!important;}
-  #atmos-tool-categories .dock-category-title{display:block!important;margin:2px 2px 7px!important;color:#9fdcff!important;font:800 9px var(--mono)!important;letter-spacing:.13em;}
-  #atmos-tool-categories .dock-tools{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important;}
+  #atmos-tool-categories .dock-category-title{display:block!important;margin:2px 2px 6px!important;color:#9fdcff!important;font:800 9px var(--mono)!important;letter-spacing:.13em;}
+  #atmos-tool-categories .dock-tools{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;}
   #atmos-tool-categories .dock-tool-wrap{min-width:0!important;width:auto!important;flex:initial!important;}
-  #atmos-tool-categories .dock-tool{width:100%!important;min-height:68px!important;padding:7px 4px!important;border-radius:10px!important;gap:5px!important;}
-  #atmos-tool-categories .dock-tool .dock-glyph{font-size:21px!important;line-height:1.1;}
+  #atmos-tool-categories .dock-tool{width:100%!important;min-height:58px!important;padding:6px 4px!important;border-radius:9px!important;gap:4px!important;}
+  #atmos-tool-categories .dock-tool .dock-glyph{font-size:19px!important;line-height:1.1;}
   #atmos-tool-categories .dock-tool-label{display:-webkit-box!important;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:normal!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;min-height:2.2em;font-size:9px!important;line-height:1.1!important;}
   #atmos-tool-dock .dock-settings-shortcut{
     display:flex!important;flex:0 0 auto!important;flex-direction:row!important;justify-content:flex-end!important;
-    align-items:center!important;gap:7px!important;width:100%!important;margin:0!important;padding:7px 1px 0!important;
+    align-items:center!important;gap:7px!important;width:100%!important;margin:0!important;padding:6px 1px 0!important;
     border-top:1px solid rgba(148,184,232,.16)!important;
   }
-  #atmos-tool-dock .dock-settings-shortcut button{width:34px!important;height:34px!important;flex:0 0 34px!important;}
+  #atmos-tool-dock .dock-settings-shortcut button{width:32px!important;height:32px!important;flex:0 0 32px!important;}
   @media(max-width:600px){
     #atmos-tool-dock,#atmos-tool-dock.collapsed{
-      left:7px!important;right:7px!important;top:108px!important;bottom:7px!important;
-      width:auto!important;max-width:none!important;height:auto!important;max-height:none!important;padding:8px!important;
+      left:7px!important;right:auto!important;top:108px!important;bottom:auto!important;
+      width:min(292px,calc(100vw - 14px))!important;max-width:calc(100vw - 14px)!important;
+      height:auto!important;max-height:min(62vh,520px)!important;padding:8px!important;
     }
-    #atmos-tool-dock .dock-rail{grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-auto-rows:48px;max-height:158px;}
-    #atmos-tool-dock .dock-rail-btn{height:48px!important;}
+    #atmos-tool-dock .dock-rail{grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-auto-rows:36px;max-height:112px;}
+    #atmos-tool-dock .dock-rail-btn{height:36px!important;padding:3px!important;gap:3px;}
+    #atmos-tool-dock .dock-rail-btn svg{width:13px!important;height:13px!important;flex-basis:13px;}
+    #atmos-tool-dock .dock-rail-label{font-size:6px!important;}
+    #atmos-tool-dock .dock-flyout{min-height:130px!important;}
+    #atmos-tool-categories{max-height:190px;}
     #atmos-tool-categories .dock-tools{grid-template-columns:repeat(3,minmax(0,1fr))!important;}
-    #atmos-tool-categories .dock-tool{min-height:62px!important;}
+    #atmos-tool-categories .dock-tool{min-height:54px!important;}
   }
 </style>
 </head>
