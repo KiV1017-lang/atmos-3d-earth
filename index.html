@@ -5808,10 +5808,11 @@
       // Keep GPS first, terrain second, and native zoom/compass controls below both.
       const gpsControlNode = map.getContainer().querySelector('.gps-location-control');
       const reliefControlNode = map.getContainer().querySelector('.lidar-relief-control');
-      const nativeNavGroup = map.getContainer().querySelector('.maplibregl-ctrl-bottom-right .maplibregl-ctrl-group');
-      const navControlNode = nativeNavGroup && (nativeNavGroup.closest('.maplibregl-ctrl') || nativeNavGroup);
-      if (gpsControlNode && reliefControlNode) reliefControlNode.parentNode.insertBefore(gpsControlNode, reliefControlNode);
-      if (reliefControlNode && navControlNode) navControlNode.parentNode.insertBefore(reliefControlNode, navControlNode);
+      const bottomRightControls = map.getContainer().querySelector('.maplibregl-ctrl-bottom-right');
+      if (gpsControlNode && reliefControlNode && bottomRightControls) {
+        bottomRightControls.prepend(gpsControlNode);
+        bottomRightControls.insertBefore(reliefControlNode, gpsControlNode.nextSibling);
+      }
       state.mapEngine = 'maplibre'; setDiag('map', 'MapLibre Globe', 'ok');
       map.getCanvas().addEventListener('webglcontextlost', (e) => { e.preventDefault(); activateMapFallback('WebGL context lost — switched to 2D map'); });
       map.on('sourcedata', (e) => {
