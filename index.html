@@ -1593,6 +1593,8 @@
   .tool-window-title{font-size:11px;letter-spacing:.075em;line-height:1.35}
   .tool-window-actions{flex:0 0 auto;margin-left:auto}
   .tool-window-actions button{width:28px;height:28px;border-radius:8px;font-size:16px}
+  .tool-window-actions .tool-window-close{display:grid;place-items:center;border:1px solid rgba(148,190,220,.22);background:rgba(255,255,255,.055);color:#e8f5ff;cursor:pointer;font:22px/1 Arial,sans-serif}
+  .tool-window-actions .tool-window-close:hover{background:rgba(239,68,68,.22);border-color:rgba(248,113,113,.65);color:#fff}
   .tool-window-content{flex:1 1 auto;min-height:0;overflow-x:hidden!important;
     overflow-y:auto!important;overscroll-behavior:contain;padding:13px!important;scrollbar-width:thin}
   .tool-window-content>.drawer-pane{display:flex!important;flex-direction:column;
@@ -2911,7 +2913,8 @@
       const initialWidth = Math.min(390, Math.max(0, window.innerWidth - 28));
       win.style.left = Math.max(4, Math.min(window.innerWidth - initialWidth - 4, 278 + (index % 3) * 28)) + 'px';
       win.style.top = Math.max(4, Math.min(window.innerHeight - 190, 76 + (index % 3) * 34)) + 'px';
-      win.innerHTML = '<header class="tool-window-header"><div class="tool-window-title"></div><div class="tool-window-actions"></div></header><div class="tool-window-content"></div>';
+      win.innerHTML = '<header class="tool-window-header"><div class="tool-window-title"></div><div class="tool-window-actions"><button type="button" class="tool-window-close" aria-label="Close window" title="Close window">×</button></div></header><div class="tool-window-content"></div>';
+      win.querySelector('.tool-window-close').addEventListener('click', (event) => { event.stopPropagation(); closeToolWindow(key); });
       Object.entries(layerWindows).filter(([layerKey,config])=>config.window===key).forEach(([layerKey,config])=>{const layerButton=document.createElement('button');layerButton.type='button';layerButton.className='tool-window-layer-toggle';layerButton.dataset.winLayer=layerKey;layerButton.setAttribute('role','switch');layerButton.innerHTML='<span class="layer-state">OFF</span> '+config.label;layerButton.addEventListener('click',()=>{config.set(!config.get());syncToolLayerSwitches();});win.querySelector('.tool-window-header').insertBefore(layerButton,win.querySelector('.tool-window-actions'));});
       win.querySelector('.tool-window-title').textContent = TOOL_WINDOW_TITLES[key];
       win.querySelector('.tool-window-content').appendChild(panes[key]);
