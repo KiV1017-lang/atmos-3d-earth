@@ -5591,7 +5591,7 @@
   function buildCustomTerrainRuleUrl(type, min, max, color) {
     const palette = { orange:[255,112,48], cyan:[36,211,238], magenta:[235,72,190], lime:[153,220,55] };
     const rgb = palette[color] || palette.orange;
-    const inputRaster = type === 'slope' ? { rasterFunction: 'Slope Map' } : type === 'aspect' ? { rasterFunction: 'Aspect Map' } : '$';
+    const inputRaster = type === 'slope' ? { rasterFunction: 'Slope Degrees' } : type === 'aspect' ? { rasterFunction: 'Aspect Degrees' } : '$';
     const remap = { rasterFunction: 'Remap', rasterFunctionArguments: { InputRanges: [min, max], OutputValues: [1], AllowUnmatched: false, Raster: inputRaster }, outputPixelType: 'U8' };
     const rule = { rasterFunction: 'Colormap', rasterFunctionArguments: { Colormap: [[1, rgb[0], rgb[1], rgb[2]]], Raster: remap }, outputPixelType: 'U8' };
     return 'https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image&renderingRule=' + encodeURIComponent(JSON.stringify(rule));
