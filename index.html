@@ -1597,6 +1597,10 @@
   .lidar-relief-value { color:#7dd3fc;font-variant-numeric:tabular-nums; }
   .lidar-relief-popover input[type=range] { width:100%;margin:0;accent-color:#38bdf8;cursor:pointer; }
   .lidar-relief-popover .relief-range-labels { display:flex;justify-content:space-between;margin-top:5px;color:#91a8bd;font:8px var(--mono); }
+  .terrain-mode-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0 0 8px}
+  .terrain-mode-grid button{border:1px solid rgba(125,190,230,.18);border-radius:7px;padding:7px 5px;background:rgba(255,255,255,.035);color:#b9cde0;font:600 10px var(--font);cursor:pointer}
+  .terrain-mode-grid button.active{border-color:rgba(56,189,248,.72);background:rgba(14,165,233,.18);color:#eaf8ff}
+  .terrain-mode-caption{margin:0 0 8px;color:#829ab2;font:8px/1.35 var(--mono)}
   #fb-zoom .lidar-relief-control { display:flex;justify-content:flex-end;margin:0 0 2px!important; }
   @media(max-width:600px) {
     .lidar-relief-popover { width:196px; }
@@ -1771,8 +1775,9 @@
         <div class="section">
           <div class="section-label"><span>Basemap</span></div>
           <div class="seg-row">
-            <button class="pill-btn active" data-basemap="sat">Esri Satellite</button>
-            <button class="pill-btn" data-basemap="osm">OpenStreetMap</button>
+            <button class="pill-btn active" data-basemap="sat">Satellite</button>
+            <button class="pill-btn" data-basemap="topo">USGS Topo</button>
+            <button class="pill-btn" data-basemap="osm">Street</button>
           </div>
         </div>
 
@@ -5543,12 +5548,17 @@
      MAPLIBRE 3D SATELLITE MAP + 2D FALLBACK
      ========================================================= */
   let map = null, pinMarker = null, mapReady = false, mapFallbackActive = false, globeAutoZoomLock = false;
-  let lidarReliefOpacity = 0;
+  let lidarReliefOpacity = 0, terrainAnalysisOpacity = 0.72, activeTerrainOverlay = 'relief';
+  const usgsImageExport = (rasterFunction) => 'https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256%2C256&format=png32&renderingRule=' + encodeURIComponent(JSON.stringify({ rasterFunction })) + '&f=image';
   const mapStyle = {
     version: 8,
     sources: {
       'esri-sat': { type: 'raster', tiles: ESRI_SAT_URLS, tileSize: 256, maxzoom: 19, attribution: 'Imagery © Esri, Maxar' },
+      'usgs-topo': { type: 'raster', tiles: ['https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 16, attribution: 'USGS The National Map' },
       'usgs-shaded-relief': { type: 'raster', tiles: ['https://basemap.nationalmap.gov/arcgis/rest/services/USGSShadedReliefOnly/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 16, attribution: 'Shaded relief © USGS 3DEP' },
+      'usgs-slope': { type: 'raster', tiles: [usgsImageExport('SlopeMap')], tileSize: 256, maxzoom: 16, attribution: 'Slope analysis © USGS 3DEP' },
+      'usgs-aspect': { type: 'raster', tiles: [usgsImageExport('AspectMap')], tileSize: 256, maxzoom: 16, attribution: 'Aspect analysis © USGS 3DEP' },
+      'usgs-contours': { type: 'raster', tiles: [usgsImageExport('Contour')], tileSize: 256, maxzoom: 16, attribution: 'Contours © USGS 3DEP' },
       'osm': { type: 'raster', tiles: [OSM_URL], tileSize: 256, maxzoom: 19, attribution: '© OpenStreetMap' },
       'esri-places': { type: 'raster', tiles: ['https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 16 },
       'esri-roads': { type: 'raster', tiles: ['https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19 },
@@ -5558,8 +5568,12 @@
     layers: [
       { id: 'bg', type: 'background', paint: { 'background-color': '#050b16' } },
       { id: 'osm-layer', type: 'raster', source: 'osm', layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 200 } },
+      { id: 'usgs-topo-layer', type: 'raster', source: 'usgs-topo', layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 200 } },
       { id: 'sat-layer', type: 'raster', source: 'esri-sat', paint: { 'raster-fade-duration': 200 } },
       { id: 'usgs-shaded-relief-layer', type: 'raster', source: 'usgs-shaded-relief', paint: { 'raster-opacity': 0, 'raster-fade-duration': 180 } },
+      { id: 'usgs-slope-layer', type: 'raster', source: 'usgs-slope', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.72, 'raster-fade-duration': 180 } },
+      { id: 'usgs-aspect-layer', type: 'raster', source: 'usgs-aspect', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.72, 'raster-fade-duration': 180 } },
+      { id: 'usgs-contours-layer', type: 'raster', source: 'usgs-contours', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.82, 'raster-fade-duration': 180 } },
       { id: 'nexrad-layer', type: 'raster', source: 'nexrad', paint: { 'raster-opacity': 0, 'raster-fade-duration': 250 } },
       { id: 'roads-layer', type: 'raster', source: 'esri-roads', paint: { 'raster-opacity': 0.72 } },
       { id: 'places-layer', type: 'raster', source: 'esri-places', paint: { 'raster-opacity': 0.9 } }
@@ -5572,6 +5586,7 @@
     if (mapReady) {
       if (map.getLayer('sat-layer')) map.setLayoutProperty('sat-layer', 'visibility', mode === 'sat' ? 'visible' : 'none');
       if (map.getLayer('osm-layer')) map.setLayoutProperty('osm-layer', 'visibility', mode === 'osm' ? 'visible' : 'none');
+      if (map.getLayer('usgs-topo-layer')) map.setLayoutProperty('usgs-topo-layer', 'visibility', mode === 'topo' ? 'visible' : 'none');
       if (map.getLayer('roads-layer')) map.setLayoutProperty('roads-layer', 'visibility', (mode === 'sat' && state.labelsOn) ? 'visible' : 'none');
       if (map.getLayer('places-layer')) map.setLayoutProperty('places-layer', 'visibility', (mode === 'sat' && state.labelsOn) ? 'visible' : 'none');
     }
@@ -5606,27 +5621,51 @@
     const root = document.createElement('div');
     root.className = 'maplibregl-ctrl lidar-relief-control';
     root.innerHTML = `
-      <button type="button" class="lidar-relief-trigger" aria-label="LiDAR shaded relief" title="LiDAR shaded relief" aria-expanded="false">
+      <button type="button" class="lidar-relief-trigger" aria-label="Terrain analysis" title="Terrain analysis" aria-expanded="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 19 6.2-11 3.5 6 2.4-3.8L21 19H3Z"/><path d="m7.2 11.6 2-1.2 1.5 1.1M14.1 13.1l1.2-.8 1.4 1"/></svg>
       </button>
       <div class="lidar-relief-popover" hidden>
-        <div class="lidar-relief-popover-head"><span>SHADED RELIEF</span><span class="lidar-relief-value">0%</span></div>
-        <input type="range" min="0" max="100" step="1" value="0" aria-label="LiDAR shaded relief strength">
+        <div class="lidar-relief-popover-head"><span>TERRAIN ANALYSIS</span><span class="lidar-relief-value">0%</span></div>
+        <div class="terrain-mode-grid" role="group" aria-label="Terrain layer">
+          <button type="button" data-terrain-mode="relief" class="active">Relief</button>
+          <button type="button" data-terrain-mode="slope">Slope</button>
+          <button type="button" data-terrain-mode="aspect">Aspect</button>
+          <button type="button" data-terrain-mode="contours">Contours</button>
+        </div>
+        <div class="terrain-mode-caption">USGS 3DEP elevation data · best available resolution</div>
+        <input type="range" min="0" max="100" step="1" value="0" aria-label="Terrain layer opacity">
         <div class="relief-range-labels"><span>OFF</span><span>FULL</span></div>
       </div>`;
     const trigger = root.querySelector('.lidar-relief-trigger');
     const popover = root.querySelector('.lidar-relief-popover');
     const slider = root.querySelector('input[type="range"]');
     const value = root.querySelector('.lidar-relief-value');
+    const modeButtons = Array.from(root.querySelectorAll('[data-terrain-mode]'));
+    const layerIds = { relief: 'usgs-shaded-relief-layer', slope: 'usgs-slope-layer', aspect: 'usgs-aspect-layer', contours: 'usgs-contours-layer' };
     const setOpen = (open) => { popover.hidden = !open; trigger.setAttribute('aria-expanded', String(open)); };
+    const applyMode = (mode) => {
+      activeTerrainOverlay = mode;
+      modeButtons.forEach((button) => button.classList.toggle('active', button.dataset.terrainMode === mode));
+      const isRelief = mode === 'relief';
+      slider.value = String(Math.round((isRelief ? lidarReliefOpacity : terrainAnalysisOpacity) * 100));
+      value.textContent = slider.value + '%';
+      if (mapReady && map) Object.entries(layerIds).forEach(([key, id]) => {
+        if (!map.getLayer(id)) return;
+        map.setLayoutProperty(id, 'visibility', key === mode ? 'visible' : 'none');
+        map.setPaintProperty(id, 'raster-opacity', key === mode ? Number(slider.value) / 100 : (key === 'relief' ? lidarReliefOpacity : terrainAnalysisOpacity));
+      });
+    };
     trigger.addEventListener('click', (event) => { event.stopPropagation(); setOpen(popover.hidden); });
     popover.addEventListener('click', (event) => event.stopPropagation());
-    slider.value = String(Math.round(lidarReliefOpacity * 100));
+    modeButtons.forEach((button) => button.addEventListener('click', () => applyMode(button.dataset.terrainMode)));
+    slider.value = String(Math.round((activeTerrainOverlay === 'relief' ? lidarReliefOpacity : terrainAnalysisOpacity) * 100));
     value.textContent = slider.value + '%';
     slider.addEventListener('input', () => {
-      lidarReliefOpacity = Number(slider.value) / 100;
+      const opacity = Number(slider.value) / 100;
       value.textContent = slider.value + '%';
-      if (mapReady && map && map.getLayer('usgs-shaded-relief-layer')) map.setPaintProperty('usgs-shaded-relief-layer', 'raster-opacity', lidarReliefOpacity);
+      if (activeTerrainOverlay === 'relief') lidarReliefOpacity = opacity; else terrainAnalysisOpacity = opacity;
+      const layerId = layerIds[activeTerrainOverlay];
+      if (mapReady && map && map.getLayer(layerId)) map.setPaintProperty(layerId, 'raster-opacity', opacity);
     });
     if (!root.dataset.dismissBound) {
       document.addEventListener('click', (event) => { if (!root.contains(event.target)) setOpen(false); });
