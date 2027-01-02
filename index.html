@@ -5657,6 +5657,10 @@
       if (typeof map.setPixelRatio === 'function') map.setPixelRatio(Math.min(window.devicePixelRatio || 1, QUALITY_PRESETS[state.quality].dpr));
       map.addControl(lidarReliefMapControl, 'bottom-right');
       map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
+      // Keep the relief shortcut physically above the native zoom/compass group.
+      const reliefControlNode = map.getContainer().querySelector('.lidar-relief-control');
+      const nativeNavGroup = map.getContainer().querySelector('.maplibregl-ctrl-bottom-right .maplibregl-ctrl-group');
+      if (reliefControlNode && nativeNavGroup) nativeNavGroup.parentNode.insertBefore(reliefControlNode, nativeNavGroup.closest('.maplibregl-ctrl') || nativeNavGroup);
       state.mapEngine = 'maplibre'; setDiag('map', 'MapLibre Globe', 'ok');
       map.getCanvas().addEventListener('webglcontextlost', (e) => { e.preventDefault(); activateMapFallback('WebGL context lost — switched to 2D map'); });
       map.on('sourcedata', (e) => {
