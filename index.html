@@ -2103,7 +2103,7 @@
     buffer: 'ALERTCalifornia Buffer Layer'
   };
 
-  const TOOL_PANEL_TITLES = { layers:'Map Layers', space:'Space & Astronomy', boats:'Maritime & Vessel Tracking', aviation:'Aircraft & Flight Tracking', routes:'Routes & Navigation', wildfires:'Wildfire Tracking', firms:'NASA Satellite Fire Detections', earthquakes:'Earthquakes', map:'Map & Navigation', earth:'3D Earth & Satellite', weather:'Current Weather', forecast:'Forecast', wxdetails:'Weather Details & Charts', alerts:'Weather Alerts', radar:'Radar', effects:'Weather Effects', cams:'Cameras & Observation', performance:'Performance & Diagnostics', interface:'Interface & Customization', airquality:'Air Quality' };
+  const TOOL_PANEL_TITLES = { layers:'Map Layers', space:'Space & Astronomy', boats:'Maritime & Vessel Tracking', aviation:'Aircraft & Flight Tracking', routes:'Routes & Navigation', wildfires:'Wildfire Tracking', firms:'NASA Satellite Fire Detections', earthquakes:'Earthquakes', map:'Map & Navigation', earth:'3D Earth & Satellite', weather:'Current Weather', forecast:'Forecast', wxdetails:'Weather Details & Charts', alerts:'Weather Alerts', radar:'Radar', effects:'Weather Effects', cams:'Cameras & Observation', performance:'Performance & Diagnostics', airquality:'Air Quality' };
   function setDrawerTab(tab) {
     const target = TOOL_PANEL_TITLES[tab] ? tab : 'map';
     state.drawerTab = target;
@@ -6575,7 +6575,6 @@
     $('btn-unit').addEventListener('click', () => { state.unit = state.unit === 'F' ? 'C' : 'F'; renderWeather(); });
 
     // The floating A/filter shortcut was removed from the map.
-    $('btn-drawer-close').addEventListener('click', () => closeToolWindow('interface'));
 
 
     document.querySelectorAll('[data-quality]').forEach((b) => { b.classList.toggle('active', b.dataset.quality === state.quality); b.addEventListener('click', () => setQuality(b.dataset.quality)); });
