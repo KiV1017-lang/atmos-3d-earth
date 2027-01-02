@@ -5596,7 +5596,7 @@
     const rule = { rasterFunction: 'Colormap', rasterFunctionArguments: { Colormap: [[1, rgb[0], rgb[1], rgb[2]]], Raster: remap }, outputPixelType: 'U8' };
     return 'https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image&renderingRule=' + encodeURIComponent(JSON.stringify(rule));
   }
-  function applyCustomTerrainRule(root) {
+  function applyCustomTerrainRule(root, renderRows, selectLayer) {
     const type = root.querySelector('[data-terrain-rule-type]').value;
     const minInput = root.querySelector('[data-terrain-rule-min]');
     const maxInput = root.querySelector('[data-terrain-rule-max]');
@@ -5839,7 +5839,7 @@
       ruleMin.min = String(bounds[0]); ruleMin.max = String(bounds[1]); ruleMin.value = String(bounds[2]);
       ruleMax.min = String(bounds[0]); ruleMax.max = String(bounds[1]); ruleMax.value = String(bounds[3]);
     });
-    root.querySelector('[data-terrain-rule-apply]').addEventListener('click', () => applyCustomTerrainRule(root));
+    root.querySelector('[data-terrain-rule-apply]').addEventListener('click', () => applyCustomTerrainRule(root, renderRows, selectLayer));
     root.querySelector('[data-terrain-rule-clear]').addEventListener('click', () => {
       terrainLayerEnabled.custom = false;
       applyTerrainLayerStack(); renderRows();
