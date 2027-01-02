@@ -2311,12 +2311,8 @@
   const DOCK_RECENT_KEY='atmos3d_recent_tools_v1';
   let dockFilter='all', dockQuery='', activeDockCategory='';
   let selectedDockTool=null;
-  const DOCK_TOOL_LAYER_KEYS={
-    'Live Cameras':'cams','Camera View':'cams','Camera Sources':'cams','Observation':'cams','Camera Search':'cams','Camera Grid':'cams',
-    'Aircraft':'aircraft','Vessels':'vessels','Radar':'radar',
-    'Space Tracker':'satellites','Satellites':'satellites','ISS Tracker':'satellites',
-    'Wildfires':'wildfires','Satellite Fire Detections':'firms','Earthquakes':'earthquakes'
-  };
+  // Dock eye controls are derived from the live layer registry and each tool's workspace target.
+  // Adding a layer to layerWindows automatically exposes it to every matching workspace tool.
   const TOOL_INFO_DESCRIPTIONS={
     'Map':'Explore the interactive map, pan and zoom, and inspect available geographic layers.',
     '3D Earth':'Switch to the interactive 3D globe view.',
@@ -2622,22 +2618,25 @@
   }
   function syncToolLayerSwitches(){
     updateMapLayerHealth();
-    document.querySelectorAll('.dock-tool').forEach(tool=>{
-      const label=(tool.querySelector('.dock-tool-label')?.textContent||'').trim();
-      const layerKey=DOCK_TOOL_LAYER_KEYS[label],config=layerKey&&window.atmosToolLayerWindows&&window.atmosToolLayerWindows[layerKey];
-      if(!config)return;
+    const registry=window.atmosToolLayerWindows||{};
+    document.querySelectorAll('.dock-tool[data-window]').forEach(tool=>{
+      const target=tool.dataset.window;
+      const configs=Object.entries(registry).filter(([,config])=>config.window===target);
       const wrap=tool.closest('.dock-tool-wrap');if(!wrap)return;
-      let eye=wrap.querySelector('.dock-layer-toggle');
-      if(!eye){
-        eye=document.createElement('button');eye.type='button';eye.className='dock-layer-toggle';eye.dataset.winLayer=layerKey;
-        eye.setAttribute('role','switch');
-        eye.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();const current=window.atmosToolLayerWindows&&window.atmosToolLayerWindows[eye.dataset.winLayer];if(!current)return;current.set(!current.get());syncToolLayerSwitches();});
-        wrap.appendChild(eye);
-      }
-      eye.dataset.winLayer=layerKey;
+      const wanted=new Set(configs.map(([key])=>key));
+      wrap.querySelectorAll('.dock-layer-toggle').forEach(eye=>{if(!wanted.has(eye.dataset.winLayer))eye.remove();});
+      configs.forEach(([layerKey])=>{
+        let eye=Array.from(wrap.querySelectorAll('.dock-layer-toggle')).find(button=>button.dataset.winLayer===layerKey);
+        if(!eye){
+          eye=document.createElement('button');eye.type='button';eye.className='dock-layer-toggle';eye.dataset.winLayer=layerKey;
+          eye.setAttribute('role','switch');
+          eye.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();const current=window.atmosToolLayerWindows&&window.atmosToolLayerWindows[eye.dataset.winLayer];if(!current)return;current.set(!current.get());syncToolLayerSwitches();});
+          wrap.appendChild(eye);
+        }
+      });
     });
     document.querySelectorAll('[data-win-layer]').forEach(button=>{
-      const config=window.atmosToolLayerWindows&&window.atmosToolLayerWindows[button.dataset.winLayer];if(!config)return;
+      const config=registry[button.dataset.winLayer];if(!config)return;
       const on=config.get();button.setAttribute('aria-checked',String(on));
       const state=button.querySelector('.layer-state');if(state)state.textContent=on?'ON':'OFF';
       if(button.classList.contains('dock-layer-toggle')){
