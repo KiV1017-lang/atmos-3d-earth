@@ -2386,8 +2386,20 @@
       const rawImg = c.img ? String(c.img) : '';
       let imgUrl = '';
       if (rawImg) {
-        imgUrl = /^https?:\/\//i.test(rawImg) ? safeHttpsUrl(rawImg)
-          : `https://img.cdn.prod.alertwest.com/${rawImg.replace(/^\/+/, '')}`;
+        if (/^https?:\/\//i.test(rawImg)) {
+          imgUrl = safeHttpsUrl(rawImg);
+        } else {
+          // ALERTWest stores snapshots under camera ID and UTC date folders.
+          // The epoch timestamp is embedded in the image filename.
+          const imageEpoch = Number((rawImg.match(/_(\d{10})_/) || [])[1]);
+          if (Number.isFinite(imageEpoch) && imageEpoch > 0 && c.id !== undefined) {
+            const imageDate = new Date(imageEpoch * 1000);
+            const yyyy = imageDate.getUTCFullYear();
+            const mm = String(imageDate.getUTCMonth() + 1).padStart(2, '0');
+            const dd = String(imageDate.getUTCDate()).padStart(2, '0');
+            imgUrl = `https://img.cdn.prod.alertwest.com/data/img/${encodeURIComponent(String(c.id))}/${yyyy}/${mm}/${dd}/${encodeURIComponent(rawImg)}`;
+          }
+        }
       } else if (c.hn) {
         imgUrl = `https://cameras.alertcalifornia.org/public-camera-data/${encodeURIComponent(String(c.hn))}/latest-frame.jpg`;
       }
