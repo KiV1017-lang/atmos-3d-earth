@@ -2574,9 +2574,9 @@
           const left=Math.max(4,Math.min(maxLeft,rect.left)),top=Math.max(4,Math.min(maxTop,rect.top));
           if(Math.abs(left-rect.left)>1||Math.abs(top-rect.top)>1){win.style.left=left+'px';win.style.top=top+'px';saveToolWindowState(key);}
         });
-        const nextDevice=getWorkspaceDevice();if(nextDevice!==lastWorkspaceDevice){lastWorkspaceDevice=nextDevice;applyDeviceWorkspaceProfile(nextDevice,true);}
+        const nextDevice=getWorkspaceDevice();if(nextDevice!==lastWorkspaceDevice){lastWorkspaceDevice=nextDevice;}
       });
-      applyDeviceWorkspaceProfile(lastWorkspaceDevice,false);
+      // Do not restore saved device layouts on page load.
     }
     const search=$('dock-tool-search');if(search&&!search.dataset.bound){search.dataset.bound='1';search.addEventListener('input',()=>{dockQuery=search.value.trim().toLowerCase();updateDockInventory();document.querySelectorAll('.dock-category').forEach(section=>{const name=(section.querySelector('.dock-category-title')?.textContent||'').trim();section.classList.toggle('active',dockQuery? !section.hidden : name===activeDockCategory);});});}
     const workspaceSelect=$('dock-workspace-select');if(workspaceSelect&&!workspaceSelect.dataset.bound){workspaceSelect.dataset.bound='1';workspaceSelect.addEventListener('change',()=>loadWorkspaceSelection(workspaceSelect.value));}
@@ -2795,7 +2795,7 @@
       if (Number.isFinite(saved.width)) win.style.width = Math.max(290,Math.min(window.innerWidth - 12,saved.width)) + 'px';
       if (Number.isFinite(saved.height)) win.style.height = Math.max(180,Math.min(window.innerHeight - 12,saved.height)) + 'px';
       if (saved.maximized) win.classList.add('maximized');
-      if (saved.open) win.classList.add('open');
+      // Panels always start closed. Old browser workspace state must not reopen them.
     } catch (e) {}
   }
 
