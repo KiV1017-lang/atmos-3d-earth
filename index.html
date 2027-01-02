@@ -93,6 +93,10 @@
     backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
     box-shadow: var(--shadow); border-radius: var(--radius);
   }
+  @media (max-width: 760px) {
+    .glass { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+    .maplibregl-ctrl-group { backdrop-filter: none !important; }
+  }
 
   #hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
   #hud .interactive { pointer-events: auto; }
@@ -1638,6 +1642,13 @@
     .lidar-relief-trigger { width:36px;height:36px; }
   }
 
+
+  @media (max-width: 760px) {
+    .glass, .tool-window, #tool-info-panel, .maplibregl-ctrl-group {
+      backdrop-filter: blur(7px) !important;
+      -webkit-backdrop-filter: blur(7px) !important;
+    }
+  }
 </style>
 </head>
 <body style="background:#050911;color:#edf4ff;">
@@ -5134,7 +5145,7 @@
     // Restore the previously configured ATMOS Worker automatically and fetch immediately.
     if (!window.atmosAircraftRefresh) {
       refreshAtmosAircraft(true);
-      window.atmosAircraftRefresh=setInterval(refreshAtmosAircraft,30000);
+      window.atmosAircraftRefresh=setInterval(()=>{if(!document.hidden&&map&&map.getLayer('atmos-aircraft-symbols')&&map.getLayoutProperty('atmos-aircraft-symbols','visibility')==='visible')refreshAtmosAircraft();},45000);
     }
     if (map.getLayer('atmos-camera-symbols')) {
       map.on('click','atmos-camera-symbols',(e)=>{const f=e.features&&e.features[0];if(!f)return;const cam=state.cams.find(x=>x.id===f.properties.id);if(cam)openCamViewer(cam,true);});
@@ -5907,9 +5918,9 @@
       map = new maplibregl.Map({
         container: 'map-container', style: mapStyle,
         center: [state.lon, state.lat], zoom: state.zoom, pitch: state.pitch, bearing: state.bearing,
-        maxPitch: 85, minZoom: 1.8, antialias: allowRetry, fadeDuration: 150
+        maxPitch: 85, minZoom: 1.8, antialias: false, fadeDuration: 100, maxTileCacheSize: 128, maxTileCacheZoomLevels: 3
       });
-      if (typeof map.setPixelRatio === 'function') map.setPixelRatio(Math.min(window.devicePixelRatio || 1, QUALITY_PRESETS[state.quality].dpr));
+      if (typeof map.setPixelRatio === 'function') map.setPixelRatio(Math.min(window.devicePixelRatio || 1, QUALITY_PRESETS[state.quality].dpr, isTouchSmall ? 1.25 : 1.75));
       map.addControl(gpsLocationMapControl, 'bottom-right');
       map.addControl(lidarReliefMapControl, 'bottom-right');
       map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
@@ -5975,7 +5986,7 @@
       map.on('moveend', () => {
         const c = map.getCenter();
         state.lat = c.lat; state.lon = c.lng; state.zoom = map.getZoom(); state.pitch = map.getPitch(); state.bearing = map.getBearing();
-        writeHash(); if (state.drawerTab === 'cams') renderActiveCamInfo(); renderNearbyCameras(); autoFetchIfMovedFar(c.lat, c.lng); refreshAtmosAircraft(true);
+        writeHash(); if (state.drawerTab === 'cams') renderActiveCamInfo(); renderNearbyCameras(); autoFetchIfMovedFar(c.lat, c.lng); refreshAtmosAircraft();
       });
     } catch (err) {
       if (allowRetry) return initMapLibre(false);
