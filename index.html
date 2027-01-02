@@ -1644,16 +1644,17 @@
   .terrain-mode-caption{margin:0 0 8px;color:#829ab2;font:8px/1.35 var(--mono)}
   .terrain-stack-popover{width:238px;max-height:min(58dvh,calc(100dvh - 150px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
   .terrain-stack-list{display:grid;gap:4px;margin:0 0 9px}
-  .terrain-stack-row{display:grid;grid-template-columns:28px minmax(0,1fr) 48px;align-items:center;gap:5px;min-height:32px;padding:3px;border:1px solid rgba(125,190,230,.13);border-radius:7px;background:rgba(255,255,255,.025)}
+  .terrain-stack-row{display:grid;grid-template-columns:28px minmax(0,1fr) 22px;align-items:center;gap:5px;min-height:32px;padding:3px;border:1px solid rgba(125,190,230,.13);border-radius:7px;background:rgba(255,255,255,.025);transition:border-color .12s,background .12s}
   .terrain-stack-row.selected{border-color:rgba(56,189,248,.65);background:rgba(14,165,233,.10)}
-  .terrain-stack-eye,.terrain-stack-name,.terrain-stack-order button{border:0;background:transparent;color:#b9cde0;cursor:pointer}
+  .terrain-stack-row.dragging{opacity:.42}
+  .terrain-stack-row.drop-target{border-color:#38bdf8;background:rgba(14,165,233,.18)}
+  .terrain-stack-eye,.terrain-stack-name{border:0;background:transparent;color:#b9cde0;cursor:pointer}
   .terrain-stack-eye{height:26px;border-radius:5px;font-size:16px;color:#71869a}
   .terrain-stack-eye.on{color:#67d5ff}
   .terrain-stack-name{text-align:left;padding:5px 3px;font:600 10px var(--font)}
-  .terrain-stack-order{display:flex;gap:2px}
-  .terrain-stack-order button{width:22px;height:24px;border-radius:4px;font-size:13px}
-  .terrain-stack-order button:hover:not(:disabled){background:rgba(125,190,230,.14);color:#fff}
-  .terrain-stack-order button:disabled{opacity:.22;cursor:default}
+  .terrain-stack-grip{border:0;background:transparent;color:#7891a8;font-size:17px;line-height:1;cursor:grab;touch-action:none}
+  .terrain-stack-grip:active{cursor:grabbing}
+  .terrain-stack-foot{user-select:none}
   .terrain-stack-selected{display:flex;justify-content:space-between;gap:8px;margin:2px 0 5px;color:#c9e7f7;font:600 9px var(--mono)}
   .terrain-stack-selected-value{color:#7dd3fc;font-variant-numeric:tabular-nums}
   .terrain-stack-foot{margin-top:8px;color:#70869a;font:8px var(--mono)}
@@ -5917,17 +5918,12 @@
       trigger.setAttribute('aria-expanded', String(open));
     };
     const renderRows = () => {
-      list.innerHTML = terrainLayerOrder.slice().reverse().map((key, displayIndex, rows) => {
+      list.innerHTML = terrainLayerOrder.slice().reverse().map((key) => {
         const enabled = terrainLayerEnabled[key];
-        const upDisabled = displayIndex === 0;
-        const downDisabled = displayIndex === rows.length - 1;
-        return `<div class="terrain-stack-row ${key === activeTerrainOverlay ? 'selected' : ''}" role="listitem" data-layer-row="${key}">
+        return `<div class="terrain-stack-row ${key === activeTerrainOverlay ? 'selected' : ''}" role="listitem" data-layer-row="${key}" draggable="true">
           <button type="button" class="terrain-stack-eye ${enabled ? 'on' : ''}" data-layer-eye="${key}" aria-label="${enabled ? 'Hide' : 'Show'} ${terrainLayerNames[key]}" aria-pressed="${enabled}">${enabled ? '◉' : '○'}</button>
           <button type="button" class="terrain-stack-name" data-layer-select="${key}" aria-pressed="${key === activeTerrainOverlay}">${terrainLayerNames[key]}</button>
-          <span class="terrain-stack-order">
-            <button type="button" data-layer-up="${key}" aria-label="Move ${terrainLayerNames[key]} up" ${upDisabled ? 'disabled' : ''}>↑</button>
-            <button type="button" data-layer-down="${key}" aria-label="Move ${terrainLayerNames[key]} down" ${downDisabled ? 'disabled' : ''}>↓</button>
-          </span>
+          <span class="terrain-stack-grip" aria-hidden="true" title="Drag to reorder">⠿</span>
         </div>`;
       }).join('');
     };
@@ -5940,30 +5936,58 @@
       selectedName.textContent = terrainLayerNames[key];
       renderRows();
     };
-    const moveLayer = (key, delta) => {
-      const index = terrainLayerOrder.indexOf(key);
-      const next = index + delta;
-      if (index < 0 || next < 0 || next >= terrainLayerOrder.length) return;
-      terrainLayerOrder.splice(index, 1);
-      terrainLayerOrder.splice(next, 0, key);
+    const moveLayerBefore = (draggedKey, targetKey) => {
+      if (!draggedKey || !targetKey || draggedKey === targetKey) return;
+      const displayOrder = terrainLayerOrder.slice().reverse();
+      const from = displayOrder.indexOf(draggedKey);
+      const to = displayOrder.indexOf(targetKey);
+      if (from < 0 || to < 0) return;
+      displayOrder.splice(from, 1);
+      displayOrder.splice(to, 0, draggedKey);
+      terrainLayerOrder.splice(0, terrainLayerOrder.length, ...displayOrder.reverse());
       renderRows();
       applyTerrainLayerStack();
     };
     trigger.addEventListener('click', (event) => { event.stopPropagation(); setOpen(popover.hidden); });
     popover.addEventListener('click', (event) => event.stopPropagation());
+    let draggedTerrainLayer = null;
     list.addEventListener('click', (event) => {
       const eye = event.target.closest('[data-layer-eye]');
       const select = event.target.closest('[data-layer-select]');
-      const up = event.target.closest('[data-layer-up]');
-      const down = event.target.closest('[data-layer-down]');
       if (eye) {
         const key = eye.dataset.layerEye;
         terrainLayerEnabled[key] = !terrainLayerEnabled[key];
         renderRows();
         applyTerrainLayerStack();
       } else if (select) selectLayer(select.dataset.layerSelect);
-      else if (up) moveLayer(up.dataset.layerUp, 1);
-      else if (down) moveLayer(down.dataset.layerDown, -1);
+    });
+    list.addEventListener('dragstart', (event) => {
+      const row = event.target.closest('[data-layer-row]');
+      if (!row) { event.preventDefault(); return; }
+      draggedTerrainLayer = row.dataset.layerRow;
+      row.classList.add('dragging');
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', draggedTerrainLayer);
+    });
+    list.addEventListener('dragover', (event) => {
+      if (!draggedTerrainLayer) return;
+      const row = event.target.closest('[data-layer-row]');
+      if (!row || row.dataset.layerRow === draggedTerrainLayer) return;
+      event.preventDefault();
+      list.querySelectorAll('.drop-target').forEach((item) => item.classList.remove('drop-target'));
+      row.classList.add('drop-target');
+      event.dataTransfer.dropEffect = 'move';
+    });
+    list.addEventListener('drop', (event) => {
+      const row = event.target.closest('[data-layer-row]');
+      if (!draggedTerrainLayer || !row) return;
+      event.preventDefault();
+      moveLayerBefore(draggedTerrainLayer, row.dataset.layerRow);
+      draggedTerrainLayer = null;
+    });
+    list.addEventListener('dragend', () => {
+      draggedTerrainLayer = null;
+      list.querySelectorAll('.dragging,.drop-target').forEach((item) => item.classList.remove('dragging','drop-target'));
     });
     slider.value = String(Math.round(terrainLayerOpacity[activeTerrainOverlay] * 100));
     value.textContent = slider.value + '%';
