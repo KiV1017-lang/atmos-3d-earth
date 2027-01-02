@@ -5730,9 +5730,10 @@
   function terrainAnalysisActive() { return terrainLayerOrder.some((key) => terrainLayerEnabled[key]); }
   function applyTerrainLabelVisibility() {
     if (!mapReady || !map) return;
-    const visible = state.basemap === 'sat' && state.labelsOn && !terrainAnalysisActive() ? 'visible' : 'none';
-    if (map.getLayer('roads-layer')) map.setLayoutProperty('roads-layer', 'visibility', visible);
-    if (map.getLayer('places-layer')) map.setLayoutProperty('places-layer', 'visibility', visible);
+    const labelsVisible = state.basemap === 'sat' && state.labelsOn && !terrainAnalysisActive();
+    const roadsVisible = labelsVisible && map.getZoom() >= 8;
+    if (map.getLayer('roads-layer')) map.setLayoutProperty('roads-layer', 'visibility', roadsVisible ? 'visible' : 'none');
+    if (map.getLayer('places-layer')) map.setLayoutProperty('places-layer', 'visibility', labelsVisible ? 'visible' : 'none');
   }
   const mapStyle = {
     version: 8,
@@ -5770,7 +5771,7 @@
       { id: 'usgs-contours-layer', type: 'raster', source: 'usgs-contours', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.82, 'raster-fade-duration': 180 } },
       { id: 'usgs-custom-terrain-layer', type: 'raster', source: 'usgs-custom-terrain', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.82, 'raster-fade-duration': 150 } },
       { id: 'nexrad-layer', type: 'raster', source: 'nexrad', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.72, 'raster-fade-duration': 250 } },
-      { id: 'roads-layer', type: 'raster', source: 'esri-roads', paint: { 'raster-opacity': 0.72 } },
+      { id: 'roads-layer', type: 'raster', source: 'esri-roads', minzoom: 8, layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.72 } },
       { id: 'places-layer', type: 'raster', source: 'esri-places', paint: { 'raster-opacity': 0.9 } }
     ]
   };
@@ -6054,6 +6055,7 @@
       });
       map.on('load', () => {
         mapReady = true;
+        map.on('zoomend', applyTerrainLabelVisibility);
         applyTerrainLayerStack();
         map.on('idle',()=>window.atmosApplyLayerVisibility&&window.atmosApplyLayerVisibility());
         if (typeof map.setMinZoom === 'function') map.setMinZoom(1.8);
