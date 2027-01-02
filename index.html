@@ -1767,6 +1767,10 @@
             <div class="section-label"><span>Terrain Exaggeration</span><span id="lbl-exag" style="font-family:var(--mono);">1.5x</span></div>
             <input id="sl-exag" type="range" min="0" max="3" step="0.1" value="1.5" />
           </div>
+          <div class="slider-row">
+            <div class="section-label"><span>LiDAR Shaded Relief</span><span id="lbl-lidar-relief" style="font-family:var(--mono);">0%</span></div>
+            <input id="sl-lidar-relief" type="range" min="0" max="100" step="1" value="0" aria-label="LiDAR shaded relief opacity" />
+          </div>
           <div class="toggle-row"><span>3D Extruded Buildings (z13+)</span><div class="switch" id="sw-buildings" role="switch" aria-checked="false"></div></div>
         </div>
 
@@ -5526,10 +5530,12 @@
      MAPLIBRE 3D SATELLITE MAP + 2D FALLBACK
      ========================================================= */
   let map = null, pinMarker = null, mapReady = false, mapFallbackActive = false, globeAutoZoomLock = false;
+  let lidarReliefOpacity = 0;
   const mapStyle = {
     version: 8,
     sources: {
       'esri-sat': { type: 'raster', tiles: ESRI_SAT_URLS, tileSize: 256, maxzoom: 19, attribution: 'Imagery © Esri, Maxar' },
+      'usgs-shaded-relief': { type: 'raster', tiles: ['https://basemap.nationalmap.gov/arcgis/rest/services/USGSShadedReliefOnly/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 16, attribution: 'Shaded relief © USGS 3DEP' },
       'osm': { type: 'raster', tiles: [OSM_URL], tileSize: 256, maxzoom: 19, attribution: '© OpenStreetMap' },
       'esri-places': { type: 'raster', tiles: ['https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 16 },
       'esri-roads': { type: 'raster', tiles: ['https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19 },
@@ -5540,6 +5546,7 @@
       { id: 'bg', type: 'background', paint: { 'background-color': '#050b16' } },
       { id: 'osm-layer', type: 'raster', source: 'osm', layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 200 } },
       { id: 'sat-layer', type: 'raster', source: 'esri-sat', paint: { 'raster-fade-duration': 200 } },
+      { id: 'usgs-shaded-relief-layer', type: 'raster', source: 'usgs-shaded-relief', paint: { 'raster-opacity': 0, 'raster-fade-duration': 180 } },
       { id: 'nexrad-layer', type: 'raster', source: 'nexrad', paint: { 'raster-opacity': 0, 'raster-fade-duration': 250 } },
       { id: 'roads-layer', type: 'raster', source: 'esri-roads', paint: { 'raster-opacity': 0.72 } },
       { id: 'places-layer', type: 'raster', source: 'esri-places', paint: { 'raster-opacity': 0.9 } }
@@ -6860,6 +6867,11 @@
     bindSwitch('sw-buildings', (on) => toggleBuildings(on));
 
     $('sl-exag').addEventListener('input', (e) => { state.terrainExag = parseFloat(e.target.value); $('lbl-exag').textContent = `${state.terrainExag.toFixed(1)}x`; applyTerrain(); });
+    $('sl-lidar-relief').addEventListener('input', (e) => {
+      lidarReliefOpacity = Number(e.target.value) / 100;
+      $('lbl-lidar-relief').textContent = `${Math.round(lidarReliefOpacity * 100)}%`;
+      if (mapReady && map && map.getLayer('usgs-shaded-relief-layer')) map.setPaintProperty('usgs-shaded-relief-layer', 'raster-opacity', lidarReliefOpacity);
+    });
     document.querySelectorAll('[data-radar]').forEach((b) => b.addEventListener('click', () => setRadarMode(b.dataset.radar)));
     $('sl-radar-op').addEventListener('input', (e) => {
       state.radarOpacity = parseFloat(e.target.value); $('lbl-radar-op').textContent = `${Math.round(state.radarOpacity * 100)}%`;
