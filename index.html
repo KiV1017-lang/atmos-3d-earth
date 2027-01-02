@@ -1982,6 +1982,16 @@
             <span id="cam-source-lbl">Source: HPWREN Starter</span>
             <button class="pill-btn" id="btn-cam-resync" style="padding:3px 8px;font-size:10px;">Resync Feed</button>
           </div>
+          <div class="section-label" style="margin-top:10px;"><span>Worldwide Webcam Network</span><span id="windy-cam-status" style="font-family:var(--mono);color:var(--muted);">NOT CONNECTED</span></div>
+          <div style="display:flex;gap:6px;align-items:center;margin-top:6px;">
+            <input id="windy-cam-key" type="password" autocomplete="off" spellcheck="false" placeholder="Your Windy Webcams API key" aria-label="Windy Webcams API key" style="flex:1;min-width:0;background:rgba(7,17,29,.72);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:8px 9px;font:10px var(--mono);">
+            <button class="pill-btn" id="btn-windy-cam-save" type="button">Save</button>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;margin-top:6px;">
+            <button class="pill-btn" id="btn-windy-cam-load" type="button">Load Cameras in View</button>
+            <a class="pill-btn" href="https://api.windy.com/keys" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Get API Key ↗</a>
+          </div>
+          <div class="wx-source-note" style="margin-top:6px;">Worldwide cameras load for the visible map area as you explore. Your key is stored only in this browser, but remains visible to this browser and its users. Never enter a shared/private server key here. Windy images link to their official camera pages and include provider credit.</div>
         </div>
 
         <div class="section">
@@ -2157,7 +2167,8 @@
     cams: [], camsSource: 'starter', camsLastSync: null, camsLoading: false, activeCamId: null,
     camFavs: new Set(),
     camAutoOn: true, camAutoTimer: null, camCountdown: 15, camLoopPlaying: false, camLoopTimer: null,
-    camHistory: new Map()
+    camHistory: new Map(),
+    windyCamBusy: false, windyCamLastBoundsKey: '', windyCamLastFetchAt: 0, windyCamTimer: null
   };
 
   try {
@@ -4832,6 +4843,120 @@
     const wx = $('ci-wx'); if (wx) wx.addEventListener('click', () => { fetchWeather(cam.lat, cam.lon, cam.name); showToast(`Synced weather to ${cam.name}`); });
   }
 
+  const WINDY_CAM_API = 'https://api.windy.com/webcams/api/v3';
+  const WINDY_CAM_KEY_STORAGE = 'atmos3d_windy_webcams_key';
+  function getWindyCamKey() {
+    try { return localStorage.getItem(WINDY_CAM_KEY_STORAGE) || ''; } catch (e) { return ''; }
+  }
+  function normalizeWindyCamera(w) {
+    const loc = w && w.location ? w.location : {};
+    const lat = Number(loc.latitude), lon = Number(loc.longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+    const detail = w.urls && w.urls.detail ? w.urls.detail : 'https://www.windy.com/webcams';
+    const image = w.images && w.images.current ? (w.images.current.icon || w.images.current.small || '') : '';
+    const cats = Array.isArray(w.categories) ? w.categories.map(x => x.name || x.id).filter(Boolean) : [];
+    return {
+      id: 'windy-' + String(w.webcamId), name: String(w.title || 'Worldwide Webcam'),
+      lat, lon, county: [loc.city, loc.region, loc.country].filter(Boolean).join(', '),
+      sponsor: 'Windy.com', network: 'windy', officialUrl: detail, imgUrl: image,
+      lmt: w.lastUpdatedOn || null, offline: String(w.status || '').toLowerCase() !== 'active',
+      ptz: false, pan: null, fov: 60, windyCategories: cats,
+      windyPlayer: w.player || null, windyWebcamId: w.webcamId
+    };
+  }
+  function mergeWindyCameraRecords(records) {
+    const byId = new Map();
+    (Array.isArray(records) ? records : []).forEach(c => { if (c && c.id) byId.set(String(c.id), c); });
+    return Array.from(byId.values());
+  }
+  async function loadWindyCamerasForView(manual = false) {
+    const key = getWindyCamKey();
+    const status = $('windy-cam-status');
+    if (!key) {
+      if (status) status.textContent = 'API KEY NEEDED';
+      if (manual) showToast('Add your Windy Webcams API key first.');
+      return;
+    }
+    if (!map || mapFallbackActive || !mapReady) {
+      if (manual) showToast('Worldwide camera lookup needs the interactive map. Try again when the map is ready.');
+      return;
+    }
+    const zoom = Math.max(4, Math.min(18, Math.round(map.getZoom())));
+    if (map.getZoom() < 4) {
+      if (status) status.textContent = 'ZOOM IN TO REGION';
+      if (manual) showToast('Zoom in to a continent or region to discover cameras.');
+      return;
+    }
+    if (state.windyCamBusy) return;
+    const b = map.getBounds();
+    const center = map.getCenter();
+    const maxLatSpan = 45 / Math.pow(2, Math.max(0, zoom - 4));
+    const maxLonSpan = 90 / Math.pow(2, Math.max(0, zoom - 4));
+    let north = b.getNorth(), south = b.getSouth(), east = b.getEast(), west = b.getWest();
+    if (north - south > maxLatSpan) { north = center.lat + maxLatSpan / 2; south = center.lat - maxLatSpan / 2; }
+    if (east - west > maxLonSpan) { east = center.lng + maxLonSpan / 2; west = center.lng - maxLonSpan / 2; }
+    north = Math.min(85, north); south = Math.max(-85, south);
+    const boundsKey = [north,east,south,west,zoom].map(v => Number(v).toFixed(2)).join(',');
+    if (!manual && boundsKey === state.windyCamLastBoundsKey && Date.now() - state.windyCamLastFetchAt < 180000) return;
+    state.windyCamBusy = true;
+    if (status) status.textContent = 'SEARCHING…';
+    try {
+      const params = new URLSearchParams({
+        northLat: north.toFixed(5), eastLon: east.toFixed(5),
+        southLat: south.toFixed(5), westLon: west.toFixed(5),
+        zoom: String(zoom), include: 'categories,images,location,player,urls', lang: 'en'
+      });
+      const response = await fetchWithTimeout(WINDY_CAM_API + '/map/clusters?' + params.toString(), 18000, {
+        headers: { 'x-windy-api-key': key, 'Accept': 'application/json' }
+      });
+      if (!response.ok) throw new Error('Windy API HTTP ' + response.status);
+      const payload = await response.json();
+      const rows = Array.isArray(payload) ? payload : (Array.isArray(payload.webcams) ? payload.webcams : []);
+      const fresh = rows.map(normalizeWindyCamera).filter(Boolean);
+      if (!fresh.length && rows.length) throw new Error('Windy returned no usable camera coordinates');
+      const local = state.cams.filter(c => c.network !== 'windy');
+      const priorWindy = state.cams.filter(c => c.network === 'windy');
+      state.cams = mergeWindyCameraRecords(local.concat(priorWindy, fresh));
+      state.camsSource = local.length ? 'global+local' : 'windy';
+      state.windyCamLastBoundsKey = boundsKey;
+      state.windyCamLastFetchAt = Date.now();
+      if (status) status.textContent = fresh.length + ' IN VIEW';
+      if ($('cam-status-lbl')) $('cam-status-lbl').textContent = state.cams.length + ' cameras';
+      setDiag('cams', 'Worldwide webcams (' + fresh.length + ' in view)', 'ok');
+      updateCamStats(); updateCameraMapLayers(); renderNearbyCameras(); renderCameraGrid(); updateCamBadge();
+      if (manual) showToast('Loaded ' + fresh.length + ' worldwide cameras in this map view.');
+    } catch (err) {
+      if (status) status.textContent = 'FEED ERROR';
+      setDiag('cams', 'Windy webcams: ' + String(err && err.message || 'request failed'), 'warn');
+      if (manual) showToast('Worldwide camera lookup failed: ' + String(err && err.message || 'network error'));
+    } finally { state.windyCamBusy = false; }
+  }
+  function bindWindyCameraControls() {
+    const input = $('windy-cam-key');
+    const status = $('windy-cam-status');
+    const saved = getWindyCamKey();
+    if (input && saved) input.value = saved;
+    if (status) status.textContent = saved ? 'KEY SAVED · READY' : 'NOT CONNECTED';
+    const save = $('btn-windy-cam-save');
+    if (save && !save.dataset.bound) {
+      save.dataset.bound = '1';
+      save.addEventListener('click', () => {
+        const value = String(input && input.value || '').trim();
+        try {
+          if (value) localStorage.setItem(WINDY_CAM_KEY_STORAGE, value);
+          else localStorage.removeItem(WINDY_CAM_KEY_STORAGE);
+          if (status) status.textContent = value ? 'KEY SAVED · READY' : 'API KEY NEEDED';
+          showToast(value ? 'Windy key saved in this browser.' : 'Windy key cleared from this browser.');
+        } catch (e) { showToast('Could not save the key in browser storage.'); }
+      });
+    }
+    const load = $('btn-windy-cam-load');
+    if (load && !load.dataset.bound) {
+      load.dataset.bound = '1';
+      load.addEventListener('click', () => loadWindyCamerasForView(true));
+    }
+  }
+
   async function loadUcsdCameras(manual = false) {
     if (state.camsLoading) return;
     state.camsLoading = true;
@@ -4863,7 +4988,7 @@
         if (r.ok) {
           const parsed = parseAlertWestPayload(await r.json());
           if (parsed.length > 20) {
-            state.cams = parsed; state.camsSource = 'alertwest';
+            state.cams = mergeWindyCameraRecords(parsed.concat(state.cams.filter(c => c.network === 'windy'))); state.camsSource = state.cams.some(c => c.network === 'windy') ? 'global+local' : 'alertwest';
             $('cam-status-lbl').textContent = `${parsed.length} live`;
             setDiag('cams', `ALERTWest (${parsed.length})`, 'ok');
             done();
@@ -4878,7 +5003,7 @@
       try {
         const parsed = await fetchAlertCaliforniaPublicCameras();
         if (parsed.length > 10) {
-          state.cams = parsed; state.camsSource = 'alertca-public';
+          state.cams = mergeWindyCameraRecords(parsed.concat(state.cams.filter(c => c.network === 'windy'))); state.camsSource = state.cams.some(c => c.network === 'windy') ? 'global+local' : 'alertca-public';
           $('cam-status-lbl').textContent = `${parsed.filter((c) => !c.offline).length} online · ${parsed.length} total`;
           setDiag('cams', `ALERTCalifornia public layer (${parsed.length})`, 'ok');
           done();
@@ -4892,7 +5017,7 @@
       try {
         const parsed = await fetchArcGisAll('https://services.arcgis.com/BLN4oKB0N1YSgvY8/arcgis/rest/services/CalOES_California_Webcams/FeatureServer/0/query', 'caloes', 3);
         if (parsed.length > 10) {
-          state.cams = parsed; state.camsSource = 'caloes';
+          state.cams = mergeWindyCameraRecords(parsed.concat(state.cams.filter(c => c.network === 'windy'))); state.camsSource = state.cams.some(c => c.network === 'windy') ? 'global+local' : 'caloes';
           $('cam-status-lbl').textContent = `${parsed.length} live`;
           setDiag('cams', `CalOES ArcGIS (${parsed.length})`, 'ok');
           done();
@@ -4906,7 +5031,7 @@
       try {
         const parsed = await fetchArcGisAll('https://services1.arcgis.com/ejbgqcCL0yNBugWr/ArcGIS/rest/services/ALERTCaliforniaCamera_Buffer/FeatureServer/1/query', 'buf', 2);
         if (parsed.length > 10) {
-          state.cams = parsed; state.camsSource = 'buffer';
+          state.cams = mergeWindyCameraRecords(parsed.concat(state.cams.filter(c => c.network === 'windy'))); state.camsSource = state.cams.some(c => c.network === 'windy') ? 'global+local' : 'buffer';
           $('cam-status-lbl').textContent = `${parsed.length} sites`;
           setDiag('cams', `CA Buffer (${parsed.length})`, 'ok');
           done();
@@ -5665,12 +5790,12 @@
     $('cam-v-title').textContent = cam.name;
     $('cam-v-sub').textContent = `${cam.county ? cam.county + ' County • ' : ''}${cam.lat.toFixed(4)}, ${cam.lon.toFixed(4)}`;
     const badge = $('cam-v-badge');
-    badge.textContent = cam.offline ? 'OFFLINE' : (cam.network === 'hpwren' ? 'HPWREN' : (cam.ptz ? 'LIVE PTZ' : 'LIVE FRAME'));
+    badge.textContent = cam.offline ? 'OFFLINE' : (cam.network === 'windy' ? 'WORLDWIDE CAM' : (cam.network === 'hpwren' ? 'HPWREN' : (cam.ptz ? 'LIVE PTZ' : 'LIVE FRAME')));
     badge.className = 'cam-badge' + (cam.offline ? ' off' : (cam.network === 'hpwren' ? ' hpwren' : ''));
     const azTxt = cam.pan !== null ? `Az ${Math.round(cam.pan)}° (${degToCompass(cam.pan)}) • FOV ${Math.round(cam.fov || 60)}°` : 'Fixed / Pan n/a';
     const ts = formatCamTime(cam.lmt);
     $('cam-v-meta').textContent = azTxt + (ts ? ` • ${ts}` : '');
-    $('cam-v-credit').textContent = cam.network === 'hpwren' ? 'HPWREN | UC San Diego' : 'ALERTCalifornia | UC San Diego';
+    $('cam-v-credit').textContent = cam.network === 'windy' ? 'Webcams provided by Windy.com' : (cam.network === 'hpwren' ? 'HPWREN | UC San Diego' : 'ALERTCalifornia | UC San Diego');
     $('cam-v-official').href = cam.officialUrl;
 
     syncCamStarButton();
@@ -6172,7 +6297,7 @@
       map.on('moveend', () => {
         const c = map.getCenter();
         state.lat = c.lat; state.lon = c.lng; state.zoom = map.getZoom(); state.pitch = map.getPitch(); state.bearing = map.getBearing();
-        writeHash(); if (state.drawerTab === 'cams') renderActiveCamInfo(); renderNearbyCameras(); autoFetchIfMovedFar(c.lat, c.lng); refreshAtmosAircraft();
+        writeHash(); if (state.drawerTab === 'cams') renderActiveCamInfo(); renderNearbyCameras(); autoFetchIfMovedFar(c.lat, c.lng); refreshAtmosAircraft(); if (getWindyCamKey() && state.camsOn) { clearTimeout(state.windyCamTimer); state.windyCamTimer = setTimeout(() => loadWindyCamerasForView(false), 900); }
       });
     } catch (err) {
       if (allowRetry) return initMapLibre(false);
@@ -7323,6 +7448,7 @@
       if(typeof syncToolLayerSwitches==='function')syncToolLayerSwitches();
     };
     $('btn-cam-resync').addEventListener('click', () => loadUcsdCameras(true));
+    bindWindyCameraControls();
 
     $('btn-cams-quick').addEventListener('click', () => toggleCamsAll(!state.camsOn));
     bindSwitch('sw-cams', toggleCamsAll);
