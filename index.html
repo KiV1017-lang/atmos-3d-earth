@@ -2462,14 +2462,19 @@
       if (sourceTag === 'caloes' && srcStr && !/alert|ucsd|san diego|hpwren|fire|cal/i.test(srcStr)) continue;
 
       const name = String(pickProp(p, [/camera.?name/i, /^name$/i, /loc.?name/i, /title/i, /label/i, /site/i]) || `Camera ${i + 1}`).replace(/_/g, ' ');
-      const rawUrl = String(pickProp(p, [/camera.?url/i, /image.?url/i, /img.?url/i, /snapshot/i, /photo/i, /^url$/i, /link/i]) || '');
-      const imgCand = /\.(jpg|jpeg|png|webp)(\?|$)/i.test(rawUrl) || /latest-frame/i.test(rawUrl) ? safeHttpsUrl(rawUrl) : '';
-      const webCand = /^https?:\/\//i.test(rawUrl) && !imgCand ? safeHttpsUrl(rawUrl) : '';
+      const publicAlert = sourceTag === 'alertca-public';
+      const imageRaw = publicAlert ? String(pickProp(p, [/^image.?url$/i, /snapshot/i, /photo/i]) || '') : '';
+      const pageRaw = publicAlert ? String(pickProp(p, [/^camera.?url$/i, /network.?url/i, /link/i]) || '') : '';
+      const rawUrl = publicAlert ? imageRaw : String(pickProp(p, [/camera.?url/i, /image.?url/i, /img.?url/i, /snapshot/i, /photo/i, /^url$/i, /link/i]) || '');
+      const imgCand = /\\.(jpg|jpeg|png|webp)(\\?|$)/i.test(rawUrl) || /latest-frame/i.test(rawUrl) ? safeHttpsUrl(rawUrl) : '';
+      const webCand = publicAlert ? safeHttpsUrl(pageRaw) : (/^https?:\\/\\//i.test(rawUrl) && !imgCand ? safeHttpsUrl(rawUrl) : '');
       const panRaw = parseFloat(pickProp(p, [/azimuth/i, /heading/i, /direction/i, /^pan$/i, /bearing/i]));
       const fovRaw = parseFloat(pickProp(p, [/^fov$/i, /field.?of.?view/i, /angle/i]));
       const county = String(pickProp(p, [/county/i]) || '');
       const isHp = /hpwren/i.test(srcStr + ' ' + rawUrl + ' ' + name);
       const idVal = pickProp(p, [/objectid/i, /^id$/i, /fid/i]) || i;
+      const onlineValue = String(pickProp(p, [/^is.?online$/i, /^status$/i]) || '').toLowerCase();
+      const viewTime = pickProp(p, [/^view.?time$/i, /last.?updated/i, /timestamp/i]);
       out.push({
         id: `${sourceTag}-${idVal}`,
         name, lat, lon, county,
@@ -2477,7 +2482,9 @@
         network: isHp ? 'hpwren' : 'alertca',
         pan: Number.isFinite(panRaw) ? ((panRaw % 360) + 360) % 360 : null,
         fov: Number.isFinite(fovRaw) && fovRaw > 5 && fovRaw < 180 ? fovRaw : 60,
-        tilt: null, zoom: null, ptz: !isHp, offline: false, lmt: null,
+        tilt: null, zoom: null, ptz: publicAlert ? false : !isHp,
+        offline: publicAlert ? (onlineValue ? !/^(online|true|1|yes)$/.test(onlineValue) : false) : false,
+        lmt: viewTime || null,
         imgUrl: imgCand,
         officialUrl: webCand || (isHp ? 'https://www.hpwren.ucsd.edu/cameras/' : `https://cameras.alertcalifornia.org/?pos=${lat.toFixed(4)}_${lon.toFixed(4)}_11`),
         hostKey: ''
@@ -2501,9 +2508,34 @@
     return all;
   }
 
+  async function fetchAlertCaliforniaPublicCameras() {
+    const endpoint = 'https://services8.arcgis.com/X84q166Srnyl4JMV/arcgis/rest/services/ALERTCalifornia_Camera_Feed/FeatureServer/0/query';
+    const idResponse = await fetchWithTimeout(endpoint + '?where=1%3D1&returnIdsOnly=true&f=json', 12000);
+    if (!idResponse.ok) throw new Error('ALERTCalifornia camera index HTTP ' + idResponse.status);
+    const idData = await idResponse.json();
+    const ids = Array.isArray(idData.objectIds) ? idData.objectIds : [];
+    if (!ids.length) throw new Error('ALERTCalifornia camera index returned no IDs');
+    const batches = [];
+    for (let i = 0; i < ids.length; i += 50) batches.push(ids.slice(i, i + 50));
+    const cameras = [];
+    for (let i = 0; i < batches.length; i += 4) {
+      const pages = await Promise.all(batches.slice(i, i + 4).map(async (batch) => {
+        const url = endpoint + '?objectIds=' + batch.join(',') + '&outFields=*&outSR=4326&returnGeometry=true&f=geojson';
+        const response = await fetchWithTimeout(url, 12000);
+        if (!response.ok) throw new Error('ALERTCalifornia camera batch HTTP ' + response.status);
+        const data = await response.json();
+        if (!data || !Array.isArray(data.features)) throw new Error('Invalid ALERTCalifornia camera batch');
+        return parseArcGisFeatures(data.features, 'alertca-public');
+      }));
+      pages.forEach((page) => cameras.push(...page));
+    }
+    return cameras.filter((cam) => cam.imgUrl && Number.isFinite(cam.lat) && Number.isFinite(cam.lon));
+  }
+
   const CAM_SOURCE_LABELS = {
     starter: 'HPWREN Starter (Offline)',
     alertwest: 'ALERTWest / ALERTCalifornia API',
+    'alertca-public': 'ALERTCalifornia Public Camera Layer',
     caloes: 'Cal OES ArcGIS FeatureServer',
     buffer: 'ALERTCalifornia Buffer Layer'
   };
@@ -4841,7 +4873,21 @@
         }
       } catch (e) {}
 
-      // Tier 2: Cal OES ArcGIS FeatureServer
+      // Tier 2: Official ALERTCalifornia public camera layer (direct current-frame URLs).
+      try {
+        const parsed = await fetchAlertCaliforniaPublicCameras();
+        if (parsed.length > 10) {
+          state.cams = parsed; state.camsSource = 'alertca-public';
+          $('cam-status-lbl').textContent = `${parsed.filter((c) => !c.offline).length} online · ${parsed.length} total`;
+          setDiag('cams', `ALERTCalifornia public layer (${parsed.length})`, 'ok');
+          done();
+          if (manual) showToast(`Synced ${parsed.length} ALERTCalifornia public cameras`);
+          if (state.activeCamId) { const c = state.cams.find((x) => x.id === state.activeCamId); if (c) openCamViewer(c, false); }
+          return;
+        }
+      } catch (e) {}
+
+      // Tier 3: Cal OES ArcGIS FeatureServer
       try {
         const parsed = await fetchArcGisAll('https://services.arcgis.com/BLN4oKB0N1YSgvY8/arcgis/rest/services/CalOES_California_Webcams/FeatureServer/0/query', 'caloes', 3);
         if (parsed.length > 10) {
@@ -4855,7 +4901,7 @@
         }
       } catch (e) {}
 
-      // Tier 3: ALERTCaliforniaCamera_Buffer ArcGIS fallback
+      // Tier 4: ALERTCaliforniaCamera_Buffer ArcGIS fallback
       try {
         const parsed = await fetchArcGisAll('https://services1.arcgis.com/ejbgqcCL0yNBugWr/ArcGIS/rest/services/ALERTCaliforniaCamera_Buffer/FeatureServer/1/query', 'buf', 2);
         if (parsed.length > 10) {
