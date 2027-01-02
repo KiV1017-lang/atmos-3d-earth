@@ -5760,7 +5760,7 @@
       { id: 'osm-layer', type: 'raster', source: 'osm', layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 200 } },
       { id: 'usgs-topo-layer', type: 'raster', source: 'usgs-topo', layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 200 } },
       { id: 'sat-layer', type: 'raster', source: 'esri-sat', paint: { 'raster-fade-duration': 200 } },
-      { id: 'usgs-shaded-relief-low-layer', type: 'raster', source: 'usgs-shaded-relief-low', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.62, 'raster-fade-duration': 150 } },
+      { id: 'usgs-shaded-relief-low-layer', type: 'raster', source: 'usgs-shaded-relief-low', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.62, 'raster-contrast': 0.18, 'raster-brightness-min': 0.015, 'raster-brightness-max': 0.94, 'raster-fade-duration': 150 } },
       { id: 'usgs-shaded-relief-layer', type: 'raster', source: 'usgs-shaded-relief', minzoom: 9, layout: { visibility: 'none' }, paint: { 'raster-opacity': 0, 'raster-contrast': 0.24, 'raster-brightness-min': 0.025, 'raster-brightness-max': 0.88, 'raster-fade-duration': 220 } },
       { id: 'usgs-enhanced-relief-low-layer', type: 'raster', source: 'usgs-shaded-relief-low', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.62, 'raster-layer-blend': 'multiply', 'raster-fade-duration': 150 } },
       { id: 'usgs-enhanced-relief-layer', type: 'raster', source: 'usgs-enhanced-relief', minzoom: 9, layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.48, 'raster-contrast': 0.24, 'raster-brightness-min': 0.015, 'raster-brightness-max': 0.86, 'raster-layer-blend': 'multiply', 'raster-fade-duration': 220 } },
