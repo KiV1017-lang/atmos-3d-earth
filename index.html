@@ -518,16 +518,7 @@
   .dock-shortcuts { display:flex; gap:5px; margin:0 0 8px; }
   .dock-shortcuts button { flex:1; min-width:0; padding:6px 4px; border:1px solid rgba(148,184,232,.18); border-radius:8px; background:rgba(255,255,255,.04); color:var(--muted); font:600 9px var(--font); cursor:pointer; }
   .dock-shortcuts button.active { color:#e0f2fe; border-color:var(--accent); background:rgba(56,189,248,.15); }
-  .dock-workspaces { display:grid; grid-template-columns:1fr auto; gap:5px; margin:0 0 9px; padding:7px; border:1px solid rgba(56,189,248,.18); border-radius:10px; background:rgba(56,189,248,.055); }
-  .dock-workspaces label { grid-column:1 / -1; color:var(--muted); font:9px var(--mono); letter-spacing:.1em; }
-  .dock-workspaces select { min-width:0; width:100%; padding:7px 6px; border:1px solid rgba(148,184,232,.2); border-radius:7px; background:#0a1728; color:var(--text); font:10px var(--font); }
-  .dock-workspaces button { padding:6px 8px; border:1px solid rgba(56,189,248,.28); border-radius:7px; background:rgba(56,189,248,.1); color:#dff5ff; font:600 9px var(--font); cursor:pointer; }
-  .dock-workspaces button:hover,.dock-workspaces button:focus-visible { border-color:var(--accent); outline:none; }
-  .dock-profile-status { grid-column:1 / -1; padding:5px 7px; border:1px solid rgba(148,184,232,.14); border-radius:7px; color:var(--muted); font:10px var(--font); }
-  .dock-workspaces select { min-width:0; max-width:150px; flex:1 1 100px; }
-  .dock-workspaces label:not(:first-child) { margin-left:4px; }
-  @media (max-width:600px) { .dock-workspaces { gap:5px; } .dock-workspaces select { max-width:none; } .dock-workspaces button { flex:1 1 auto; } }
-  #atmos-tool-dock.collapsed .dock-workspaces { display:none; }
+
 
   #tool-info-panel { position:fixed; top:118px; right:12px; width:min(270px,calc(100vw - 24px)); max-height:min(52vh,480px); overflow:auto; z-index:25; padding:13px; border:1px solid var(--border); border-radius:14px; background:rgba(5,12,25,.94); box-shadow:var(--shadow); backdrop-filter:blur(18px); color:var(--text); }
   #tool-info-panel[hidden] { display:none !important; }
@@ -1339,7 +1330,6 @@
     <div class="dock-flyout-head"><strong id="dock-flyout-title" aria-live="polite">TOOLS</strong><button type="button" id="dock-flyout-close" class="dock-flyout-close" aria-label="Close categories">×</button></div>
     <input id="dock-tool-search" class="dock-search" type="search" placeholder="Search all tools..." aria-label="Search ATMOS tools">
     <div class="dock-shortcuts" role="group" aria-label="Tool filters"><button type="button" data-dock-filter="all" class="active">All tools</button><button type="button" data-dock-filter="recent">Recent</button><button type="button" data-tool-info-toggle aria-pressed="false">ⓘ Info</button></div>
-    <div class="dock-workspaces" role="group" aria-label="Saved workspace layouts"><label for="dock-workspace-select">WORKSPACE</label><select id="dock-workspace-select" aria-label="Choose workspace layout"><option value="">Choose a layout...</option><option value="weather">Weather Desk</option><option value="emergency">Emergency Watch</option><option value="aviation">Aviation Desk</option><option value="space">Space Operations</option></select><input id="dock-workspace-name" type="text" maxlength="32" placeholder="Name new layout" aria-label="Name new workspace layout"><button type="button" id="dock-workspace-save" title="Save current panels as a named workspace">Save layout</button><button type="button" id="dock-workspace-tile" title="Arrange all open panels into a tidy grid">Tile panels</button><button type="button" id="dock-workspace-delete" title="Delete the selected saved workspace">Delete</button><label for="dock-layout-columns">TILE COLUMNS</label><select id="dock-layout-columns" aria-label="Tile panel columns"><option value="auto">Automatic</option><option value="1">1 column</option><option value="2">2 columns</option><option value="3">3 columns</option><option value="4">4 columns</option></select><label for="dock-layout-gap">PANEL GAP</label><select id="dock-layout-gap" aria-label="Panel spacing"><option value="6">Compact</option><option value="10">Standard</option><option value="16">Relaxed</option><option value="22">Wide</option></select><button type="button" id="dock-workspace-sizes" title="Restore default dimensions for all panels">Restore panel sizes</button><button type="button" id="dock-workspace-reset" title="Close all panels and reset the current workspace without deleting saved layouts">Reset workspace</button><label for="dock-workspace-profile-status">DEVICE PROFILES</label><div id="dock-workspace-profile-status" class="dock-profile-status" role="status">No saved profile for this device</div><button type="button" id="dock-workspace-profile-save" title="Save the current panel arrangement for this device type">Save this device layout</button></div>
     <div id="atmos-tool-categories"></div>
   </div>
   <div class="dock-settings-shortcut" role="group" aria-label="Utility shortcuts"><button type="button" id="dock-settings-open" title="Workspace and interface settings" aria-label="Settings">⚙</button><button type="button" id="dock-account-open" title="Account access" aria-label="Account">👤</button><button type="button" id="dock-search-open" title="Search all ATMOS tools" aria-label="Search tools" onclick='if(document.getElementById("dock-flyout").hidden)document.getElementById("dock-toggle").click();window.setTimeout(()=>document.getElementById("dock-tool-search")?.focus(),0)'><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg></button></div>
@@ -2297,7 +2287,7 @@
     ]],
     ["SYSTEM","system",[
       ["Settings","⚙","interface"],["Interface","▦","interface"],["Performance","◌","performance"],
-      ["Layouts","▤","interface"],["Themes","◐","interface"],["Move Icons","✥","interface"],
+      ["Themes","◐","interface"],
       ["Display","▣","interface"],["Shortcuts","⌘","interface"],["About","ⓘ","interface"]
     ]]
   ];
