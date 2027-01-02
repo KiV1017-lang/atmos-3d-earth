@@ -1313,6 +1313,71 @@
     #atmos-tool-categories .dock-tools{grid-template-columns:repeat(3,minmax(0,1fr))!important;}
     #atmos-tool-categories .dock-tool{min-height:52px!important;}
   }
+
+  /* ATMOS bottom command rail: compact horizontal category dock on every screen size. */
+  #atmos-tool-dock,
+  #atmos-tool-dock.collapsed {
+    position:fixed !important; left:50% !important; right:auto !important;
+    top:auto !important; bottom:max(10px,env(safe-area-inset-bottom)) !important;
+    transform:translateX(-50%) !important;
+    width:min(720px,calc(100vw - 20px)) !important;
+    height:66px !important; min-height:66px !important; max-height:66px !important;
+    display:flex !important; flex-direction:row !important; align-items:center !important;
+    gap:9px !important; padding:8px 10px !important;
+    overflow:hidden !important; border-radius:17px !important;
+    z-index:42 !important;
+  }
+  #atmos-tool-dock .dock-heading { display:flex !important; flex:0 0 38px !important; width:38px !important; margin:0 !important; }
+  #atmos-tool-dock .dock-toggle { width:36px !important; height:36px !important; flex:0 0 36px !important; }
+  #atmos-tool-dock .dock-rail {
+    display:flex !important; flex:1 1 auto !important; min-width:0 !important; min-height:0 !important;
+    width:auto !important; height:100% !important; flex-direction:row !important;
+    align-items:center !important; justify-content:flex-start !important;
+    gap:6px !important; overflow-x:auto !important; overflow-y:hidden !important;
+    scrollbar-width:none !important;
+  }
+  #atmos-tool-dock .dock-rail::-webkit-scrollbar { display:none !important; }
+  #atmos-tool-dock .dock-rail-btn { width:44px !important; height:44px !important; flex:0 0 44px !important; }
+  #atmos-tool-dock .dock-rail-divider { width:1px !important; height:28px !important; flex:0 0 1px !important; margin:0 3px !important; }
+  #atmos-tool-dock .dock-settings-shortcut {
+    margin:0 !important; padding:0 0 0 8px !important; border-top:0 !important;
+    border-left:1px solid rgba(148,184,232,.16) !important; width:auto !important;
+    flex:0 0 auto !important; flex-direction:row !important;
+  }
+  .dock-flyout {
+    left:50% !important; right:auto !important; top:auto !important;
+    bottom:86px !important; transform:translateX(-50%) !important;
+    width:min(420px,calc(100vw - 20px)) !important;
+    max-height:calc(100vh - 170px) !important;
+    z-index:43 !important;
+  }
+  .tool-window.maximized {
+    left:8px !important; right:8px !important; top:64px !important;
+    width:calc(100vw - 16px) !important;
+    height:calc(100vh - 158px) !important;
+    max-width:none !important; max-height:none !important;
+  }
+  #tool-info-panel { bottom:88px !important; }
+  @media (max-width:600px) {
+    #atmos-tool-dock, #atmos-tool-dock.collapsed {
+      left:50% !important; right:auto !important; bottom:max(8px,env(safe-area-inset-bottom)) !important;
+      width:calc(100vw - 16px) !important; height:62px !important; min-height:62px !important; max-height:62px !important;
+      padding:7px !important; gap:6px !important;
+    }
+    #atmos-tool-dock .dock-heading { flex-basis:32px !important; width:32px !important; }
+    #atmos-tool-dock .dock-toggle { width:32px !important; height:34px !important; flex-basis:32px !important; }
+    #atmos-tool-dock .dock-rail { gap:5px !important; }
+    #atmos-tool-dock .dock-rail-btn { width:40px !important; height:40px !important; flex-basis:40px !important; border-radius:11px !important; }
+    #atmos-tool-dock .dock-rail-btn svg { width:20px !important; height:20px !important; }
+    #atmos-tool-dock .dock-settings-shortcut { padding-left:6px !important; }
+    #atmos-tool-dock .dock-settings-shortcut button { width:32px !important; height:32px !important; flex-basis:32px !important; }
+    .dock-flyout { bottom:78px !important; width:calc(100vw - 16px) !important; max-height:calc(100vh - 150px) !important; }
+    .tool-window, .tool-window.maximized { bottom:82px !important; }
+    .tool-window.maximized { height:calc(100vh - 158px) !important; }
+    #tool-info-panel { bottom:78px !important; }
+    .top-right { bottom:82px !important; }
+  }
+
 </style>
 </head>
 <body style="background:#050911;color:#edf4ff;">
@@ -2279,9 +2344,7 @@
   let toolWindowZ = 50;
   const toolWindowResizeObservers = new WeakMap();
   function updateMaximizedPanelOffset() {
-    const dock=$('atmos-tool-dock'),mobile=window.innerWidth<=600;
-    const left=mobile?8:Math.max(8,(dock?dock.getBoundingClientRect().right:258)+12);
-    document.documentElement.style.setProperty('--atmos-max-panel-left',left+'px');
+    document.documentElement.style.setProperty('--atmos-max-panel-left','8px');
   }
   const DOCK_RECENT_KEY='atmos3d_recent_tools_v1';
   let dockFilter='all', dockQuery='', activeDockCategory='';
