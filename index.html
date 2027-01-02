@@ -2178,7 +2178,7 @@
     camFavs: new Set(),
     camAutoOn: true, camAutoTimer: null, camCountdown: 15, camLoopPlaying: false, camLoopTimer: null,
     camHistory: new Map(),
-    windyCamBusy: false, windyCamLastBoundsKey: '', windyCamLastFetchAt: 0, windyCamTimer: null, windyCountries: [], windyCategories: [], windyCountryOffset: 0, windyCountryTotal: 0, windyCountryCode: ''
+    windyCamBusy: false, windyCamLastBoundsKey: '', windyCamLastFetchAt: 0, windyCamTimer: null, windyCountries: [], windyCategories: [], windyCountryOffset: 0, windyCountryTotal: 0, windyCountryCode: '', windyCountryCategory: ''
   };
 
   try {
@@ -4958,10 +4958,8 @@
           else localStorage.removeItem(WINDY_CAM_KEY_STORAGE);
           if (!value) { if (status) status.textContent = 'API KEY NEEDED'; showToast('Windy key cleared from this browser.'); return; }
           if (status) status.textContent = 'CHECKING KEY…';
-          const response = await fetchWithTimeout(WINDY_CAM_API + '/countries?lang=en', 12000, { headers: { 'x-windy-api-key': value, 'Accept': 'application/json' } });
-          if (!response.ok) throw new Error('HTTP ' + response.status);
-          if (status) status.textContent = 'KEY VALID · LOADING LISTS';
-          await loadWindyReferenceData();
+          const ready = await loadWindyReferenceData();
+          if (!ready) throw new Error('Windy did not accept the key or reference lists are unavailable');
           showToast('Windy key accepted. Worldwide camera discovery is ready.');
         } catch (e) {
           if (status) status.textContent = 'KEY CHECK FAILED';
@@ -5014,10 +5012,12 @@
       }
       const status = $('windy-cam-status');
       if (status) status.textContent = 'KEY VALID · ' + state.windyCountries.length + ' COUNTRIES';
+      return state.windyCountries.length > 0;
     } catch (e) {
       const status = $('windy-cam-status');
       if (status) status.textContent = 'DIRECTORY UNAVAILABLE';
       setDiag('cams', 'Windy country/category lists: ' + String(e && e.message || 'request failed'), 'warn');
+      return false;
     }
   }
 
@@ -5029,8 +5029,8 @@
     const more = $('btn-windy-country-more');
     if (!key) { if (count) count.textContent = 'API key needed'; return; }
     if (!country) { if (count) count.textContent = 'Choose a country'; return; }
-    if (loadMore && country !== state.windyCountryCode) loadMore = false;
-    if (!loadMore) { state.windyCountryCode = country; state.windyCountryOffset = 0; state.windyCountryTotal = 0; }
+    if (loadMore && (country !== state.windyCountryCode || category !== state.windyCountryCategory)) loadMore = false;
+    if (!loadMore) { state.windyCountryCode = country; state.windyCountryCategory = category; state.windyCountryOffset = 0; state.windyCountryTotal = 0; }
     const offset = state.windyCountryOffset;
     if (more) more.disabled = true;
     if (count) count.textContent = 'Loading…';
@@ -5926,7 +5926,7 @@
     const azTxt = cam.pan !== null ? `Az ${Math.round(cam.pan)}° (${degToCompass(cam.pan)}) • FOV ${Math.round(cam.fov || 60)}°` : 'Fixed / Pan n/a';
     const ts = formatCamTime(cam.lmt);
     $('cam-v-meta').textContent = azTxt + (ts ? ` • ${ts}` : '');
-    if (cam.network === 'windy') $('cam-v-credit').innerHTML = 'Webcams provided by <a href="https://www.windy.com/" target="_blank" rel="noopener noreferrer">windy.com</a> · <a href="https://www.windy.com/webcams/add" target="_blank" rel="noopener noreferrer">add a webcam</a>';
+    if (cam.network === 'windy') $('cam-v-credit').innerHTML = 'Webcams provided by <a href="https://www.windy.com/" target="_blank" rel="noopener noreferrer">windy.com</a> - <a href="https://www.windy.com/webcams/add" target="_blank" rel="noopener noreferrer">add a webcam</a>';
     else $('cam-v-credit').textContent = cam.network === 'hpwren' ? 'HPWREN | UC San Diego' : 'ALERTCalifornia | UC San Diego';
     $('cam-v-official').href = cam.officialUrl;
     const windyImageLink = $('cam-v-image-link');
