@@ -543,7 +543,13 @@
   .tool-info-open { width:100%; margin-top:9px; padding:8px; border:1px solid rgba(56,189,248,.35); border-radius:8px; background:rgba(56,189,248,.12); color:#e0f2fe; font:600 10px var(--font); cursor:pointer; }
   .tool-info-close { border:1px solid var(--border); border-radius:7px; background:rgba(255,255,255,.05); color:var(--text); padding:3px 7px; cursor:pointer; }
   .dock-tool-wrap { position:relative; min-width:0; }
-  .dock-tool { width:100%; }
+  .dock-tool { width:100%; padding-top:17px; }
+  .dock-layer-toggle{position:absolute;z-index:3;top:4px;right:4px;width:23px;height:23px;display:grid;place-items:center;padding:0;border:1px solid rgba(148,184,232,.22);border-radius:7px;background:rgba(3,12,25,.78);color:#9aacc1;cursor:pointer;touch-action:manipulation}
+  .dock-layer-toggle svg{width:14px;height:14px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .dock-layer-toggle[aria-checked="true"]{color:#86efac;border-color:rgba(52,211,153,.5);background:rgba(16,185,129,.13)}
+  .dock-layer-toggle[aria-checked="false"]{color:#8493a8}
+  .dock-layer-toggle:focus-visible{outline:2px solid #7dd3fc;outline-offset:2px}
+  .dock-layer-toggle .layer-state{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
   .dock-category[hidden], .dock-tool-wrap[hidden], .dock-tool[hidden] { display:none !important; }
   .dock-category { padding:7px 0 8px; border-top:1px solid rgba(148,184,232,.12); }
   .dock-category:first-of-type { border-top:0; }
@@ -2305,6 +2311,12 @@
   const DOCK_RECENT_KEY='atmos3d_recent_tools_v1';
   let dockFilter='all', dockQuery='', activeDockCategory='';
   let selectedDockTool=null;
+  const DOCK_TOOL_LAYER_KEYS={
+    'Live Cameras':'cams','Camera View':'cams','Camera Sources':'cams','Observation':'cams','Camera Search':'cams','Camera Grid':'cams',
+    'Aircraft':'aircraft','Vessels':'vessels','Radar':'radar',
+    'Space Tracker':'satellites','Satellites':'satellites','ISS Tracker':'satellites',
+    'Wildfires':'wildfires','Satellite Fire Detections':'firms','Earthquakes':'earthquakes'
+  };
   const TOOL_INFO_DESCRIPTIONS={
     'Map':'Explore the interactive map, pan and zoom, and inspect available geographic layers.',
     '3D Earth':'Switch to the interactive 3D globe view.',
@@ -2416,6 +2428,17 @@
         button.querySelector('.dock-tool-label').textContent = label;button.title=label;button.setAttribute('aria-label',label);
         const toolId=category+'::'+label;button.dataset.toolId=toolId;button.dataset.toolLabel=label.toLowerCase();button.dataset.toolCategory=category.toLowerCase();
         wrap.appendChild(button);
+        const layerKey=DOCK_TOOL_LAYER_KEYS[label];
+        const layerConfig=layerKey&&window.atmosToolLayerWindows&&window.atmosToolLayerWindows[layerKey];
+        if(layerConfig){
+          const eye=document.createElement('button');eye.type='button';eye.className='dock-layer-toggle';eye.dataset.winLayer=layerKey;
+          eye.setAttribute('role','switch');eye.setAttribute('aria-checked',String(layerConfig.get()));
+          eye.setAttribute('aria-label',(layerConfig.get()?'Hide ':'Show ')+label+' map layer');
+          eye.title=(layerConfig.get()?'Hide ':'Show ')+label+' map layer';
+          eye.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span class="layer-state">'+(layerConfig.get()?'ON':'OFF')+'</span>';
+          eye.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();layerConfig.set(!layerConfig.get());syncToolLayerSwitches();});
+          wrap.appendChild(eye);
+        }
         if (target && panes[target]) {
           button.dataset.window = target;
           button.title = label + ' • Opens ' + TOOL_WINDOW_TITLES[target];
@@ -2608,7 +2631,7 @@
     syncWorkspacePicker();
     document.querySelectorAll('[data-dock-filter]').forEach(b=>{if(!b.dataset.bound){b.dataset.bound='1';b.addEventListener('click',()=>{dockFilter=b.dataset.dockFilter;updateDockInventory();});}});const infoToggle=document.querySelector('[data-tool-info-toggle]');if(infoToggle&&!infoToggle.dataset.bound){infoToggle.dataset.bound='1';infoToggle.addEventListener('click',()=>{const panel=$('tool-info-panel');if(panel.hidden){if(selectedDockTool)showDockToolInfo(selectedDockTool.label,selectedDockTool.category,selectedDockTool.target);else showDockToolInfo('Tool information','ATMOS',null);}else closeDockToolInfo();});}updateDockInventory();
   }
-  function syncToolLayerSwitches(){updateMapLayerHealth();document.querySelectorAll('[data-win-layer]').forEach(button=>{const config=window.atmosToolLayerWindows&&window.atmosToolLayerWindows[button.dataset.winLayer];if(!config)return;const on=config.get();button.setAttribute('aria-checked',String(on));button.querySelector('.layer-state').textContent=on?'ON':'OFF';});}
+  function syncToolLayerSwitches(){updateMapLayerHealth();document.querySelectorAll('[data-win-layer]').forEach(button=>{const config=window.atmosToolLayerWindows&&window.atmosToolLayerWindows[button.dataset.winLayer];if(!config)return;const on=config.get();button.setAttribute('aria-checked',String(on));const state=button.querySelector('.layer-state');if(state)state.textContent=on?'ON':'OFF';if(button.classList.contains('dock-layer-toggle')){const label=(button.closest('.dock-tool-wrap')?.querySelector('.dock-tool-label')?.textContent||config.label).trim();button.setAttribute('aria-label',(on?'Hide ':'Show ')+label+' map layer');button.title=(on?'Hide ':'Show ')+label+' map layer';button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(on?'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>':'<path d="m3 3 18 18M10.6 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.1 3.8M6.2 6.3C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>')+'</svg><span class="layer-state">'+(on?'ON':'OFF')+'</span>';}});}
   function syncDockWindowStates() {
     syncToolLayerSwitches();
     document.querySelectorAll('.dock-tool[data-window]').forEach((button) => {
