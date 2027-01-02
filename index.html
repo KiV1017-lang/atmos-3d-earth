@@ -3152,10 +3152,7 @@
   }
   function openToolWindow(key) {
     const win = toolWindows[key]; if (!win) return;
-    // Keep one workspace window active at a time. Close every other panel/window before opening this one.
-    Object.keys(toolWindows).forEach((otherKey) => {
-      if (otherKey !== key && toolWindows[otherKey]?.classList.contains('open')) closeToolWindow(otherKey);
-    });
+    // Tool windows are independent: opening one must not close other panels.
     if (window.innerWidth > 760 && !win.classList.contains('maximized')) {
       // The tool dock is centered along the bottom, not a left-side rail.
       // Center panels in the viewport instead of treating the dock's right edge as a map boundary.
