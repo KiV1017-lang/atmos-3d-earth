@@ -7217,7 +7217,14 @@
 
     const [mlOk] = await Promise.all([
       loadCss(['https://cdn.jsdelivr.net/npm/maplibre-gl@6.20.0/dist/maplibre-gl.css', 'https://unpkg.com/maplibre-gl@6.20.0/dist/maplibre-gl.css'])
-        .then(() => loadScript(['https://cdn.jsdelivr.net/npm/maplibre-gl@6.20.0/dist/maplibre-gl.js', 'https://unpkg.com/maplibre-gl@6.20.0/dist/maplibre-gl.js'], () => !!window.maplibregl)),
+        .then(async () => {
+          const moduleUrls = ['https://cdn.jsdelivr.net/npm/maplibre-gl@6.20.0/dist/maplibre-gl.mjs', 'https://unpkg.com/maplibre-gl@6.20.0/dist/maplibre-gl.mjs'];
+          for (const moduleUrl of moduleUrls) {
+            try { window.maplibregl = await import(moduleUrl); return !!window.maplibregl.Map; }
+            catch (error) { /* Try the second module CDN before falling back to the 2D map. */ }
+          }
+          return false;
+        }),
       loadScript(['https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js', 'https://unpkg.com/three@0.160.0/build/three.min.js'], () => !!window.THREE)
     ]);
 
