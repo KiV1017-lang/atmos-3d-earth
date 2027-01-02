@@ -2157,7 +2157,8 @@
     cams: [], camsSource: 'starter', camsLastSync: null, camsLoading: false, activeCamId: null,
     camFavs: new Set(),
     camAutoOn: true, camAutoTimer: null, camCountdown: 15, camLoopPlaying: false, camLoopTimer: null,
-    camHistory: new Map()
+    camHistory: new Map(),
+    globalCams: [], windyOffset: 0, windyTotal: 0, windyLoading: false
   };
 
   try {
@@ -2549,7 +2550,7 @@
     document.querySelectorAll('[data-tool-panel]').forEach((button) => button.classList.toggle('active', button.dataset.toolPanel === target));
     const title = $('drawer-title');
     if (title) title.textContent = TOOL_PANEL_TITLES[target];
-    if (target === 'cams') { updateCamStats(); renderActiveCamInfo(); renderNearbyCameras(); renderCameraGrid(); }
+    if (target === 'cams') { updateCamStats(); renderActiveCamInfo(); renderNearbyCameras(); renderCameraGrid(); bindWindyCameraControls(); }
   }
 
   function buildToolPanels() {
@@ -2579,6 +2580,7 @@
     mapSections.forEach((section) => panels[classify(section)].appendChild(section));
     camSections.forEach((section) => panels.cams.appendChild(section));
     panels.cams.insertAdjacentHTML('afterbegin', '<div class="section camera-grid-section"><div class="section-label"><span>CAMERA GRID</span><span id="cam-grid-count" class="fire-status">WAITING FOR FEED</span></div><div class="camera-grid-toolbar"><input id="cam-grid-search" type="search" placeholder="Filter cameras by name or county" aria-label="Filter camera grid"><button class="pill-btn" id="cam-grid-refresh" type="button">Refresh</button></div><div id="camera-grid" class="camera-grid" aria-live="polite"><div class="cam-info-card empty">Camera snapshots will appear after the camera feed loads.</div></div><div class="wx-source-note">Snapshots are supplied by the camera networks and may be delayed, unavailable, or blocked by the provider. Select a tile to open its camera viewer and official feed.</div></div>');
+    panels.cams.insertAdjacentHTML('afterbegin', '<div class="section global-cam-section"><div class="section-label"><span>WORLDWIDE CAMERA NETWORK</span><span class="fire-status" id="windy-cam-count">NOT CONNECTED</span></div><div class="cam-info-card"><div class="cam-info-title">Explore cameras around the world</div><div class="cam-info-sub">Connect your own free Windy Webcams API key. Search the visible map area, then load more results in batches. Existing ALERTWest and ALERTCalifornia feeds remain separate and unchanged.</div></div><div class="camera-grid-toolbar"><input id="windy-cam-key" type="password" autocomplete="off" placeholder="Your Windy Webcams API key" aria-label="Windy Webcams API key"><button class="pill-btn" id="windy-cam-save" type="button">Save key</button></div><div class="camera-grid-toolbar"><input id="windy-cam-country" type="text" maxlength="2" placeholder="Country code (optional, e.g. JP)" aria-label="Optional two-letter country code"><button class="pill-btn active" id="windy-cam-search" type="button">Search this map</button><button class="pill-btn" id="windy-cam-more" type="button" disabled>Load next 50</button></div><div class="wx-source-note" id="windy-cam-help">Windy results are fetched only when requested for the current map bounds. Free-tier camera previews must link to Windy and may be time-limited. Your key stays in this browser and is not written into the website source.</div></div>');
     const cameraViewer = $('cam-viewer');
     if (cameraViewer) { const viewerSection = document.createElement('div'); viewerSection.className='section camera-viewer-host'; viewerSection.appendChild(cameraViewer); panels.cams.appendChild(viewerSection); }
     const search = document.querySelector('.top-left .search-wrap');
@@ -4845,6 +4847,8 @@
       updateCamStats();
     }
     const done = (successful = true) => {
+      const localCams = state.cams.filter((c) => c.network !== 'windy');
+      state.cams = localCams.concat(state.globalCams || []);
       state.camsLoading = false;
       if (successful) state.camsLastSync = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       if (resyncBtn) { resyncBtn.textContent = 'Resync Feed'; resyncBtn.disabled = false; }
@@ -4937,6 +4941,110 @@
     }
   }
 
+  function getWindyApiKey() { try { return localStorage.getItem('atmos3d_windy_webcams_key') || ''; } catch (e) { return ''; } }
+  async function loadWindyCameras(reset = true) {
+    const key = getWindyApiKey();
+    const status = $('windy-cam-count');
+    const help = $('windy-cam-help');
+    const searchBtn = $('windy-cam-search');
+    const moreBtn = $('windy-cam-more');
+    if (!key) { if (help) help.textContent = 'Add your Windy Webcams API key above, save it, then search the visible map area.'; showToast('Add your Windy API key first'); return; }
+    if (state.windyLoading) return;
+    if (!map || !map.getBounds) { if (help) help.textContent = 'The map is not ready yet. Try again once the Earth map has loaded.'; return; }
+    state.windyLoading = true;
+    if (searchBtn) searchBtn.disabled = true;
+    if (moreBtn) moreBtn.disabled = true;
+    if (status) status.textContent = 'SEARCHING…';
+    try {
+      const bounds = map.getBounds();
+      const north = Math.min(85, bounds.getNorth()), east = Math.min(180, bounds.getEast());
+      const south = Math.max(-85, bounds.getSouth()), west = Math.max(-180, bounds.getWest());
+      const params = new URLSearchParams({ bbox: [north,east,south,west].join(','), limit: '50', offset: String(reset ? 0 : state.windyOffset), include: 'categories,location,player,urls', lang: 'en' });
+      const country = String(($('windy-cam-country') || {}).value || '').trim().toUpperCase();
+      if (country && /^[A-Z]{2}$/.test(country)) params.set('countries', country);
+      const response = await fetch('https://api.windy.com/webcams/api/v3/webcams?' + params.toString(), { headers: { 'x-windy-api-key': key }, cache: 'no-store' });
+      if (!response.ok) throw new Error(response.status === 401 || response.status === 403 ? 'Windy rejected the API key or plan access.' : 'Windy API returned HTTP ' + response.status);
+      const data = await response.json();
+      const rows = Array.isArray(data.webcams) ? data.webcams : [];
+      const parsed = rows.map((w) => {
+        const loc = w.location || {};
+        const lat = Number(loc.latitude), lon = Number(loc.longitude);
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+        const id = String(w.webcamId);
+        const cats = Array.isArray(w.categories) ? w.categories.map((c) => c.name).filter(Boolean).join(', ') : '';
+        return { id: 'windy-' + id, windyId: id, name: String(w.title || 'Worldwide webcam'), lat, lon, county: [loc.city, loc.region, loc.country].filter(Boolean).join(', '), sponsor: 'Webcams provided by Windy.com', network: 'windy', pan: null, fov: null, ptz: false, offline: w.status !== 'active', lmt: w.lastUpdatedOn || null, imgUrl: '', officialUrl: (w.urls && w.urls.detail) || 'https://www.windy.com/webcams', categories: cats, player: w.player || null };
+      }).filter(Boolean);
+      if (reset) { state.globalCams = parsed; state.windyOffset = rows.length; }
+      else {
+        const byId = new Map((state.globalCams || []).map((c) => [c.id, c]));
+        parsed.forEach((c) => byId.set(c.id, c));
+        state.globalCams = Array.from(byId.values());
+        state.windyOffset += rows.length;
+      }
+      state.windyTotal = Number(data.total || state.globalCams.length);
+      const localCams = state.cams.filter((c) => c.network !== 'windy');
+      state.cams = localCams.concat(state.globalCams);
+      if (status) status.textContent = state.globalCams.length + ' LOADED · ' + state.windyTotal + ' IN AREA';
+      if (help) help.textContent = 'Worldwide results loaded for the current map bounds. Select a red camera dot or a camera card to open its Windy viewer. Attribution and Windy player links are retained.';
+      if (moreBtn) moreBtn.disabled = rows.length < 50 || state.windyOffset >= state.windyTotal || state.windyOffset >= 1000;
+      updateCameraMapLayers(); renderNearbyCameras(); renderCameraGrid(); updateCamStats();
+      if (reset) showToast('Loaded ' + parsed.length + ' worldwide cameras');
+      else showToast('Loaded ' + parsed.length + ' more worldwide cameras');
+    } catch (error) {
+      if (status) status.textContent = 'API NOT READY';
+      if (help) help.textContent = String(error.message || error) + ' Check the key, API access, and browser network permissions.';
+      showToast('Worldwide camera search failed');
+    } finally {
+      state.windyLoading = false;
+      if (searchBtn) searchBtn.disabled = false;
+      if (moreBtn) moreBtn.disabled = !(state.windyOffset < state.windyTotal && state.windyOffset < 1000);
+    }
+  }
+  function bindWindyCameraControls() {
+    const keyInput = $('windy-cam-key');
+    if (keyInput && !keyInput.dataset.bound) {
+      keyInput.dataset.bound = '1';
+      keyInput.value = getWindyApiKey();
+      $('windy-cam-save').addEventListener('click', () => {
+        const value = keyInput.value.trim();
+        try { if (value) localStorage.setItem('atmos3d_windy_webcams_key', value); else localStorage.removeItem('atmos3d_windy_webcams_key'); } catch (e) {}
+        showToast(value ? 'Windy key saved in this browser' : 'Windy key cleared');
+      });
+      $('windy-cam-search').addEventListener('click', () => loadWindyCameras(true));
+      $('windy-cam-more').addEventListener('click', () => loadWindyCameras(false));
+    }
+  }
+  async function openWindyCameraPlayer(cam) {
+    const wrap = $('cam-img-wrap');
+    if (!wrap) return;
+    let frame = $('cam-windy-player');
+    if (!frame) { frame = document.createElement('iframe'); frame.id = 'cam-windy-player'; frame.title = 'Windy webcam and time-lapse player'; frame.allow = 'autoplay; fullscreen; picture-in-picture'; frame.referrerPolicy = 'strict-origin-when-cross-origin'; frame.style.cssText = 'display:block;width:100%;height:100%;min-height:240px;border:0;background:#050b14'; wrap.appendChild(frame); }
+    $('cam-v-img').style.display = 'none';
+    $('cam-v-empty').classList.remove('show');
+    frame.style.display = 'block';
+    setCamFeedStatus('LOADING WINDY PLAYER…', 'loading');
+    try {
+      const key = getWindyApiKey();
+      const response = await fetch('https://api.windy.com/webcams/api/v3/webcams/' + encodeURIComponent(cam.windyId) + '?include=categories,images,location,player,urls&lang=en', { headers: { 'x-windy-api-key': key }, cache: 'no-store' });
+      if (!response.ok) throw new Error('Windy detail request failed (' + response.status + ')');
+      const detail = await response.json();
+      const player = detail.player || {};
+      const embed = player.day || player.live || player.month || '';
+      if (!embed || !/^https:\/\//i.test(embed)) throw new Error('No embeddable Windy player is available for this camera.');
+      frame.src = embed;
+      cam.officialUrl = (detail.urls && detail.urls.detail) || cam.officialUrl;
+      $('cam-v-official').href = cam.officialUrl;
+      $('cam-v-credit').textContent = 'Webcams provided by Windy.com';
+      setCamFeedStatus(player.day ? 'WINDY TIME-LAPSE PLAYER' : 'WINDY LIVE PLAYER', 'ok');
+    } catch (error) {
+      frame.style.display = 'none';
+      $('cam-v-empty-msg').textContent = String(error.message || error);
+      $('cam-v-open-fallback').href = cam.officialUrl;
+      $('cam-v-empty').classList.add('show');
+      setCamFeedStatus('WINDY PLAYER UNAVAILABLE', 'stale');
+    }
+  }
+
   function getFilteredCams() {
     return state.cams.filter((c) => {
       if (state.camHideOff && c.offline) return false;
@@ -4962,8 +5070,9 @@
     }
     if (search && search.value !== state.camGridQuery) search.value = state.camGridQuery || '';
     const q = String(state.camGridQuery || '').trim().toLowerCase();
+    bindWindyCameraControls();
     const rows = getFilteredCams().filter((cam) =>
-      !q || cam.name.toLowerCase().includes(q) || String(cam.county || '').toLowerCase().includes(q)
+      !q || cam.name.toLowerCase().includes(q) || String(cam.county || '').toLowerCase().includes(q) || String(cam.categories || '').toLowerCase().includes(q)
     ).slice(0, 24);
     const count = $('cam-grid-count');
     if (count) count.textContent = rows.length ? rows.length + ' SHOWN · ' + state.cams.length + ' TOTAL' : 'NO MATCHES';
@@ -5665,12 +5774,12 @@
     $('cam-v-title').textContent = cam.name;
     $('cam-v-sub').textContent = `${cam.county ? cam.county + ' County • ' : ''}${cam.lat.toFixed(4)}, ${cam.lon.toFixed(4)}`;
     const badge = $('cam-v-badge');
-    badge.textContent = cam.offline ? 'OFFLINE' : (cam.network === 'hpwren' ? 'HPWREN' : (cam.ptz ? 'LIVE PTZ' : 'LIVE FRAME'));
+    badge.textContent = cam.offline ? 'OFFLINE' : (cam.network === 'windy' ? 'WINDY' : (cam.network === 'hpwren' ? 'HPWREN' : (cam.ptz ? 'LIVE PTZ' : 'LIVE FRAME')));
     badge.className = 'cam-badge' + (cam.offline ? ' off' : (cam.network === 'hpwren' ? ' hpwren' : ''));
     const azTxt = cam.pan !== null ? `Az ${Math.round(cam.pan)}° (${degToCompass(cam.pan)}) • FOV ${Math.round(cam.fov || 60)}°` : 'Fixed / Pan n/a';
     const ts = formatCamTime(cam.lmt);
     $('cam-v-meta').textContent = azTxt + (ts ? ` • ${ts}` : '');
-    $('cam-v-credit').textContent = cam.network === 'hpwren' ? 'HPWREN | UC San Diego' : 'ALERTCalifornia | UC San Diego';
+    $('cam-v-credit').textContent = cam.network === 'windy' ? 'Webcams provided by Windy.com' : (cam.network === 'hpwren' ? 'HPWREN | UC San Diego' : 'ALERTCalifornia | UC San Diego');
     $('cam-v-official').href = cam.officialUrl;
 
     syncCamStarButton();
@@ -5695,7 +5804,9 @@
       colocRow.innerHTML = '';
     }
 
-    loadCamImage(cam, false);
+    const windyFrame = $('cam-windy-player');
+    if (cam.network === 'windy') { if (windyFrame) windyFrame.style.display = 'block'; openWindyCameraPlayer(cam); }
+    else { if (windyFrame) { windyFrame.style.display = 'none'; windyFrame.removeAttribute('src'); } loadCamImage(cam, false); }
     startCamAuto();
     updateCameraMapLayers();
     writeHash();
