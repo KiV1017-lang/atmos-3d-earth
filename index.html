@@ -563,8 +563,8 @@
   .dock-workspaces { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
   .dock-workspaces #dock-workspace-name { min-width:100px; flex:1 1 112px; width:112px; padding:7px 8px; border:1px solid var(--border); border-radius:8px; background:#0b172a; color:var(--text); font:11px var(--font); }
   .dock-workspaces button { padding:7px 9px; border:1px solid var(--border); border-radius:8px; background:rgba(56,189,248,.1); color:var(--text); font:700 10px var(--font); cursor:pointer; }
-  .tool-window { position:fixed; z-index:46; display:none; flex-direction:column; min-width:290px; width:min(390px,calc(100vw - 28px));
-    max-width:calc(100vw - 20px); max-height:calc(100vh - 32px); min-height:180px; overflow:hidden; resize:both;
+  .tool-window { position:fixed; z-index:46; display:none; flex-direction:column; min-width:320px; width:min(440px,calc(100vw - 28px));
+    max-width:calc(100vw - 20px); max-height:calc(100dvh - 72px); min-height:220px; overflow:hidden; resize:both;
     background:rgba(7,14,28,.96); border:1px solid rgba(92,165,220,.38); border-radius:14px;
     box-shadow:0 20px 55px rgba(0,0,0,.58); backdrop-filter:blur(18px); pointer-events:auto; }
   /* ATMOS visual polish: restrained luminous surfaces and clearer active states */
@@ -621,6 +621,13 @@
     .dock-tool:hover:not(:disabled) { transform:none; }
   }
 
+  /* Desktop panels get a little more room and stay fully inside the usable viewport. */
+  @media (min-width:761px) {
+    .tool-window { width:min(440px,calc(100vw - 32px)); max-height:calc(100dvh - 88px); }
+    .tool-window-content { padding:12px; }
+    .lidar-relief-popover { position:fixed; right:58px; bottom:112px; width:276px; max-width:calc(100vw - 32px); max-height:min(72dvh,calc(100dvh - 130px)); overflow-y:auto; overscroll-behavior:contain; z-index:120; }
+    .terrain-stack-popover { width:286px; max-height:min(72dvh,calc(100dvh - 130px)); }
+  }
   .tool-window.open { display:flex; }
   .tool-window.maximized { left:var(--atmos-max-panel-left,270px) !important; top:64px !important; width:calc(100vw - var(--atmos-max-panel-left,270px) - 16px) !important; height:calc(100vh - 78px) !important; max-width:none; max-height:none; }
   .tool-window-header { display:flex; align-items:center; gap:8px; padding:8px 10px; min-height:39px; cursor:move; touch-action:none;
@@ -3097,6 +3104,16 @@
   }
   function openToolWindow(key) {
     const win = toolWindows[key]; if (!win) return;
+    if (window.innerWidth > 760 && !win.classList.contains('maximized')) {
+      const rect = win.getBoundingClientRect();
+      const targetWidth = Math.min(440, window.innerWidth - 32);
+      const targetHeight = Math.min(Math.max(520, Math.round(window.innerHeight * 0.72)), window.innerHeight - 88);
+      if (!win.style.width || rect.width < targetWidth - 24) win.style.width = targetWidth + 'px';
+      if (!win.style.height || rect.height < targetHeight - 70) win.style.height = targetHeight + 'px';
+      const nextRect = win.getBoundingClientRect();
+      win.style.left = Math.max(8, Math.min(window.innerWidth - nextRect.width - 8, rect.left || window.innerWidth - nextRect.width - 24)) + 'px';
+      win.style.top = Math.max(8, Math.min(window.innerHeight - Math.min(nextRect.height, window.innerHeight - 16) - 8, rect.top || 84)) + 'px';
+    }
     win.classList.add('open'); win.style.zIndex = String(++toolWindowZ);
     if (key === 'cams' && state.activeCamId) $('cam-viewer').classList.add('open');
     syncDockWindowStates();
