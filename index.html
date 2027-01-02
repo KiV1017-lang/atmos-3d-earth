@@ -1586,6 +1586,23 @@
     .tool-window-content>.drawer-pane{gap:13px}
   }
 
+  /* Compact LiDAR control sits directly above the native map zoom buttons. */
+  .lidar-relief-control { position:relative!important; margin:0 0 7px!important; padding:0!important; background:transparent!important; border:0!important; box-shadow:none!important; }
+  .lidar-relief-trigger { width:34px;height:34px;display:grid;place-items:center;border:1px solid rgba(125,190,230,.28);border-radius:9px;background:rgba(7,18,32,.94);color:#c9edff;cursor:pointer;box-shadow:0 5px 16px rgba(0,0,0,.28); }
+  .lidar-relief-trigger:hover,.lidar-relief-trigger[aria-expanded="true"] { border-color:var(--accent);background:rgba(20,55,78,.98);color:#fff; }
+  .lidar-relief-trigger svg { width:19px;height:19px; }
+  .lidar-relief-popover { position:absolute;right:0;bottom:calc(100% + 8px);width:210px;padding:11px 12px;border:1px solid rgba(125,190,230,.24);border-radius:11px;background:rgba(7,17,31,.97);box-shadow:0 10px 28px rgba(0,0,0,.38);backdrop-filter:blur(16px);color:#e7f5ff; }
+  .lidar-relief-popover[hidden] { display:none!important; }
+  .lidar-relief-popover-head { display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px;font:700 10px var(--mono);letter-spacing:.04em; }
+  .lidar-relief-value { color:#7dd3fc;font-variant-numeric:tabular-nums; }
+  .lidar-relief-popover input[type=range] { width:100%;margin:0;accent-color:#38bdf8;cursor:pointer; }
+  .lidar-relief-popover .relief-range-labels { display:flex;justify-content:space-between;margin-top:5px;color:#91a8bd;font:8px var(--mono); }
+  #fb-zoom .lidar-relief-control { display:flex;justify-content:flex-end;margin:0 0 2px!important; }
+  @media(max-width:600px) {
+    .lidar-relief-popover { width:196px; }
+    .lidar-relief-trigger { width:36px;height:36px; }
+  }
+
 </style>
 </head>
 <body style="background:#050911;color:#edf4ff;">
@@ -1766,10 +1783,6 @@
           <div class="slider-row">
             <div class="section-label"><span>Terrain Exaggeration</span><span id="lbl-exag" style="font-family:var(--mono);">1.5x</span></div>
             <input id="sl-exag" type="range" min="0" max="3" step="0.1" value="1.5" />
-          </div>
-          <div class="slider-row">
-            <div class="section-label"><span>LiDAR Shaded Relief</span><span id="lbl-lidar-relief" style="font-family:var(--mono);">0%</span></div>
-            <input id="sl-lidar-relief" type="range" min="0" max="100" step="1" value="0" aria-label="LiDAR shaded relief opacity" />
           </div>
           <div class="toggle-row"><span>3D Extruded Buildings (z13+)</span><div class="switch" id="sw-buildings" role="switch" aria-checked="false"></div></div>
         </div>
@@ -5562,7 +5575,7 @@
       if (map.getLayer('roads-layer')) map.setLayoutProperty('roads-layer', 'visibility', (mode === 'sat' && state.labelsOn) ? 'visible' : 'none');
       if (map.getLayer('places-layer')) map.setLayoutProperty('places-layer', 'visibility', (mode === 'sat' && state.labelsOn) ? 'visible' : 'none');
     }
-    if (mapFallbackActive) { $('fb-zoom').classList.add('show'); drawFallbackMap(); }
+    if (mapFallbackActive) { $('fb-zoom').classList.add('show'); ensureFallbackLidarControl(); drawFallbackMap(); }
   }
   function applyTerrain() {
     if (!mapReady) return;
@@ -5589,6 +5602,50 @@
     } catch (e) { noteErr('3D buildings unavailable'); }
   }
 
+  function buildLidarReliefControl() {
+    const root = document.createElement('div');
+    root.className = 'maplibregl-ctrl lidar-relief-control';
+    root.innerHTML = `
+      <button type="button" class="lidar-relief-trigger" aria-label="LiDAR shaded relief" title="LiDAR shaded relief" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 19 6.2-11 3.5 6 2.4-3.8L21 19H3Z"/><path d="m7.2 11.6 2-1.2 1.5 1.1M14.1 13.1l1.2-.8 1.4 1"/></svg>
+      </button>
+      <div class="lidar-relief-popover" hidden>
+        <div class="lidar-relief-popover-head"><span>SHADED RELIEF</span><span class="lidar-relief-value">0%</span></div>
+        <input type="range" min="0" max="100" step="1" value="0" aria-label="LiDAR shaded relief strength">
+        <div class="relief-range-labels"><span>OFF</span><span>FULL</span></div>
+      </div>`;
+    const trigger = root.querySelector('.lidar-relief-trigger');
+    const popover = root.querySelector('.lidar-relief-popover');
+    const slider = root.querySelector('input[type="range"]');
+    const value = root.querySelector('.lidar-relief-value');
+    const setOpen = (open) => { popover.hidden = !open; trigger.setAttribute('aria-expanded', String(open)); };
+    trigger.addEventListener('click', (event) => { event.stopPropagation(); setOpen(popover.hidden); });
+    popover.addEventListener('click', (event) => event.stopPropagation());
+    slider.value = String(Math.round(lidarReliefOpacity * 100));
+    value.textContent = slider.value + '%';
+    slider.addEventListener('input', () => {
+      lidarReliefOpacity = Number(slider.value) / 100;
+      value.textContent = slider.value + '%';
+      if (mapReady && map && map.getLayer('usgs-shaded-relief-layer')) map.setPaintProperty('usgs-shaded-relief-layer', 'raster-opacity', lidarReliefOpacity);
+    });
+    if (!root.dataset.dismissBound) {
+      document.addEventListener('click', (event) => { if (!root.contains(event.target)) setOpen(false); });
+      document.addEventListener('keydown', (event) => { if (event.key === 'Escape') setOpen(false); });
+      root.dataset.dismissBound = '1';
+    }
+    return root;
+  }
+
+  const lidarReliefMapControl = {
+    onAdd() { this._container = buildLidarReliefControl(); return this._container; },
+    onRemove() { if (this._container && this._container.parentNode) this._container.parentNode.removeChild(this._container); this._container = null; }
+  };
+
+  function ensureFallbackLidarControl() {
+    const zoom = $('fb-zoom');
+    if (zoom && !zoom.querySelector('.lidar-relief-control')) zoom.insertBefore(buildLidarReliefControl(), zoom.firstChild);
+  }
+
   function initMapLibre(allowRetry = true) {
     if (!webglOK || !window.maplibregl) return activateMapFallback(!webglOK ? 'WebGL unavailable — using 2D satellite map' : 'MapLibre CDN blocked — using 2D satellite map');
     try {
@@ -5598,6 +5655,7 @@
         maxPitch: 85, minZoom: 1.8, antialias: allowRetry, fadeDuration: 150
       });
       if (typeof map.setPixelRatio === 'function') map.setPixelRatio(Math.min(window.devicePixelRatio || 1, QUALITY_PRESETS[state.quality].dpr));
+      map.addControl(lidarReliefMapControl, 'bottom-right');
       map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
       state.mapEngine = 'maplibre'; setDiag('map', 'MapLibre Globe', 'ok');
       map.getCanvas().addEventListener('webglcontextlost', (e) => { e.preventDefault(); activateMapFallback('WebGL context lost — switched to 2D map'); });
@@ -5735,7 +5793,7 @@
   function activateMapFallback(reason) {
     if (mapFallbackActive) return;
     mapFallbackActive = true; state.mapEngine = 'canvas2d';
-    $('map-container').style.display = 'none'; fbCanvas.style.display = 'block'; $('fb-zoom').classList.add('show');
+    $('map-container').style.display = 'none'; fbCanvas.style.display = 'block'; $('fb-zoom').classList.add('show'); ensureFallbackLidarControl();
     setDiag('map', '2D Fallback', 'warn'); setDiag('dem', 'N/A (2D)', 'warn'); showBanner(reason); drawFallbackMap();
     fbCanvas.addEventListener('pointerdown', (e) => { fbDrag = true; fbMoved = false; fbLastX = e.clientX; fbLastY = e.clientY; });
     window.addEventListener('pointermove', (e) => {
@@ -6868,11 +6926,6 @@
     bindSwitch('sw-buildings', (on) => toggleBuildings(on));
 
     $('sl-exag').addEventListener('input', (e) => { state.terrainExag = parseFloat(e.target.value); $('lbl-exag').textContent = `${state.terrainExag.toFixed(1)}x`; applyTerrain(); });
-    $('sl-lidar-relief').addEventListener('input', (e) => {
-      lidarReliefOpacity = Number(e.target.value) / 100;
-      $('lbl-lidar-relief').textContent = `${Math.round(lidarReliefOpacity * 100)}%`;
-      if (mapReady && map && map.getLayer('usgs-shaded-relief-layer')) map.setPaintProperty('usgs-shaded-relief-layer', 'raster-opacity', lidarReliefOpacity);
-    });
     document.querySelectorAll('[data-radar]').forEach((b) => b.addEventListener('click', () => setRadarMode(b.dataset.radar)));
     $('sl-radar-op').addEventListener('input', (e) => {
       state.radarOpacity = parseFloat(e.target.value); $('lbl-radar-op').textContent = `${Math.round(state.radarOpacity * 100)}%`;
