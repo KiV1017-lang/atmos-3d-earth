@@ -5301,6 +5301,53 @@
     // Keep camera silhouettes above other overlays so they remain easy to spot.
     try { map.moveLayer('atmos-camera-symbols'); } catch (e) {}
   }
+  let cameraPointHandlersMap = null;
+  function ensureCameraPointLayers() {
+    if (!mapReady || !map || !map.getSource('ucsd-cam-pts')) return;
+    // Recover the visible red-dot layers independently of the legacy grouped
+    // camera-layer flag. Style changes can leave the source and icon layer
+    // alive while dropping one or both circle layers.
+    if (!map.getLayer('ucsd-pts-halo')) {
+      map.addLayer({
+        id: 'ucsd-pts-halo', type: 'circle', source: 'ucsd-cam-pts',
+        paint: {
+          'circle-radius': ['case', ['==', ['get', 'sel'], 1], 7, ['interpolate', ['linear'], ['zoom'], 3, 3.4, 8, 4.4, 12, 5.2]],
+          'circle-color': ['case', ['==', ['get', 'sel'], 1], '#fbbf24', '#ef3340'],
+          'circle-opacity': ['case', ['==', ['get', 'sel'], 1], 0.55, 0.42],
+          'circle-blur': 0.45
+        }
+      });
+    }
+    if (!map.getLayer('ucsd-pts-circle')) {
+      map.addLayer({
+        id: 'ucsd-pts-circle', type: 'circle', source: 'ucsd-cam-pts',
+        paint: {
+          'circle-radius': ['case', ['==', ['get', 'sel'], 1], 4.2, ['interpolate', ['linear'], ['zoom'], 3, 2.8, 7, 3.1, 12, 3.4, 16, 3.6]],
+          'circle-color': '#ff3048',
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-width': 0.8,
+          'circle-opacity': 1
+        }
+      });
+    }
+    if (cameraPointHandlersMap !== map) {
+      cameraPointHandlersMap = map;
+      const pick = (e) => {
+        const feature = e.features && e.features[0];
+        if (!feature) return;
+        const camera = state.cams.find(item => String(item.id) === String(feature.properties.id));
+        if (camera) openCamViewer(camera, true);
+      };
+      map.on('click', 'ucsd-pts-circle', pick);
+      map.on('mouseenter', 'ucsd-pts-circle', () => { map.getCanvas().style.cursor = 'pointer'; });
+      map.on('mouseleave', 'ucsd-pts-circle', () => { map.getCanvas().style.cursor = ''; });
+    }
+    const visibility = state.camsOn ? 'visible' : 'none';
+    map.setLayoutProperty('ucsd-pts-halo', 'visibility', visibility);
+    map.setLayoutProperty('ucsd-pts-circle', 'visibility', visibility);
+    try { map.moveLayer('ucsd-pts-halo'); map.moveLayer('ucsd-pts-circle'); } catch (error) {}
+  }
+
   function addAtmosMapIcon(name, svg) {
     if (!map || map.hasImage(name)) return Promise.resolve();
     return new Promise((resolve) => {
@@ -5698,6 +5745,7 @@
     if (map.getLayer('ucsd-cones-line')) map.setLayoutProperty('ucsd-cones-line', 'visibility', coneVis);
     // Re-check on every camera refresh so style reloads and late icon loads recover.
     ensureCameraSymbolLayer();
+    ensureCameraPointLayers();
     // Camera points must sit above raster, labels, traffic and other overlays.
     // Re-apply ordering after every refresh/style reload so later-added layers
     // cannot cover the camera dots. Keep the halo below the solid red point.
