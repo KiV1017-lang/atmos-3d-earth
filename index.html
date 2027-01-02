@@ -5668,13 +5668,13 @@
      ========================================================= */
   let map = null, pinMarker = null, mapReady = false, mapFallbackActive = false, globeAutoZoomLock = false;
   const terrainLayerIds = { relief: 'usgs-shaded-relief-layer', enhanced: 'usgs-enhanced-relief-layer', terrain: 'usgs-terrain-shading-layer', slope: 'usgs-slope-layer', aspect: 'usgs-aspect-layer', contours: 'usgs-contours-layer', lidar: 'usgs-lidar-coverage-layer', custom: 'usgs-custom-terrain-layer' };
-  const terrainLayerNames = { relief: 'Normal shaded relief', enhanced: 'Enhanced relief', terrain: 'Terrain shading', slope: 'Slope angle', aspect: 'Aspect', contours: 'Contours', lidar: 'LiDAR coverage', custom: 'Custom rule' };
+  const terrainLayerNames = { relief: 'Normal shaded relief', enhanced: 'Enhanced relief', terrain: 'Terrain shading', slope: 'Slope angle', aspect: 'Aspect', contours: 'Contours', lidar: '1 m LiDAR DEM coverage', custom: 'Custom rule' };
   const terrainLayerOrder = ['relief', 'enhanced', 'terrain', 'slope', 'aspect', 'contours', 'lidar', 'custom']; // bottom to top
   const terrainLayerEnabled = { relief: false, enhanced: false, terrain: false, slope: false, aspect: false, contours: false, lidar: false, custom: false };
-  const terrainLayerOpacity = { relief: 0.62, enhanced: 0.48, terrain: 0.46, slope: 0.72, aspect: 0.72, contours: 0.82, lidar: 0.72, custom: 0.82 };
+  const terrainLayerOpacity = { relief: 0.62, enhanced: 0.48, terrain: 0.46, slope: 0.72, aspect: 0.72, contours: 0.82, lidar: 0.42, custom: 0.82 };
   let activeTerrainOverlay = 'relief';
   const usgsRasterTile = (functionName) => 'https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image&renderingRule=' + encodeURIComponent(JSON.stringify({ rasterFunction: functionName }));
-  const usgsLidarCoverageTile = 'https://index.nationalmap.gov/arcgis/rest/services/3DEPElevationIndex/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image&layers=show:7';
+  const usgsLidarCoverageTile = 'https://index.nationalmap.gov/arcgis/rest/services/3DEPElevationIndex/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image&layers=show:1';
   function buildClassifiedTerrainUrl(type, inputRanges, outputValues, colormap) {
     const rasterFunction = type === 'slope' ? 'Slope Degrees' : 'Aspect Degrees';
     const remap = { rasterFunction: 'Remap', rasterFunctionArguments: { InputRanges: inputRanges, OutputValues: outputValues, AllowUnmatched: false, Raster: { rasterFunction } }, outputPixelType: 'U8' };
@@ -5744,7 +5744,7 @@
       'usgs-shaded-relief': { type: 'raster', tiles: [usgsRasterTile('Hillshade Gray')], tileSize: 256, minzoom: 9, maxzoom: 16, attribution: 'Normal shaded relief © USGS 3DEP' },
       'usgs-enhanced-relief': { type: 'raster', tiles: [usgsRasterTile('Hillshade Gray-Stretch')], tileSize: 256, minzoom: 9, maxzoom: 16, attribution: 'Enhanced hillshade © USGS 3DEP' },
       'usgs-terrain-shading': { type: 'raster', tiles: [usgsRasterTile('Hillshade Multidirectional')], tileSize: 256, minzoom: 9, maxzoom: 16, attribution: 'Multidirectional terrain shading © USGS 3DEP' },
-      'usgs-lidar-coverage': { type: 'raster', tiles: [usgsLidarCoverageTile], tileSize: 256, maxzoom: 16, attribution: '3DEP LiDAR project coverage © USGS The National Map' },
+      'usgs-lidar-coverage': { type: 'raster', tiles: [usgsLidarCoverageTile], tileSize: 256, maxzoom: 16, attribution: '1-meter LiDAR-derived DEM coverage © USGS 3DEP' },
       'usgs-slope': { type: 'raster', tiles: [buildSlopeShadingUrl()], tileSize: 256, minzoom: 9, maxzoom: 16, attribution: 'Slope analysis © USGS 3DEP' },
       'usgs-aspect': { type: 'raster', tiles: [buildAspectShadingUrl()], tileSize: 256, minzoom: 9, maxzoom: 16, attribution: 'Aspect analysis © USGS 3DEP' },
       'usgs-contours': { type: 'raster', tiles: [usgsRasterTile('Contour 25')], tileSize: 256, minzoom: 9, maxzoom: 16, attribution: 'Contours © USGS 3DEP' },
