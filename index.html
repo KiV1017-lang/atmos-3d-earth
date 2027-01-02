@@ -5660,22 +5660,49 @@
     if (state.camAutoOn) startCamAuto();
     else { stopCamAuto(); $('cam-v-auto').textContent = 'Auto: Off'; }
   }
+  async function refreshWindyCameraRecord(cam) {
+    const key = getWindyCamKey();
+    if (!key || !cam || !cam.windyWebcamId) return;
+    try {
+      const url = WINDY_CAM_API + '/webcams/' + encodeURIComponent(cam.windyWebcamId) + '?include=categories,images,location,player,urls&lang=en';
+      const response = await fetchWithTimeout(url, 15000, { headers: { 'x-windy-api-key': key, 'Accept': 'application/json' } });
+      if (!response.ok) throw new Error('Windy image refresh HTTP ' + response.status);
+      const fresh = normalizeWindyCamera(await response.json());
+      if (!fresh) throw new Error('Windy returned invalid camera metadata');
+      Object.assign(cam, fresh);
+      const current = state.cams.find(x => x.id === cam.id);
+      if (current) Object.assign(current, fresh);
+      if (state.activeCamId === cam.id) {
+        loadCamImage(cam, false);
+        const link = $('cam-v-image-link');
+        if (link) link.href = cam.officialUrl;
+        const fallback = $('cam-v-open-fallback');
+        if (fallback) fallback.href = cam.windyPlayer && (cam.windyPlayer.day || cam.windyPlayer.live) ? (cam.windyPlayer.day || cam.windyPlayer.live) : cam.officialUrl;
+      }
+    } catch (e) {
+      setCamFeedStatus('WINDY REFRESH FAILED', 'stale');
+    }
+  }
+
   function startCamAuto() {
     stopCamAuto();
-    if (!state.camAutoOn || !state.activeCamId || state.camRefreshSec <= 0) {
+    const active = state.cams.find(x => x.id === state.activeCamId);
+    const refreshEvery = active && active.network === 'windy' ? 480 : state.camRefreshSec;
+    if (!state.camAutoOn || !state.activeCamId || refreshEvery <= 0) {
       $('cam-v-auto').textContent = 'Auto: Off';
       return;
     }
-    state.camCountdown = state.camRefreshSec;
+    state.camCountdown = refreshEvery;
     $('cam-v-auto').textContent = `Auto: ${state.camCountdown}s`;
     state.camAutoTimer = setInterval(() => {
       if (!$('cam-viewer').classList.contains('open')) { stopCamAuto(); return; }
       if (document.hidden) return;
       state.camCountdown--;
       if (state.camCountdown <= 0) {
-        state.camCountdown = state.camRefreshSec;
+        state.camCountdown = refreshEvery;
         const c = state.cams.find((x) => x.id === state.activeCamId);
-        if (c && c.imgUrl) loadCamImage(c, true);
+        if (c && c.network === 'windy') refreshWindyCameraRecord(c);
+        else if (c && c.imgUrl) loadCamImage(c, true);
       }
       $('cam-v-auto').textContent = `Auto: ${state.camCountdown}s`;
     }, 1000);
