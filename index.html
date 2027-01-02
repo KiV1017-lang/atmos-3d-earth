@@ -5647,6 +5647,8 @@
       activeTerrainOverlay = mode;
       modeButtons.forEach((button) => button.classList.toggle('active', button.dataset.terrainMode === mode));
       const isRelief = mode === 'relief';
+      const captions = { relief: 'Hillshade · ridges, valleys and landforms', slope: 'Slope angle · gentle to steep terrain', aspect: 'Aspect · compass direction a slope faces', contours: 'Contour lines · equal-elevation bands' };
+      root.querySelector('.terrain-mode-caption').textContent = captions[mode] + ' · USGS 3DEP coverage varies';
       slider.value = String(Math.round((isRelief ? lidarReliefOpacity : terrainAnalysisOpacity) * 100));
       value.textContent = slider.value + '%';
       if (mapReady && map) Object.entries(layerIds).forEach(([key, id]) => {
@@ -5810,7 +5812,7 @@
     for (let tx = minTx; tx <= maxTx; tx++) {
       const wx = ((tx % n) + n) % n;
       for (let ty = minTy; ty <= maxTy; ty++) {
-        const url = state.basemap === 'osm' ? `https://tile.openstreetmap.org/${tz}/${wx}/${ty}.png` : `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${tz}/${ty}/${wx}`;
+        const url = state.basemap === 'osm' ? `https://tile.openstreetmap.org/${tz}/${wx}/${ty}.png` : state.basemap === 'topo' ? `https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/${tz}/${ty}/${wx}` : `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${tz}/${ty}/${wx}`;
         const t = getFbTile(url);
         if (t.ok) fbCtx.drawImage(t.img, w / 2 + (tx * 256 - cx) * scale, h / 2 + (ty * 256 - cy) * scale, ts + 0.6, ts + 0.6);
       }
