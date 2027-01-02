@@ -5662,10 +5662,10 @@
      ========================================================= */
   let map = null, pinMarker = null, mapReady = false, mapFallbackActive = false, globeAutoZoomLock = false;
   const terrainLayerIds = { relief: 'usgs-shaded-relief-layer', enhanced: 'usgs-enhanced-relief-layer', terrain: 'usgs-terrain-shading-layer', slope: 'usgs-slope-layer', aspect: 'usgs-aspect-layer', contours: 'usgs-contours-layer', lidar: 'usgs-lidar-coverage-layer', custom: 'usgs-custom-terrain-layer' };
-  const terrainLayerNames = { relief: 'Normal relief', enhanced: 'Enhanced relief', terrain: 'Terrain shading', slope: 'Slope angle', aspect: 'Aspect', contours: 'Contours', lidar: 'LiDAR coverage', custom: 'Custom rule' };
+  const terrainLayerNames = { relief: 'Normal shaded relief', enhanced: 'Enhanced relief', terrain: 'Terrain shading', slope: 'Slope angle', aspect: 'Aspect', contours: 'Contours', lidar: 'LiDAR coverage', custom: 'Custom rule' };
   const terrainLayerOrder = ['relief', 'enhanced', 'terrain', 'slope', 'aspect', 'contours', 'lidar', 'custom']; // bottom to top
   const terrainLayerEnabled = { relief: false, enhanced: false, terrain: false, slope: false, aspect: false, contours: false, lidar: false, custom: false };
-  const terrainLayerOpacity = { relief: 0.48, enhanced: 0.48, terrain: 0.46, slope: 0.72, aspect: 0.72, contours: 0.82, lidar: 0.72, custom: 0.82 };
+  const terrainLayerOpacity = { relief: 0.62, enhanced: 0.48, terrain: 0.46, slope: 0.72, aspect: 0.72, contours: 0.82, lidar: 0.72, custom: 0.82 };
   let activeTerrainOverlay = 'relief';
   const usgsRasterTile = (functionName) => 'https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image&renderingRule=' + encodeURIComponent(JSON.stringify({ rasterFunction: functionName }));
   const usgsLidarCoverageTile = 'https://index.nationalmap.gov/arcgis/rest/services/3DEPElevationIndex/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image&layers=show:7';
@@ -5753,8 +5753,8 @@
       { id: 'osm-layer', type: 'raster', source: 'osm', layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 200 } },
       { id: 'usgs-topo-layer', type: 'raster', source: 'usgs-topo', layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 200 } },
       { id: 'sat-layer', type: 'raster', source: 'esri-sat', paint: { 'raster-fade-duration': 200 } },
-      { id: 'usgs-shaded-relief-low-layer', type: 'raster', source: 'usgs-shaded-relief-low', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.48, 'raster-fade-duration': 150 } },
-      { id: 'usgs-shaded-relief-layer', type: 'raster', source: 'usgs-shaded-relief', minzoom: 9, paint: { 'raster-opacity': 0, 'raster-contrast': 0.24, 'raster-brightness-min': 0.025, 'raster-brightness-max': 0.88, 'raster-fade-duration': 220 } },
+      { id: 'usgs-shaded-relief-low-layer', type: 'raster', source: 'usgs-shaded-relief-low', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.62, 'raster-fade-duration': 150 } },
+      { id: 'usgs-shaded-relief-layer', type: 'raster', source: 'usgs-shaded-relief', minzoom: 9, layout: { visibility: 'none' }, paint: { 'raster-opacity': 0, 'raster-contrast': 0.24, 'raster-brightness-min': 0.025, 'raster-brightness-max': 0.88, 'raster-fade-duration': 220 } },
       { id: 'usgs-enhanced-relief-low-layer', type: 'raster', source: 'usgs-shaded-relief-low', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.62, 'raster-layer-blend': 'multiply', 'raster-fade-duration': 150 } },
       { id: 'usgs-enhanced-relief-layer', type: 'raster', source: 'usgs-enhanced-relief', minzoom: 9, layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.48, 'raster-contrast': 0.24, 'raster-brightness-min': 0.015, 'raster-brightness-max': 0.86, 'raster-layer-blend': 'multiply', 'raster-fade-duration': 220 } },
       { id: 'usgs-terrain-shading-layer', type: 'raster', source: 'usgs-terrain-shading', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.46, 'raster-contrast': 0.18, 'raster-brightness-min': 0.06, 'raster-brightness-max': 0.90, 'raster-fade-duration': 220 } },
@@ -5814,16 +5814,18 @@
       map.easeTo({ zoom: 9, duration: 500 });
     }
     terrainLayerOrder.forEach((key) => {
-      // Place cached low-resolution relief underneath the high-resolution 3DEP layer.
-      // Both are moved before roads, so ordering within this list determines which image wins.
+      // Normal shaded relief uses the seamless USGS Shaded Relief service as its dependable base.
+      // The 3DEP ImageServer hillshade has uneven tile-to-tile brightness across mixed-resolution coverage,
+      // which creates visible rectangular patches when composited over satellite imagery.
+      // Keep that high-resolution service available for other analysis layers, but do not stack it over Normal Relief.
       const ids = [];
       if (key === 'relief') ids.push('usgs-shaded-relief-low-layer');
       if (key === 'enhanced') ids.push('usgs-enhanced-relief-low-layer');
-      ids.push(terrainLayerIds[key]);
+      if (key !== 'relief') ids.push(terrainLayerIds[key]);
       ids.forEach((id) => {
         if (!map.getLayer(id)) return;
         map.setLayoutProperty(id, 'visibility', terrainLayerEnabled[key] ? 'visible' : 'none');
-        map.setPaintProperty(id, 'raster-opacity', id.endsWith('-low-layer') ? Math.min(terrainLayerOpacity[key], 0.38) : terrainLayerOpacity[key]);
+        map.setPaintProperty(id, 'raster-opacity', id.endsWith('-low-layer') && key !== 'relief' ? Math.min(terrainLayerOpacity[key], 0.38) : terrainLayerOpacity[key]);
         if (map.getLayer('roads-layer')) map.moveLayer(id, 'roads-layer');
       });
     });
