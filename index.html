@@ -5615,7 +5615,7 @@
     const min = Number(minInput.value), max = Number(maxInput.value);
     const color = root.querySelector('[data-terrain-rule-color]').value;
     const status = root.querySelector('.terrain-rule-status');
-    const limits = type === 'slope' ? [0,90] : type === 'aspect' ? [0,360] : [-500,9000];
+    const limits = type === 'slope' ? [0,90] : type === 'aspect' ? [-180,180] : [-500,9000];
     if (!Number.isFinite(min) || !Number.isFinite(max) || min < limits[0] || max > limits[1] || min >= max) {
       status.textContent = 'Enter a valid range: ' + limits[0] + ' to ' + limits[1] + ', with MIN below MAX.';
       return;
@@ -5861,7 +5861,7 @@
     const ruleMin = root.querySelector('[data-terrain-rule-min]');
     const ruleMax = root.querySelector('[data-terrain-rule-max]');
     ruleType.addEventListener('change', () => {
-      const bounds = ruleType.value === 'slope' ? [0,90,25,60] : ruleType.value === 'aspect' ? [0,360,45,135] : [-500,9000,500,1500];
+      const bounds = ruleType.value === 'slope' ? [0,90,25,60] : ruleType.value === 'aspect' ? [-180,180,-45,45] : [-500,9000,500,1500];
       ruleMin.min = String(bounds[0]); ruleMin.max = String(bounds[1]); ruleMin.value = String(bounds[2]);
       ruleMax.min = String(bounds[0]); ruleMax.max = String(bounds[1]); ruleMax.value = String(bounds[3]);
     });
