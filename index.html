@@ -2619,8 +2619,9 @@
     document.querySelectorAll('[data-dock-filter]').forEach(b=>{if(!b.dataset.bound){b.dataset.bound='1';b.addEventListener('click',()=>{dockFilter=b.dataset.dockFilter;updateDockInventory();});}});const infoToggle=document.querySelector('[data-tool-info-toggle]');if(infoToggle&&!infoToggle.dataset.bound){infoToggle.dataset.bound='1';infoToggle.addEventListener('click',()=>{const panel=$('tool-info-panel');if(panel.hidden){if(selectedDockTool)showDockToolInfo(selectedDockTool.label,selectedDockTool.category,selectedDockTool.target);else showDockToolInfo('Tool information','ATMOS',null);}else closeDockToolInfo();});}updateDockInventory();
   }
   function syncToolLayerSwitches(){
-    updateMapLayerHealth();
     const registry=window.atmosToolLayerWindows||{};
+    syncMapLayerInventory(registry);
+    updateMapLayerHealth();
     document.querySelectorAll('.dock-tool[data-window]').forEach(tool=>{
       const target=tool.dataset.window;
       const configs=Object.entries(registry).filter(([,config])=>config.window===target);
@@ -3637,20 +3638,31 @@
       '<div class="atmos-layer-summary" id="atmos-layer-summary" aria-live="polite">0 / 0 OVERLAYS VISIBLE</div>'+
       '<div id="atmos-layer-inventory"></div>';
     pane.appendChild(section);
-    const host=$('atmos-layer-inventory'),registry=window.atmosToolLayerWindows||{},groups=new Map();
-    Object.entries(registry).forEach(([key,config])=>{
-      const group=config.group||'OTHER LAYERS';
-      if(!groups.has(group)){const block=document.createElement('section');block.className='atmos-layer-group';const heading=document.createElement('h3');heading.className='atmos-layer-group-title';heading.textContent=group;block.appendChild(heading);groups.set(group,block);host.appendChild(block);}
-      const row=document.createElement('div');row.className='atmos-layer-row';row.dataset.layerKey=key;
-      const details=document.createElement('div');const name=document.createElement('div');name.className='atmos-layer-name';name.textContent=config.name||config.label||key;
-      const description=document.createElement('div');description.className='atmos-layer-description';description.textContent=config.description||'Map overlay controlled by this workspace.';
-      details.append(name,description);
-      const health=document.createElement('span');health.className='atmos-layer-health';health.id='layer-health-'+key;health.dataset.state='unknown';health.textContent='STATUS NOT TRACKED';
-      const toggle=document.createElement('button');toggle.type='button';toggle.className='tool-window-layer-toggle';toggle.dataset.winLayer=key;toggle.setAttribute('role','switch');
-      toggle.addEventListener('click',()=>{const current=window.atmosToolLayerWindows&&window.atmosToolLayerWindows[key];if(!current)return;current.set(!current.get());syncToolLayerSwitches();});
-      row.append(details,health,toggle);groups.get(group).appendChild(row);
-    });
     syncToolLayerSwitches();
+  }
+  function syncMapLayerInventory(registry){
+    const host=$('atmos-layer-inventory');if(!host)return;
+    const wanted=new Set(Object.keys(registry));
+    host.querySelectorAll('.atmos-layer-row').forEach(row=>{if(!wanted.has(row.dataset.layerKey))row.remove();});
+    host.querySelectorAll('.atmos-layer-group').forEach(group=>{if(!group.querySelector('.atmos-layer-row'))group.remove();});
+    Object.entries(registry).forEach(([key,config])=>{
+      let row=host.querySelector('.atmos-layer-row[data-layer-key="'+key+'"]');
+      const groupName=config.group||'OTHER LAYERS';
+      let group=Array.from(host.querySelectorAll('.atmos-layer-group')).find(item=>item.dataset.layerGroup===groupName);
+      if(!group){group=document.createElement('section');group.className='atmos-layer-group';group.dataset.layerGroup=groupName;const heading=document.createElement('h3');heading.className='atmos-layer-group-title';heading.textContent=groupName;group.appendChild(heading);host.appendChild(group);}
+      if(!row){
+        row=document.createElement('div');row.className='atmos-layer-row';row.dataset.layerKey=key;
+        const details=document.createElement('div');const name=document.createElement('div');name.className='atmos-layer-name';
+        const description=document.createElement('div');description.className='atmos-layer-description';details.append(name,description);
+        const health=document.createElement('span');health.className='atmos-layer-health';health.id='layer-health-'+key;health.dataset.state='unknown';health.textContent='STATUS NOT TRACKED';
+        const toggle=document.createElement('button');toggle.type='button';toggle.className='tool-window-layer-toggle';toggle.dataset.winLayer=key;toggle.setAttribute('role','switch');
+        toggle.addEventListener('click',()=>{const current=window.atmosToolLayerWindows&&window.atmosToolLayerWindows[key];if(!current)return;current.set(!current.get());syncToolLayerSwitches();});
+        row.append(details,health,toggle);
+      }
+      row.querySelector('.atmos-layer-name').textContent=config.name||config.label||key;
+      row.querySelector('.atmos-layer-description').textContent=config.description||'Map overlay controlled by this workspace.';
+      if(row.parentElement!==group)group.appendChild(row);
+    });
   }
 
   function setupSpaceTool(){
