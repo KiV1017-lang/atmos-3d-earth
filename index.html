@@ -1831,7 +1831,7 @@
 
     <div class="cam-actions">
       <button class="pill-btn" id="cam-v-refresh">Refresh</button>
-      <button class="pill-btn active" id="cam-v-auto">Auto: 60s</button>
+      <button class="pill-btn active" id="cam-v-auto">Auto: 15s</button>
       <button class="pill-btn" id="cam-v-fly">Fly to Tower</button>
       <button class="pill-btn" id="cam-v-wx">Sync Weather</button>
       <a class="pill-btn" id="cam-v-official" href="https://cameras.alertcalifornia.org/" target="_blank" rel="noopener noreferrer">Open Official &#8599;</a>
@@ -2005,10 +2005,11 @@
             <button class="pill-btn" data-cam-filter="fav">Starred &#9733;</button>
           </div>
 
-          <div class="section-label" style="margin-top:2px;"><span>Auto-Refresh Interval</span><span id="cam-refresh-lbl" style="font-family:var(--mono);color:var(--accent);">60s</span></div>
+          <div class="section-label" style="margin-top:2px;"><span>Auto-Refresh Interval</span><span id="cam-refresh-lbl" style="font-family:var(--mono);color:var(--accent);">15s</span></div>
           <div class="seg-row">
+            <button class="pill-btn active" data-cam-refresh="15">15s</button>
             <button class="pill-btn" data-cam-refresh="30">30s</button>
-            <button class="pill-btn active" data-cam-refresh="60">60s</button>
+            <button class="pill-btn" data-cam-refresh="60">60s</button>
             <button class="pill-btn" data-cam-refresh="120">2m</button>
             <button class="pill-btn" data-cam-refresh="0">Off</button>
           </div>
@@ -2152,10 +2153,10 @@
     mapEngine: 'none', globeEngine: 'none', satOk: false, satErrs: 0, demErrs: 0,
     drawerTab: 'map',
     camsOn: true, camConesOn: true, camHideOff: false, camPtzOnly: false, camFilter: 'all',
-    camRefreshSec: 60, camSort: 'dist', camDirQuery: '', camGridQuery: '',
+    camRefreshSec: 15, camSort: 'dist', camDirQuery: '', camGridQuery: '',
     cams: [], camsSource: 'starter', camsLastSync: null, camsLoading: false, activeCamId: null,
     camFavs: new Set(),
-    camAutoOn: true, camAutoTimer: null, camCountdown: 60, camLoopPlaying: false, camLoopTimer: null,
+    camAutoOn: true, camAutoTimer: null, camCountdown: 15, camLoopPlaying: false, camLoopTimer: null,
     camHistory: new Map()
   };
 
@@ -5664,7 +5665,7 @@
     $('cam-v-title').textContent = cam.name;
     $('cam-v-sub').textContent = `${cam.county ? cam.county + ' County • ' : ''}${cam.lat.toFixed(4)}, ${cam.lon.toFixed(4)}`;
     const badge = $('cam-v-badge');
-    badge.textContent = cam.offline ? 'OFFLINE' : (cam.network === 'hpwren' ? 'HPWREN' : 'LIVE PTZ');
+    badge.textContent = cam.offline ? 'OFFLINE' : (cam.network === 'hpwren' ? 'HPWREN' : (cam.ptz ? 'LIVE PTZ' : 'LIVE FRAME'));
     badge.className = 'cam-badge' + (cam.offline ? ' off' : (cam.network === 'hpwren' ? ' hpwren' : ''));
     const azTxt = cam.pan !== null ? `Az ${Math.round(cam.pan)}° (${degToCompass(cam.pan)}) • FOV ${Math.round(cam.fov || 60)}°` : 'Fixed / Pan n/a';
     const ts = formatCamTime(cam.lmt);
