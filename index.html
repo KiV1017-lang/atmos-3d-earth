@@ -1541,6 +1541,51 @@
     }
   }
 
+
+  /* ATMOS panel system: consistent right-side inspector on desktop,
+     immersive full-screen tool panels on phones. */
+  .tool-window,.tool-window.maximized{
+    position:fixed!important;left:auto!important;right:12px!important;
+    top:12px!important;bottom:86px!important;
+    width:clamp(340px,30vw,410px)!important;height:auto!important;
+    min-width:0!important;min-height:0!important;
+    max-width:calc(100vw - 24px)!important;max-height:none!important;
+    resize:none!important;border-radius:14px!important;overflow:hidden!important;
+    display:none;flex-direction:column;
+  }
+  .tool-window.open{display:flex!important}
+  .tool-window-header{flex:0 0 auto;min-height:48px;padding:9px 11px;
+    cursor:default!important;touch-action:pan-y!important;flex-wrap:wrap}
+  .tool-window-title{font-size:11px;letter-spacing:.075em;line-height:1.35}
+  .tool-window-actions{flex:0 0 auto;margin-left:auto}
+  .tool-window-actions button{width:28px;height:28px;border-radius:8px;font-size:16px}
+  .tool-window-content{flex:1 1 auto;min-height:0;overflow-x:hidden!important;
+    overflow-y:auto!important;overscroll-behavior:contain;padding:13px!important;scrollbar-width:thin}
+  .tool-window-content>.drawer-pane{display:flex!important;flex-direction:column;
+    gap:12px;width:100%;min-width:0}
+  .tool-window-content .section,.tool-window-content .cam-info-card,
+  .tool-window-content .atmos-layer-group{max-width:100%;min-width:0}
+  .tool-window-content .section-label{margin-bottom:8px;letter-spacing:.11em}
+  .tool-window-content button,.tool-window-content select,
+  .tool-window-content input{max-width:100%}
+  .tool-window-content img,.tool-window-content canvas,
+  .tool-window-content video{max-width:100%}
+  @media(max-width:600px){
+    .tool-window,.tool-window.maximized{
+      inset:0!important;left:0!important;right:0!important;top:0!important;bottom:0!important;
+      width:100vw!important;width:100dvw!important;height:100vh!important;height:100dvh!important;
+      min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
+      border-radius:0!important;border-left:0!important;border-right:0!important;
+      padding-bottom:env(safe-area-inset-bottom,0px);z-index:100!important;
+    }
+    .tool-window-header{min-height:54px;padding:calc(9px + env(safe-area-inset-top,0px)) 12px 9px;gap:7px}
+    .tool-window-title{font-size:12px}
+    .tool-window-actions button{width:34px;height:34px;font-size:18px}
+    .tool-window-content{padding:14px 12px calc(18px + env(safe-area-inset-bottom,0px))!important;
+      -webkit-overflow-scrolling:touch}
+    .tool-window-content>.drawer-pane{gap:13px}
+  }
+
 </style>
 </head>
 <body style="background:#050911;color:#edf4ff;">
