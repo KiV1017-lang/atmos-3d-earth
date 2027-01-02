@@ -7364,9 +7364,9 @@
     $('cam-v-expand').addEventListener('click', () => $('cam-viewer').classList.toggle('expanded'));
     $('cam-v-prev').addEventListener('click', () => stepNearbyCam(-1));
     $('cam-v-next').addEventListener('click', () => stepNearbyCam(1));
-    $('cam-v-refresh').addEventListener('click', () => { const c = state.cams.find((x) => x.id === state.activeCamId); if (c) { loadCamImage(c, true); state.camCountdown = state.camRefreshSec || 60; } });
+    $('cam-v-refresh').addEventListener('click', () => { const c = state.cams.find((x) => x.id === state.activeCamId); if (c) { loadCamImage(c, true); state.camCountdown = state.camRefreshSec || 15; } });
     $('cam-v-auto').addEventListener('click', () => {
-      setCamRefreshSec(state.camAutoOn ? 0 : 60);
+      setCamRefreshSec(state.camAutoOn ? 0 : 15);
     });
     $('cam-v-fly').addEventListener('click', () => {
       const c = state.cams.find((x) => x.id === state.activeCamId);
