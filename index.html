@@ -5698,6 +5698,14 @@
     if (map.getLayer('ucsd-cones-line')) map.setLayoutProperty('ucsd-cones-line', 'visibility', coneVis);
     // Re-check on every camera refresh so style reloads and late icon loads recover.
     ensureCameraSymbolLayer();
+    // Camera points must sit above raster, labels, traffic and other overlays.
+    // Re-apply ordering after every refresh/style reload so later-added layers
+    // cannot cover the camera dots. Keep the halo below the solid red point.
+    for (const layerId of ['ucsd-pts-halo', 'ucsd-pts-circle', 'atmos-camera-symbols']) {
+      if (map.getLayer(layerId)) {
+        try { map.moveLayer(layerId); } catch (error) { noteErr('Camera layer order: ' + layerId); }
+      }
+    }
   }
 
   function renderNearbyCameras() {
