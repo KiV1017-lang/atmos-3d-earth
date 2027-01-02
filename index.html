@@ -1880,7 +1880,7 @@
         <div class="section">
           <div class="section-label"><span>Satellite Layers</span></div>
           <div class="toggle-row"><span>Roads &amp; City Labels</span><div class="switch on" id="sw-labels" role="switch" aria-checked="true"></div></div>
-          <div class="toggle-row"><span>3D Elevation Terrain (AWS)</span><div class="switch on" id="sw-terrain" role="switch" aria-checked="true"></div></div>
+          <div class="toggle-row"><span>3D Elevation Terrain (AWS)</span><div class="switch" id="sw-terrain" role="switch" aria-checked="false"></div></div>
           <div class="slider-row">
             <div class="section-label"><span>Terrain Exaggeration</span><span id="lbl-exag" style="font-family:var(--mono);">1.5x</span></div>
             <input id="sl-exag" type="range" min="0" max="3" step="0.1" value="1.5" />
@@ -2146,7 +2146,7 @@
     weather: null, isLive: false, weatherSource: 'none', lastWxLiveAt: 0,
     fxOverride: 'auto', fxCurrent: 'cloudy',
     radarMode: 'off', radarOpacity: 0.65, radarPlaying: false, radarFrames: [], radarIdx: 0, radarTimer: null,
-    labelsOn: true, terrainOn: true, terrainExag: 1.5, buildingsOn: false, skyOn: true, buildingsAdded: false,
+    labelsOn: true, terrainOn: false, terrainExag: 1.5, buildingsOn: false, skyOn: true, buildingsAdded: false,
     lastWxLat: null, lastWxLon: null,
     mapEngine: 'none', globeEngine: 'none', satOk: false, satErrs: 0, demErrs: 0,
     drawerTab: 'map',
@@ -2867,7 +2867,7 @@
     // Real map-layer switches share persisted visibility state and reapply after style/source changes.
     const ATMOS_LAYER_VISIBILITY_KEY='atmos3d_layer_visibility_v1';
     let savedAtmosLayerVisibility={};try{savedAtmosLayerVisibility=JSON.parse(localStorage.getItem(ATMOS_LAYER_VISIBILITY_KEY)||'{}')||{};}catch(e){}
-    const atmosLayerDefaults={trafficAircraft:true,trafficVessels:true,satellites:true,earthquakes:true,firms:true,wildfires:true,cams:true,radar:false};
+    const atmosLayerDefaults={trafficAircraft:true,trafficVessels:false,satellites:true,earthquakes:true,firms:true,wildfires:true,cams:true,radar:false};
     const atmosLayerVisibility={...atmosLayerDefaults,...savedAtmosLayerVisibility};
     state.camsOn=atmosLayerVisibility.cams!==false;
     state.radarMode=atmosLayerVisibility.radar?'rainviewer':'off';
@@ -3659,7 +3659,7 @@
     if(!map.getSource('atmos-live-satellites'))map.addSource('atmos-live-satellites',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
     if(!map.getLayer('atmos-live-satellite-halo'))map.addLayer({id:'atmos-live-satellite-halo',type:'circle',source:'atmos-live-satellites',paint:{'circle-radius':['interpolate',['linear'],['zoom'],1.2,9,2.6,14,5,18],'circle-color':'#9d7bff','circle-opacity':0.16,'circle-blur':0.9}});
     if(!map.getLayer('atmos-live-satellite-points'))map.addLayer({id:'atmos-live-satellite-points',type:'circle',source:'atmos-live-satellites',paint:{'circle-radius':['interpolate',['linear'],['zoom'],1.2,4.2,2.6,5.8,5,7],'circle-color':'#d8c5ff','circle-stroke-color':'#ffffff','circle-stroke-width':1.8,'circle-opacity':1,'circle-blur':0}});
-    if(!map.getLayer('atmos-live-satellite-labels'))map.addLayer({id:'atmos-live-satellite-labels',type:'symbol',source:'atmos-live-satellites',minzoom:0,layout:{'text-field':['get','name'],'text-font':['Open Sans Semibold','Arial Unicode MS Bold'],'text-size':['interpolate',['linear'],['zoom'],1.2,9,2.6,11],'text-offset':[0,1.45],'text-anchor':'top','text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':'#f2eaff','text-halo-color':'#101322','text-halo-width':1.8}});
+    if(!map.getLayer('atmos-live-satellite-labels'))map.addLayer({id:'atmos-live-satellite-labels',type:'symbol',source:'atmos-live-satellites',minzoom:0,layout:{visibility:atmosLayerVisibility.trafficVessels?'visible':'none','text-field':['get','name'],'text-font':['Open Sans Semibold','Arial Unicode MS Bold'],'text-size':['interpolate',['linear'],['zoom'],1.2,9,2.6,11],'text-offset':[0,1.45],'text-anchor':'top','text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':'#f2eaff','text-halo-color':'#101322','text-halo-width':1.8}});
   }
   async function updatePlanetarySatellites(){
     if(!mapReady||!map||planetarySatelliteBusy||!map.getSource('atmos-live-satellites'))return;
@@ -5145,7 +5145,7 @@
     ensureCameraSymbolLayer();
     // Open Waters publishes live AIS positions as browser-readable MapLibre vector tiles.
     if (!map.getSource('atmos-vessels-live')) map.addSource('atmos-vessels-live',{type:'vector',url:'https://ais.openwaters.io/v1/vessels/tiles.json'});
-    if (!map.getLayer('atmos-vessel-selected-ring')) map.addLayer({id:'atmos-vessel-selected-ring',type:'circle',source:'atmos-vessels-live','source-layer':'vessels',filter:['==',['to-string',['get','mmsi']],''],paint:{'circle-radius':['interpolate',['linear'],['zoom'],3,7,10,10,15,15],'circle-color':'rgba(0,0,0,0)','circle-stroke-color':'#62e6ff','circle-stroke-width':2.5,'circle-opacity':1}});
+    if (!map.getLayer('atmos-vessel-selected-ring')) map.addLayer({id:'atmos-vessel-selected-ring',type:'circle',source:'atmos-vessels-live','source-layer':'vessels',filter:['==',['to-string',['get','mmsi']],''],layout:{visibility:atmosLayerVisibility.trafficVessels?'visible':'none'},paint:{'circle-radius':['interpolate',['linear'],['zoom'],3,7,10,10,15,15],'circle-color':'rgba(0,0,0,0)','circle-stroke-color':'#62e6ff','circle-stroke-width':2.5,'circle-opacity':1}});
 
     const vesselTypeIcon = ['match',['to-number',['get','type'],0],
       [70,71,72,73,74,75,76,77,78,79],'atmos-vessel-cargo-icon',
@@ -5157,7 +5157,7 @@
       [40,41,42,43,44,45,46,47,48,49],'atmos-vessel-fast-icon',
       [33,34,35,50,51,53,54,55,56,57,58,59],'atmos-vessel-service-icon',
       'atmos-vessel-icon'];
-    if (!map.getLayer('atmos-vessel-symbols') && map.hasImage('atmos-vessel-icon')) map.addLayer({id:'atmos-vessel-symbols',type:'symbol',source:'atmos-vessels-live','source-layer':'vessels',filter:['==',['get','kind'],'vessel'],layout:{'icon-image':['step',['zoom'],'atmos-vessel-icon',15,['case',['==',['get','kind'],'vessel'],vesselTypeIcon,'atmos-vessel-icon']],'icon-size':['interpolate',['linear'],['zoom'],3,0.10,6,0.15,9,0.20,12,0.25,15,0.32,18,0.42],'icon-rotate':['coalesce',['get','hdg'],['get','cog'],0],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}});
+    if (!map.getLayer('atmos-vessel-symbols') && map.hasImage('atmos-vessel-icon')) map.addLayer({id:'atmos-vessel-symbols',type:'symbol',source:'atmos-vessels-live','source-layer':'vessels',filter:['==',['get','kind'],'vessel'],layout:{visibility:atmosLayerVisibility.trafficVessels?'visible':'none','icon-image':['step',['zoom'],'atmos-vessel-icon',15,['case',['==',['get','kind'],'vessel'],vesselTypeIcon,'atmos-vessel-icon']],'icon-size':['interpolate',['linear'],['zoom'],3,0.10,6,0.15,9,0.20,12,0.25,15,0.32,18,0.42],'icon-rotate':['coalesce',['get','hdg'],['get','cog'],0],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}});
     // Reveal vessel names only at close zoom; collision rules keep dense ports readable.
     if (!map.getLayer('atmos-vessel-labels')) map.addLayer({id:'atmos-vessel-labels',type:'symbol',source:'atmos-vessels-live','source-layer':'vessels',filter:['all',['==',['get','kind'],'vessel'],['!=',['get','name'],'']],minzoom:10,layout:{'text-field':['get','name'],'text-font':['Open Sans Semibold','Arial Unicode MS Bold'],'text-size':['interpolate',['linear'],['zoom'],10,9,13,11,16,12],'text-offset':[0,1.15],'text-anchor':'top','text-max-width':10,'text-allow-overlap':false,'text-ignore-placement':false},paint:{'text-color':'#e7f0fa','text-halo-color':'#101923','text-halo-width':1.5}});
     if (!map.getSource('atmos-aircraft-live')) map.addSource('atmos-aircraft-live',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
