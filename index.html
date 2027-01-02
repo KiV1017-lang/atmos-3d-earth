@@ -5639,9 +5639,8 @@
     } catch (e) { setDiag('dem', 'Disabled', 'warn'); }
   }
   function applySky() {
-    // Disable MapLibre atmospheric fog/haze. Keep the base map and its normal lighting.
-    if (!mapReady || typeof map.setSky !== 'function') return;
-    try { map.setSky(null); } catch (e) {}
+    // The map style intentionally has no sky/fog layer. MapLibre v5 expects a sky object, not null.
+    // Leaving the style untouched avoids a harmless-but-noisy "sky: object expected" runtime error.
   }
   function toggleBuildings(on) {
     state.buildingsOn = on; if (!mapReady) return;
