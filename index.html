@@ -5814,9 +5814,12 @@
       map.easeTo({ zoom: 9, duration: 500 });
     }
     terrainLayerOrder.forEach((key) => {
-      const ids = [terrainLayerIds[key]];
+      // Place cached low-resolution relief underneath the high-resolution 3DEP layer.
+      // Both are moved before roads, so ordering within this list determines which image wins.
+      const ids = [];
       if (key === 'relief') ids.push('usgs-shaded-relief-low-layer');
       if (key === 'enhanced') ids.push('usgs-enhanced-relief-low-layer');
+      ids.push(terrainLayerIds[key]);
       ids.forEach((id) => {
         if (!map.getLayer(id)) return;
         map.setLayoutProperty(id, 'visibility', terrainLayerEnabled[key] ? 'visible' : 'none');
