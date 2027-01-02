@@ -5300,6 +5300,9 @@
     map.setLayoutProperty('atmos-camera-symbols', 'visibility', state.camsOn ? 'visible' : 'none');
     // Keep camera silhouettes above other overlays so they remain easy to spot.
     try { map.moveLayer('atmos-camera-symbols'); } catch (e) {}
+    // Build the visible point layers at the same moment the camera icon layer
+    // is attached, rather than relying on a later refresh callback.
+    ensureCameraPointLayers();
   }
   let cameraPointHandlersMap = null;
   function ensureCameraPointLayers() {
