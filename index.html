@@ -5614,8 +5614,8 @@
     try {
       if (map.getLayer(layerId)) map.removeLayer(layerId);
       if (map.getSource(sourceId)) map.removeSource(sourceId);
-      map.addSource(sourceId, { type:'raster', tiles:[buildCustomTerrainRuleUrl(type,min,max,color)], tileSize:256, maxzoom:16, attribution:'Custom terrain classification © USGS 3DEP' });
-      map.addLayer({ id:layerId, type:'raster', source:sourceId, layout:{visibility:'visible'}, paint:{'raster-opacity':terrainLayerOpacity.custom,'raster-fade-duration':150} }, map.getLayer('roads-layer') ? 'roads-layer' : undefined);
+      map.addSource(sourceId, { type:'raster', tiles:[buildCustomTerrainRuleUrl(type,min,max,color)], tileSize:256, minzoom:7, maxzoom:16, attribution:'Custom terrain classification © USGS 3DEP' });
+      map.addLayer({ id:layerId, type:'raster', source:sourceId, minzoom:7, layout:{visibility:'visible'}, paint:{'raster-opacity':terrainLayerOpacity.custom,'raster-fade-duration':150} }, map.getLayer('roads-layer') ? 'roads-layer' : undefined);
       terrainLayerEnabled.custom = true;
       activeTerrainOverlay = 'custom';
       status.textContent = 'Applied: ' + type + ' from ' + min + ' to ' + max + (type === 'elevation' ? ' m.' : '°.');
