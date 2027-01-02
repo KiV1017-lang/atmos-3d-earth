@@ -3153,18 +3153,27 @@
   function openToolWindow(key) {
     const win = toolWindows[key]; if (!win) return;
     // Tool windows are independent: opening one must not close other panels.
+    const openPeers = Object.values(toolWindows).filter(other => other && other !== win && other.classList.contains('open')).length;
     if (window.innerWidth > 760 && !win.classList.contains('maximized')) {
-      // The tool dock is centered along the bottom, not a left-side rail.
-      // Center panels in the viewport instead of treating the dock's right edge as a map boundary.
+      // Center the first panel, then gently cascade later panels so their headers remain reachable.
       const sideMargin = 24;
       const targetWidth = Math.min(480, window.innerWidth - sideMargin * 2);
       const targetHeight = Math.min(Math.max(520, Math.round(window.innerHeight * 0.76)), window.innerHeight - 104);
+      const xOffsets = [0, 34, 68, -34, -68];
+      const xOffset = xOffsets[openPeers % xOffsets.length];
+      const panelCenter = Math.max(targetWidth / 2 + sideMargin, Math.min(window.innerWidth - targetWidth / 2 - sideMargin, window.innerWidth / 2 + xOffset));
       win.style.width = targetWidth + 'px';
       win.style.height = targetHeight + 'px';
-      win.style.setProperty('--atmos-panel-left', (window.innerWidth / 2) + 'px');
-      win.style.top = Math.max(12, (window.innerHeight - targetHeight) / 2) + 'px';
+      win.style.setProperty('--atmos-panel-left', panelCenter + 'px');
     }
     win.classList.add('open'); win.style.zIndex = String(++toolWindowZ);
+    if (window.innerWidth > 760 && !win.classList.contains('maximized')) {
+      const panelHeight = win.getBoundingClientRect().height;
+      const maxTop = Math.max(12, window.innerHeight - panelHeight - 12);
+      const baseTop = Math.max(12, (window.innerHeight - panelHeight) / 2);
+      const panelTop = Math.min(maxTop, baseTop + Math.min(openPeers, 4) * 24);
+      win.style.setProperty('top', panelTop + 'px', 'important');
+    }
     if (key === 'cams' && state.activeCamId) $('cam-viewer').classList.add('open');
     syncDockWindowStates();
     saveToolWindowState(key);
