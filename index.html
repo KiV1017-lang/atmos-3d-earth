@@ -1642,6 +1642,13 @@
     .lidar-relief-trigger { width:36px;height:36px; }
   }
 
+
+  @media (max-width: 760px) {
+    .glass, .tool-window, #tool-info-panel, .maplibregl-ctrl-group {
+      backdrop-filter: blur(7px) !important;
+      -webkit-backdrop-filter: blur(7px) !important;
+    }
+  }
 </style>
 </head>
 <body style="background:#050911;color:#edf4ff;">
