@@ -5750,7 +5750,7 @@
       'usgs-custom-terrain': { type: 'raster', tiles: [buildCustomTerrainRuleUrl('slope', 25, 60, 'orange')], tileSize: 256, minzoom: 9, maxzoom: 16, attribution: 'Custom terrain classification © USGS 3DEP' },
       'osm': { type: 'raster', tiles: [OSM_URL], tileSize: 256, maxzoom: 19, attribution: '© OpenStreetMap' },
       'esri-places': { type: 'raster', tiles: ['https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 16 },
-      'esri-roads': { type: 'raster', tiles: ['https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, minzoom: 8, maxzoom: 19 },
+      'esri-roads': { type: 'raster', tiles: ['https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19 },
       'terrarium': { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], tileSize: 256, encoding: 'terrarium', maxzoom: 15, attribution: 'Elevation © AWS Terrain' },
       'nexrad': { type: 'raster', tiles: ['https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 12, attribution: 'Radar © IEM NEXRAD / RainViewer' }
     },
@@ -5770,7 +5770,7 @@
       { id: 'usgs-contours-layer', type: 'raster', source: 'usgs-contours', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.82, 'raster-fade-duration': 180 } },
       { id: 'usgs-custom-terrain-layer', type: 'raster', source: 'usgs-custom-terrain', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.82, 'raster-fade-duration': 150 } },
       { id: 'nexrad-layer', type: 'raster', source: 'nexrad', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.72, 'raster-fade-duration': 250 } },
-      { id: 'roads-layer', type: 'raster', source: 'esri-roads', paint: { 'raster-opacity': 0.72 } },
+      { id: 'roads-layer', type: 'raster', source: 'esri-roads', minzoom: 8, paint: { 'raster-opacity': 0.72 } },
       { id: 'places-layer', type: 'raster', source: 'esri-places', paint: { 'raster-opacity': 0.9 } }
     ]
   };
