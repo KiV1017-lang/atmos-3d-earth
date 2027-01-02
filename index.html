@@ -5617,6 +5617,7 @@
       });
       map.on('load', () => {
         mapReady = true;
+        if (map.getLayer('usgs-shaded-relief-layer')) map.setPaintProperty('usgs-shaded-relief-layer', 'raster-opacity', lidarReliefOpacity);
         map.on('idle',()=>window.atmosApplyLayerVisibility&&window.atmosApplyLayerVisibility());
         if (typeof map.setMinZoom === 'function') map.setMinZoom(1.8);
         if (map.getZoom() < 1.8) map.setZoom(1.8);
