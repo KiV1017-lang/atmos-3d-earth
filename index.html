@@ -5763,7 +5763,7 @@
       { id: 'usgs-aspect-layer', type: 'raster', source: 'usgs-aspect', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.72, 'raster-fade-duration': 180 } },
       { id: 'usgs-contours-layer', type: 'raster', source: 'usgs-contours', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.82, 'raster-fade-duration': 180 } },
       { id: 'usgs-custom-terrain-layer', type: 'raster', source: 'usgs-custom-terrain', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.82, 'raster-fade-duration': 150 } },
-      { id: 'nexrad-layer', type: 'raster', source: 'nexrad', paint: { 'raster-opacity': 0, 'raster-fade-duration': 250 } },
+      { id: 'nexrad-layer', type: 'raster', source: 'nexrad', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.72, 'raster-fade-duration': 250 } },
       { id: 'roads-layer', type: 'raster', source: 'esri-roads', paint: { 'raster-opacity': 0.72 } },
       { id: 'places-layer', type: 'raster', source: 'esri-places', paint: { 'raster-opacity': 0.9 } }
     ]
@@ -7002,7 +7002,7 @@
     document.querySelectorAll('[data-radar]').forEach((b) => b.classList.toggle('active', b.dataset.radar === mode));
     const q = $('btn-radar-quick'); q.textContent = mode === 'off' ? 'Radar: Off' : (mode === 'rainviewer' ? 'Radar: Loop' : 'Radar: NEXRAD'); q.classList.toggle('active', mode !== 'off');
     if (mode !== 'rainviewer') { clearRainViewer(); $('radar-bar').classList.remove('open'); }
-    if (mapReady && map.getLayer('nexrad-layer')) map.setPaintProperty('nexrad-layer', 'raster-opacity', mode === 'nexrad' ? state.radarOpacity : 0);
+    if (mapReady && map.getLayer('nexrad-layer')) { map.setLayoutProperty('nexrad-layer', 'visibility', mode === 'nexrad' ? 'visible' : 'none'); map.setPaintProperty('nexrad-layer', 'raster-opacity', state.radarOpacity); }
     if (mode === 'off') $('radar-status').textContent = 'Idle';
     else if (mode === 'nexrad') { $('radar-status').textContent = 'Live US'; showToast('US NEXRAD live Doppler enabled'); }
     else loadRainViewer();
