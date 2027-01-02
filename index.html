@@ -5337,7 +5337,10 @@
             'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 0.96, 7.5, 0]
           });
         } catch (error) { noteErr('Globe atmosphere unavailable'); }
-        if (mapReady) { updateCameraMapLayers(); ensureAtmosTrackingIcons(); ensureEarthquakeMapLayer(); updateEarthquakeMap(); ensureWildfireMapLayer(); updateWildfireMap(); ensureWildfirePerimeterLayer(); updateWildfirePerimeterMap(); ensureFirmsMapLayer(); updateFirmsMap(); ensureRouteMapLayer(); ensureAviationMapLayer(); ensureIssMapLayer(); ensureSatelliteMapLayer(); if(window.atmosApplyLayerVisibility)window.atmosApplyLayerVisibility(); } });
+        // A loaded style is enough to initialize overlays; do not wait for every tile source to settle.
+        // This keeps cameras and aircraft available when a raster provider is slow or blocked.
+        mapReady = true;
+        updateCameraMapLayers(); ensureAtmosTrackingIcons(); ensureEarthquakeMapLayer(); updateEarthquakeMap(); ensureWildfireMapLayer(); updateWildfireMap(); ensureWildfirePerimeterLayer(); updateWildfirePerimeterMap(); ensureFirmsMapLayer(); updateFirmsMap(); ensureRouteMapLayer(); ensureAviationMapLayer(); ensureIssMapLayer(); ensureSatelliteMapLayer(); if(window.atmosApplyLayerVisibility)window.atmosApplyLayerVisibility(); });
       map.on('zoom', () => {
         if (map.getZoom() < 1.8) { map.stop(); map.setZoom(1.8); }
         applyPlanetaryViewMode();
