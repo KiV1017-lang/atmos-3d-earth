@@ -5920,6 +5920,11 @@
         center: [state.lon, state.lat], zoom: state.zoom, pitch: state.pitch, bearing: state.bearing,
         maxPitch: 85, minZoom: 1.8, antialias: false, fadeDuration: 100, maxTileCacheSize: 128, maxTileCacheZoomLevels: 3
       });
+      // Make mouse-wheel and trackpad zoom deliberate and fluid instead of overly sensitive.
+      if (map.scrollZoom && typeof map.scrollZoom.setWheelZoomRate === 'function') {
+        map.scrollZoom.setWheelZoomRate(1 / 650);
+        if (typeof map.scrollZoom.setWheelZoomAround === 'function') map.scrollZoom.setWheelZoomAround(true);
+      }
       if (typeof map.setPixelRatio === 'function') map.setPixelRatio(Math.min(window.devicePixelRatio || 1, QUALITY_PRESETS[state.quality].dpr, isTouchSmall ? 1.25 : 1.75));
       map.addControl(gpsLocationMapControl, 'bottom-right');
       map.addControl(lidarReliefMapControl, 'bottom-right');
@@ -5998,6 +6003,7 @@
   const fbCanvas = $('map-fallback-canvas'), fbCtx = fbCanvas.getContext('2d');
   const fbTileCache = new Map();
   let fbDrag = false, fbMoved = false, fbLastX = 0, fbLastY = 0, fbSatErrs = 0;
+  let fbTargetZoom = null, fbZoomFrame = 0, fbZoomHashPending = false;
   const lonToWx = (lon, z) => ((lon + 180) / 360) * 256 * Math.pow(2, z);
   const latToWy = (lat, z) => { const r = Math.max(-85, Math.min(85, lat)) * Math.PI / 180; return ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * 256 * Math.pow(2, z); };
   const wxToLon = (x, z) => (x / (256 * Math.pow(2, z))) * 360 - 180;
@@ -6109,9 +6115,29 @@
     fbCanvas.addEventListener('wheel', (e) => {
       if (!mapFallbackActive || state.view !== 'map') return;
       e.preventDefault();
-      state.zoom = Math.max(0.5, Math.min(18.8, state.zoom - e.deltaY * 0.002));
-      if (globeAutoZoomLock && state.zoom > 2.2) globeAutoZoomLock = false;
-      drawFallbackMap(); writeHash();
+      // Accumulate wheel/trackpad input, then ease toward it once per animation frame.
+      // This avoids a visible jump for every individual wheel event.
+      const delta = Math.max(-120, Math.min(120, e.deltaY));
+      if (fbTargetZoom === null) fbTargetZoom = state.zoom;
+      fbTargetZoom = Math.max(0.5, Math.min(18.8, fbTargetZoom - delta * 0.00135));
+      if (globeAutoZoomLock && fbTargetZoom > 2.2) globeAutoZoomLock = false;
+      fbZoomHashPending = true;
+      if (fbZoomFrame) return;
+      const animateZoom = () => {
+        const remaining = fbTargetZoom - state.zoom;
+        if (Math.abs(remaining) < 0.002) {
+          state.zoom = fbTargetZoom;
+          fbTargetZoom = null;
+          fbZoomFrame = 0;
+          drawFallbackMap();
+          if (fbZoomHashPending) { fbZoomHashPending = false; writeHash(); }
+          return;
+        }
+        state.zoom += remaining * 0.24;
+        drawFallbackMap();
+        fbZoomFrame = requestAnimationFrame(animateZoom);
+      };
+      fbZoomFrame = requestAnimationFrame(animateZoom);
     }, { passive: false });
   }
 
