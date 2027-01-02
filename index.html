@@ -1158,6 +1158,8 @@
   #tool-pane-layers{padding:2px}
   .atmos-layer-intro{margin:2px 0 12px;color:#9eafc5;font-size:12px;line-height:1.5}
   .atmos-layer-group{margin:0 0 13px;padding:10px;border:1px solid rgba(148,184,232,.14);border-radius:12px;background:rgba(255,255,255,.025)}
+  .atmos-layer-summary{margin:0 0 11px;padding:8px 10px;border:1px solid rgba(56,189,248,.2);border-radius:9px;background:rgba(56,189,248,.07);color:#bae6fd;font:700 10px var(--mono);letter-spacing:.06em}
+
   .atmos-layer-group-title{margin:0 0 9px;color:#8da5c1;font:700 10px var(--mono);letter-spacing:.12em}
   .atmos-layer-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid rgba(148,184,232,.09)}
   .atmos-layer-row:first-of-type{border-top:0}
@@ -2530,14 +2532,14 @@
     }
     window.atmosSetLayerVisibility=setAtmosLayerVisibility;
     const layerWindows={
-      cams:{window:'cams',label:'CAMERAS',get:()=>!!atmosLayerVisibility.cams,set:on=>setAtmosLayerVisibility('cams',on)},
-      radar:{window:'radar',label:'RADAR',get:()=>!!atmosLayerVisibility.radar,set:on=>setAtmosLayerVisibility('radar',on)},
-      aircraft:{window:'aviation',label:'AIRCRAFT',get:()=>!!atmosLayerVisibility.trafficAircraft,set:on=>setAtmosLayerVisibility('trafficAircraft',on)},
-      vessels:{window:'boats',label:'VESSELS',get:()=>!!atmosLayerVisibility.trafficVessels,set:on=>setAtmosLayerVisibility('trafficVessels',on)},
-      satellites:{window:'space',label:'SATELLITES',get:()=>!!atmosLayerVisibility.satellites,set:on=>setAtmosLayerVisibility('satellites',on)},
-      earthquakes:{window:'earthquakes',label:'EARTHQUAKES',get:()=>!!atmosLayerVisibility.earthquakes,set:on=>setAtmosLayerVisibility('earthquakes',on)},
-      wildfires:{window:'wildfires',label:'WILDFIRES',get:()=>!!atmosLayerVisibility.wildfires,set:on=>setAtmosLayerVisibility('wildfires',on)},
-      firms:{window:'firms',label:'FIRE DETECTIONS',get:()=>!!atmosLayerVisibility.firms,set:on=>setAtmosLayerVisibility('firms',on)}
+      cams:{window:'cams',label:'CAMERAS',name:'Live cameras',group:'WEATHER & CAMERAS',description:'Camera map markers and viewing direction at close zoom.',get:()=>!!atmosLayerVisibility.cams,set:on=>setAtmosLayerVisibility('cams',on)},
+      radar:{window:'radar',label:'RADAR',name:'Weather radar',group:'WEATHER & CAMERAS',description:'RainViewer radar imagery and selected radar mode.',get:()=>!!atmosLayerVisibility.radar,set:on=>setAtmosLayerVisibility('radar',on)},
+      aircraft:{window:'aviation',label:'AIRCRAFT',name:'Aircraft',group:'TRAFFIC',description:'Live ADS-B aircraft symbols, labels and selected-flight highlight.',get:()=>!!atmosLayerVisibility.trafficAircraft,set:on=>setAtmosLayerVisibility('trafficAircraft',on)},
+      vessels:{window:'boats',label:'VESSELS',name:'Vessels',group:'TRAFFIC',description:'Live AIS vessel symbols, labels and selected-vessel highlight.',get:()=>!!atmosLayerVisibility.trafficVessels,set:on=>setAtmosLayerVisibility('trafficVessels',on)},
+      satellites:{window:'space',label:'SATELLITES',name:'Satellites',group:'SPACE',description:'Selected satellites, live positions and ISS marker.',get:()=>!!atmosLayerVisibility.satellites,set:on=>setAtmosLayerVisibility('satellites',on)},
+      earthquakes:{window:'earthquakes',label:'EARTHQUAKES',name:'Earthquakes',group:'NATURAL EVENTS',description:'Recent USGS earthquake points and selected-event highlight.',get:()=>!!atmosLayerVisibility.earthquakes,set:on=>setAtmosLayerVisibility('earthquakes',on)},
+      wildfires:{window:'wildfires',label:'WILDFIRES',name:'Wildfires',group:'NATURAL EVENTS',description:'Reported wildfire incidents and perimeter overlays.',get:()=>!!atmosLayerVisibility.wildfires,set:on=>setAtmosLayerVisibility('wildfires',on)},
+      firms:{window:'firms',label:'FIRE DETECTIONS',name:'Satellite fire detections',group:'NATURAL EVENTS',description:'NASA FIRMS thermal anomalies, not confirmed fires.',get:()=>!!atmosLayerVisibility.firms,set:on=>setAtmosLayerVisibility('firms',on)}
     };
     window.atmosToolLayerWindows=layerWindows;
     window.atmosLayerVisibility=atmosLayerVisibility;
@@ -2617,8 +2619,9 @@
     document.querySelectorAll('[data-dock-filter]').forEach(b=>{if(!b.dataset.bound){b.dataset.bound='1';b.addEventListener('click',()=>{dockFilter=b.dataset.dockFilter;updateDockInventory();});}});const infoToggle=document.querySelector('[data-tool-info-toggle]');if(infoToggle&&!infoToggle.dataset.bound){infoToggle.dataset.bound='1';infoToggle.addEventListener('click',()=>{const panel=$('tool-info-panel');if(panel.hidden){if(selectedDockTool)showDockToolInfo(selectedDockTool.label,selectedDockTool.category,selectedDockTool.target);else showDockToolInfo('Tool information','ATMOS',null);}else closeDockToolInfo();});}updateDockInventory();
   }
   function syncToolLayerSwitches(){
-    updateMapLayerHealth();
     const registry=window.atmosToolLayerWindows||{};
+    syncMapLayerInventory(registry);
+    updateMapLayerHealth();
     document.querySelectorAll('.dock-tool[data-window]').forEach(tool=>{
       const target=tool.dataset.window;
       const configs=Object.entries(registry).filter(([,config])=>config.window===target);
@@ -2645,6 +2648,9 @@
         button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(on?'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>':'<path d="m3 3 18 18M10.6 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.1 3.8M6.2 6.3C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>')+'</svg><span class="layer-state">'+(on?'ON':'OFF')+'</span>';
       }
     });
+    const summary=$('atmos-layer-summary');
+    if(summary){const entries=Object.values(registry),visible=entries.filter(config=>config.get()).length;summary.textContent=visible+' / '+entries.length+' OVERLAYS VISIBLE';}
+
   }
   function syncDockWindowStates() {
     syncToolLayerSwitches();
@@ -3628,29 +3634,35 @@
     const section=document.createElement('section');
     section.className='section';section.id='atmos-map-layers-workspace';
     section.innerHTML='<div class="section-label">LIVE MAP OVERLAYS</div>'+
-      '<p class="atmos-layer-intro">Turn map overlays on or off here. These switches stay synchronized with the controls in each tool window and remember your choices on this device.</p>'+
-      '<div class="atmos-layer-group"><h3 class="atmos-layer-group-title">TRAFFIC</h3>'+
-      '<div class="atmos-layer-row"><div><div class="atmos-layer-name">Aircraft</div><div class="atmos-layer-description">Live ADS-B aircraft symbols, labels and selected-flight highlight.</div></div><span class="atmos-layer-health" id="layer-health-aircraft" data-state="unknown">STATUS NOT TRACKED</span><button type="button" class="tool-window-layer-toggle" data-win-layer="aircraft" role="switch" aria-checked="true"><span class="layer-state">ON</span> AIRCRAFT</button></div>'+
-      '<div class="atmos-layer-row"><div><div class="atmos-layer-name">Vessels</div><div class="atmos-layer-description">Live AIS vessel symbols, labels and selected-vessel highlight.</div></div><span class="atmos-layer-health" id="layer-health-vessels" data-state="unknown">STATUS NOT TRACKED</span><button type="button" class="tool-window-layer-toggle" data-win-layer="vessels" role="switch" aria-checked="true"><span class="layer-state">ON</span> VESSELS</button></div></div>'+
-      '<div class="atmos-layer-group"><h3 class="atmos-layer-group-title">SPACE</h3>'+
-      '<div class="atmos-layer-row"><div><div class="atmos-layer-name">Satellites</div><div class="atmos-layer-description">Selected satellites, live positions and ISS marker.</div></div><span class="atmos-layer-health" id="layer-health-satellites" data-state="unknown">STATUS NOT TRACKED</span><button type="button" class="tool-window-layer-toggle" data-win-layer="satellites" role="switch" aria-checked="true"><span class="layer-state">ON</span> SATELLITES</button></div></div>'+
-      '<div class="atmos-layer-group"><h3 class="atmos-layer-group-title">WEATHER & CAMERAS</h3>'+
-      '<div class="atmos-layer-row"><div><div class="atmos-layer-name">Weather radar</div><div class="atmos-layer-description">RainViewer radar imagery and selected radar mode.</div></div><span class="atmos-layer-health" id="layer-health-radar" data-state="unknown">NOT CHECKED</span><button type="button" class="tool-window-layer-toggle" data-win-layer="radar" role="switch" aria-checked="true"><span class="layer-state">ON</span> RADAR</button></div>'+
-      '<div class="atmos-layer-row"><div><div class="atmos-layer-name">Live cameras</div><div class="atmos-layer-description">Camera map markers and viewing direction at close zoom.</div></div><span class="atmos-layer-health" id="layer-health-cams" data-state="unknown">NOT CHECKED</span><button type="button" class="tool-window-layer-toggle" data-win-layer="cams" role="switch" aria-checked="true"><span class="layer-state">ON</span> CAMERAS</button></div></div>'+
-      '<div class="atmos-layer-group"><h3 class="atmos-layer-group-title">NATURAL EVENTS</h3>'+
-      '<div class="atmos-layer-row"><div><div class="atmos-layer-name">Wildfires</div><div class="atmos-layer-description">Reported wildfire incidents and perimeter overlays.</div></div><span class="atmos-layer-health" id="layer-health-wildfires" data-state="unknown">NOT CHECKED</span><button type="button" class="tool-window-layer-toggle" data-win-layer="wildfires" role="switch" aria-checked="true"><span class="layer-state">ON</span> WILDFIRES</button></div>'+
-      '<div class="atmos-layer-row"><div><div class="atmos-layer-name">Satellite fire detections</div><div class="atmos-layer-description">NASA FIRMS thermal anomalies, not confirmed fires.</div></div><span class="atmos-layer-health" id="layer-health-firms" data-state="unknown">NOT CHECKED</span><button type="button" class="tool-window-layer-toggle" data-win-layer="firms" role="switch" aria-checked="true"><span class="layer-state">ON</span> FIRMS</button></div>'+
-      '<div class="atmos-layer-row"><div><div class="atmos-layer-name">Earthquakes</div><div class="atmos-layer-description">Recent USGS earthquake points and selected-event highlight.</div></div><span class="atmos-layer-health" id="layer-health-earthquakes" data-state="unknown">NOT CHECKED</span><button type="button" class="tool-window-layer-toggle" data-win-layer="earthquakes" role="switch" aria-checked="true"><span class="layer-state">ON</span> QUAKES</button></div></div>';
+      '<p class="atmos-layer-intro">One live inventory for every registered map overlay. Use the eye switch to show or hide an overlay without closing its tool. All switches stay synchronized and remember your choices on this device.</p>'+
+      '<div class="atmos-layer-summary" id="atmos-layer-summary" aria-live="polite">0 / 0 OVERLAYS VISIBLE</div>'+
+      '<div id="atmos-layer-inventory"></div>';
     pane.appendChild(section);
-    pane.querySelectorAll('[data-win-layer]').forEach(button=>{
-      button.addEventListener('click',()=>{
-        const config=window.atmosToolLayerWindows&&window.atmosToolLayerWindows[button.dataset.winLayer];
-        if(!config)return;
-        config.set(!config.get());
-        syncToolLayerSwitches();
-      });
-    });
     syncToolLayerSwitches();
+  }
+  function syncMapLayerInventory(registry){
+    const host=$('atmos-layer-inventory');if(!host)return;
+    const wanted=new Set(Object.keys(registry));
+    host.querySelectorAll('.atmos-layer-row').forEach(row=>{if(!wanted.has(row.dataset.layerKey))row.remove();});
+    host.querySelectorAll('.atmos-layer-group').forEach(group=>{if(!group.querySelector('.atmos-layer-row'))group.remove();});
+    Object.entries(registry).forEach(([key,config])=>{
+      let row=host.querySelector('.atmos-layer-row[data-layer-key="'+key+'"]');
+      const groupName=config.group||'OTHER LAYERS';
+      let group=Array.from(host.querySelectorAll('.atmos-layer-group')).find(item=>item.dataset.layerGroup===groupName);
+      if(!group){group=document.createElement('section');group.className='atmos-layer-group';group.dataset.layerGroup=groupName;const heading=document.createElement('h3');heading.className='atmos-layer-group-title';heading.textContent=groupName;group.appendChild(heading);host.appendChild(group);}
+      if(!row){
+        row=document.createElement('div');row.className='atmos-layer-row';row.dataset.layerKey=key;
+        const details=document.createElement('div');const name=document.createElement('div');name.className='atmos-layer-name';
+        const description=document.createElement('div');description.className='atmos-layer-description';details.append(name,description);
+        const health=document.createElement('span');health.className='atmos-layer-health';health.id='layer-health-'+key;health.dataset.state='unknown';health.textContent='STATUS NOT TRACKED';
+        const toggle=document.createElement('button');toggle.type='button';toggle.className='tool-window-layer-toggle';toggle.dataset.winLayer=key;toggle.setAttribute('role','switch');
+        toggle.addEventListener('click',()=>{const current=window.atmosToolLayerWindows&&window.atmosToolLayerWindows[key];if(!current)return;current.set(!current.get());syncToolLayerSwitches();});
+        row.append(details,health,toggle);
+      }
+      row.querySelector('.atmos-layer-name').textContent=config.name||config.label||key;
+      row.querySelector('.atmos-layer-description').textContent=config.description||'Map overlay controlled by this workspace.';
+      if(row.parentElement!==group)group.appendChild(row);
+    });
   }
 
   function setupSpaceTool(){
