@@ -1586,7 +1586,15 @@
     .tool-window-content>.drawer-pane{gap:13px}
   }
 
-  /* Compact LiDAR control sits directly above the native map zoom buttons. */
+  /* GPS and terrain shortcuts sit above the native map zoom buttons. */
+  .gps-location-control { position:relative!important; margin:0 0 7px!important; padding:0!important; background:transparent!important; border:0!important; box-shadow:none!important; }
+  .gps-location-trigger { width:34px;height:34px;display:grid;place-items:center;border:1px solid rgba(125,190,230,.28);border-radius:9px;background:rgba(7,18,32,.94);color:#c9edff;cursor:pointer;box-shadow:0 5px 16px rgba(0,0,0,.28); }
+  .gps-location-trigger:hover,.gps-location-trigger[aria-busy="true"] { border-color:var(--accent);background:rgba(20,55,78,.98);color:#fff; }
+  .gps-location-trigger svg { width:19px;height:19px; }
+  .gps-location-trigger:disabled { opacity:.65;cursor:wait; }
+  .gps-location-control .gps-location-status { position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%);width:max-content;max-width:210px;padding:7px 9px;border:1px solid rgba(125,190,230,.24);border-radius:8px;background:rgba(7,17,31,.97);color:#dff4ff;font:9px/1.4 var(--mono);box-shadow:0 8px 20px rgba(0,0,0,.3);pointer-events:none; }
+  .gps-location-control .gps-location-status[hidden] { display:none!important; }
+  .atmos-user-location-marker { width:20px;height:20px;border:2px solid #fff;border-radius:50%;background:#168cff;box-shadow:0 0 0 5px rgba(22,140,255,.22),0 0 18px rgba(22,140,255,.85); }
   .lidar-relief-control { position:relative!important; margin:0 0 7px!important; padding:0!important; background:transparent!important; border:0!important; box-shadow:none!important; }
   .lidar-relief-trigger { width:34px;height:34px;display:grid;place-items:center;border:1px solid rgba(125,190,230,.28);border-radius:9px;background:rgba(7,18,32,.94);color:#c9edff;cursor:pointer;box-shadow:0 5px 16px rgba(0,0,0,.28); }
   .lidar-relief-trigger:hover,.lidar-relief-trigger[aria-expanded="true"] { border-color:var(--accent);background:rgba(20,55,78,.98);color:#fff; }
@@ -2057,6 +2065,7 @@
     basemap: 'sat',
     unit: 'F',
     lat: 34.8, lon: -118.2, zoom: 6.0, pitch: 18, bearing: 0,
+    gpsLocation: null,
     locationName: 'Southern California',
     weather: null, isLive: false, weatherSource: 'none', lastWxLiveAt: 0,
     fxOverride: 'auto', fxCurrent: 'cloudy',
@@ -5645,6 +5654,39 @@
     });
   }
 
+  let gpsMapMarker = null;
+  function locateUserFromGps(button, status) {
+    if (!navigator.geolocation) { status.textContent = 'GPS is not available in this browser.'; status.hidden = false; return; }
+    button.disabled = true; button.setAttribute('aria-busy', 'true'); status.textContent = 'Requesting your location…'; status.hidden = false;
+    navigator.geolocation.getCurrentPosition((position) => {
+      const lat = Number(position.coords.latitude), lon = Number(position.coords.longitude), accuracy = Number(position.coords.accuracy) || 0;
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) { status.textContent = 'Could not read a valid GPS position.'; button.disabled = false; button.setAttribute('aria-busy', 'false'); return; }
+      state.gpsLocation = { lat, lon, accuracy, updatedAt: Date.now() }; state.lat = lat; state.lon = lon;
+      status.textContent = 'Your location · ±' + (accuracy >= 1000 ? (accuracy / 1000).toFixed(1) + ' km' : Math.round(accuracy) + ' m');
+      if (mapFallbackActive) { state.zoom = Math.max(state.zoom, 15); drawFallbackMap(); }
+      else if (map && window.maplibregl) {
+        const marker = document.createElement('div'); marker.className = 'atmos-user-location-marker'; marker.setAttribute('role', 'img'); marker.setAttribute('aria-label', 'Your current GPS location');
+        if (!gpsMapMarker) gpsMapMarker = new maplibregl.Marker({ element: marker, anchor: 'center' }).setLngLat([lon, lat]).addTo(map);
+        else gpsMapMarker.setLngLat([lon, lat]).addTo(map);
+        map.flyTo({ center: [lon, lat], zoom: Math.max(15, Math.min(17.5, map.getZoom())), essential: true, speed: 1.15 });
+      } else status.textContent = 'Map is still starting. Try GPS again in a moment.';
+      button.disabled = false; button.setAttribute('aria-busy', 'false');
+    }, (error) => {
+      const messages = { 1: 'Location permission denied. Allow location access in your browser.', 2: 'Your position is unavailable. Check device location/GPS.', 3: 'GPS request timed out. Try again.' };
+      status.textContent = messages[error.code] || 'Could not get your location. Try again.'; status.hidden = false; button.disabled = false; button.setAttribute('aria-busy', 'false');
+    }, { enableHighAccuracy: true, timeout: 18000, maximumAge: 10000 });
+  }
+
+  function buildGpsLocationControl() {
+    const root = document.createElement('div'); root.className = 'maplibregl-ctrl gps-location-control';
+    root.innerHTML = '<button type="button" class="gps-location-trigger" aria-label="Show my GPS location" title="Show my GPS location" aria-busy="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button><div class="gps-location-status" role="status" aria-live="polite" hidden></div>';
+    const button = root.querySelector('button'), status = root.querySelector('.gps-location-status');
+    button.addEventListener('click', (event) => { event.stopPropagation(); locateUserFromGps(button, status); });
+    return root;
+  }
+
+  const gpsLocationMapControl = { onAdd() { this._container = buildGpsLocationControl(); return this._container; }, onRemove() { if (this._container && this._container.parentNode) this._container.parentNode.removeChild(this._container); this._container = null; } };
+
   function buildLidarReliefControl() {
     const root = document.createElement('div');
     root.className = 'maplibregl-ctrl lidar-relief-control';
@@ -5745,8 +5787,10 @@
   };
 
   function ensureFallbackLidarControl() {
-    const zoom = $('fb-zoom');
-    if (zoom && !zoom.querySelector('.lidar-relief-control')) zoom.insertBefore(buildLidarReliefControl(), zoom.firstChild);
+    const zoom = $('fb-zoom'); if (!zoom) return;
+    let gps = zoom.querySelector('.gps-location-control');
+    if (!gps) { gps = buildGpsLocationControl(); zoom.insertBefore(gps, zoom.firstChild); }
+    if (!zoom.querySelector('.lidar-relief-control')) zoom.insertBefore(buildLidarReliefControl(), gps.nextSibling);
   }
 
   function initMapLibre(allowRetry = true) {
@@ -5758,12 +5802,16 @@
         maxPitch: 85, minZoom: 1.8, antialias: allowRetry, fadeDuration: 150
       });
       if (typeof map.setPixelRatio === 'function') map.setPixelRatio(Math.min(window.devicePixelRatio || 1, QUALITY_PRESETS[state.quality].dpr));
+      map.addControl(gpsLocationMapControl, 'bottom-right');
       map.addControl(lidarReliefMapControl, 'bottom-right');
       map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
-      // Keep the relief shortcut physically above the native zoom/compass group.
+      // Keep GPS first, terrain second, and native zoom/compass controls below both.
+      const gpsControlNode = map.getContainer().querySelector('.gps-location-control');
       const reliefControlNode = map.getContainer().querySelector('.lidar-relief-control');
       const nativeNavGroup = map.getContainer().querySelector('.maplibregl-ctrl-bottom-right .maplibregl-ctrl-group');
-      if (reliefControlNode && nativeNavGroup) nativeNavGroup.parentNode.insertBefore(reliefControlNode, nativeNavGroup.closest('.maplibregl-ctrl') || nativeNavGroup);
+      const navControlNode = nativeNavGroup && (nativeNavGroup.closest('.maplibregl-ctrl') || nativeNavGroup);
+      if (gpsControlNode && reliefControlNode) reliefControlNode.parentNode.insertBefore(gpsControlNode, reliefControlNode);
+      if (reliefControlNode && navControlNode) navControlNode.parentNode.insertBefore(reliefControlNode, navControlNode);
       state.mapEngine = 'maplibre'; setDiag('map', 'MapLibre Globe', 'ok');
       map.getCanvas().addEventListener('webglcontextlost', (e) => { e.preventDefault(); activateMapFallback('WebGL context lost — switched to 2D map'); });
       map.on('sourcedata', (e) => {
@@ -5876,6 +5924,18 @@
         const url = state.basemap === 'osm' ? `https://tile.openstreetmap.org/${tz}/${wx}/${ty}.png` : state.basemap === 'topo' ? `https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/${tz}/${ty}/${wx}` : `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${tz}/${ty}/${wx}`;
         const t = getFbTile(url);
         if (t.ok) fbCtx.drawImage(t.img, w / 2 + (tx * 256 - cx) * scale, h / 2 + (ty * 256 - cy) * scale, ts + 0.6, ts + 0.6);
+      }
+    }
+    if (state.gpsLocation) {
+      const gx = w / 2 + (lonToWx(state.gpsLocation.lon, tz) - cx) * scale;
+      const gy = h / 2 + (latToWy(state.gpsLocation.lat, tz) - cy) * scale;
+      if (gx > -130 && gx < w + 130 && gy > -130 && gy < h + 130) {
+        const metersPerPixel = 156543.03392 * Math.cos(state.gpsLocation.lat * Math.PI / 180) / Math.pow(2, state.zoom);
+        const accuracyRadius = Math.max(8, Math.min(110, state.gpsLocation.accuracy / Math.max(1, metersPerPixel)));
+        fbCtx.fillStyle = 'rgba(22,140,255,0.16)'; fbCtx.strokeStyle = 'rgba(22,140,255,0.48)'; fbCtx.lineWidth = 1.5;
+        fbCtx.beginPath(); fbCtx.arc(gx, gy, accuracyRadius, 0, Math.PI * 2); fbCtx.fill(); fbCtx.stroke();
+        fbCtx.fillStyle = '#168cff'; fbCtx.strokeStyle = '#fff'; fbCtx.lineWidth = 2.5;
+        fbCtx.beginPath(); fbCtx.arc(gx, gy, 7, 0, Math.PI * 2); fbCtx.fill(); fbCtx.stroke();
       }
     }
     if (state.camsOn) {
