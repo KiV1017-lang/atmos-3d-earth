@@ -3149,6 +3149,10 @@
   }
   function openToolWindow(key) {
     const win = toolWindows[key]; if (!win) return;
+    // Keep one workspace window active at a time. Close every other panel/window before opening this one.
+    Object.keys(toolWindows).forEach((otherKey) => {
+      if (otherKey !== key && toolWindows[otherKey]?.classList.contains('open')) closeToolWindow(otherKey);
+    });
     if (window.innerWidth > 760 && !win.classList.contains('maximized')) {
       const dock = $('atmos-tool-dock');
       const dockRect = dock ? dock.getBoundingClientRect() : {right:12};
