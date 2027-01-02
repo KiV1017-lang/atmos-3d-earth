@@ -1621,6 +1621,17 @@
   .terrain-stack-selected{display:flex;justify-content:space-between;gap:8px;margin:2px 0 5px;color:#c9e7f7;font:600 9px var(--mono)}
   .terrain-stack-selected-value{color:#7dd3fc;font-variant-numeric:tabular-nums}
   .terrain-stack-foot{margin-top:8px;color:#70869a;font:8px var(--mono)}
+   .terrain-rule-editor{margin:8px 0 0;padding-top:7px;border-top:1px solid rgba(125,190,230,.15)}
+   .terrain-rule-editor summary{cursor:pointer;color:#bfeaff;font:700 9px var(--mono);letter-spacing:.04em}
+   .terrain-rule-fields{display:grid;gap:7px;padding-top:8px;color:#a9c2d8;font:8px var(--mono)}
+   .terrain-rule-fields label{display:grid;gap:4px}
+   .terrain-rule-fields select,.terrain-rule-fields input{width:100%;min-width:0;padding:6px;border:1px solid rgba(125,190,230,.22);border-radius:6px;background:#0a192b;color:#e7f5ff;font:9px var(--font)}
+   .terrain-rule-range{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+   .terrain-rule-actions{display:flex;gap:6px}
+   .terrain-rule-actions button{flex:1;padding:7px;border:1px solid rgba(56,189,248,.28);border-radius:6px;background:rgba(14,165,233,.12);color:#dff5ff;font:700 9px var(--font);cursor:pointer}
+   .terrain-rule-actions button:hover{background:rgba(14,165,233,.24)}
+   .terrain-rule-status{color:#8da7bd;font:8px/1.4 var(--mono)}
+   
   #fb-zoom .lidar-relief-control { display:flex;justify-content:flex-end;margin:0 0 2px!important; }
   @media(max-width:600px) {
     .lidar-relief-popover,.terrain-stack-popover { width:216px; }
@@ -5569,14 +5580,54 @@
      MAPLIBRE 3D SATELLITE MAP + 2D FALLBACK
      ========================================================= */
   let map = null, pinMarker = null, mapReady = false, mapFallbackActive = false, globeAutoZoomLock = false;
-  const terrainLayerIds = { relief: 'usgs-shaded-relief-layer', enhanced: 'usgs-enhanced-relief-layer', terrain: 'usgs-terrain-shading-layer', slope: 'usgs-slope-layer', aspect: 'usgs-aspect-layer', contours: 'usgs-contours-layer', lidar: 'usgs-lidar-coverage-layer' };
-  const terrainLayerNames = { relief: 'Normal relief', enhanced: 'Enhanced relief', terrain: 'Terrain shading', slope: 'Slope angle', aspect: 'Aspect', contours: 'Contours', lidar: 'LiDAR coverage' };
-  const terrainLayerOrder = ['relief', 'enhanced', 'terrain', 'slope', 'aspect', 'contours', 'lidar']; // bottom to top
-  const terrainLayerEnabled = { relief: false, enhanced: false, terrain: false, slope: false, aspect: false, contours: false, lidar: false };
-  const terrainLayerOpacity = { relief: 0.48, enhanced: 0.42, terrain: 0.46, slope: 0.72, aspect: 0.72, contours: 0.82, lidar: 0.72 };
+  const terrainLayerIds = { relief: 'usgs-shaded-relief-layer', enhanced: 'usgs-enhanced-relief-layer', terrain: 'usgs-terrain-shading-layer', slope: 'usgs-slope-layer', aspect: 'usgs-aspect-layer', contours: 'usgs-contours-layer', lidar: 'usgs-lidar-coverage-layer', custom: 'usgs-custom-terrain-layer' };
+  const terrainLayerNames = { relief: 'Normal relief', enhanced: 'Enhanced relief', terrain: 'Terrain shading', slope: 'Slope angle', aspect: 'Aspect', contours: 'Contours', lidar: 'LiDAR coverage', custom: 'Custom rule' };
+  const terrainLayerOrder = ['relief', 'enhanced', 'terrain', 'slope', 'aspect', 'contours', 'lidar', 'custom']; // bottom to top
+  const terrainLayerEnabled = { relief: false, enhanced: false, terrain: false, slope: false, aspect: false, contours: false, lidar: false, custom: false };
+  const terrainLayerOpacity = { relief: 0.48, enhanced: 0.62, terrain: 0.46, slope: 0.72, aspect: 0.72, contours: 0.82, lidar: 0.72, custom: 0.82 };
   let activeTerrainOverlay = 'relief';
-  const usgsRasterTile = (functionName) => 'https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&f=image&renderingRule=' + encodeURIComponent(JSON.stringify({ rasterFunction: functionName }));
+  const usgsRasterTile = (functionName) => 'https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image&renderingRule=' + encodeURIComponent(JSON.stringify({ rasterFunction: functionName }));
   const usgsLidarCoverageTile = 'https://index.nationalmap.gov/arcgis/rest/services/3DEPElevationIndex/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image&layers=show:8';
+  function buildCustomTerrainRuleUrl(type, min, max, color) {
+    const palette = { orange:[255,112,48], cyan:[36,211,238], magenta:[235,72,190], lime:[153,220,55] };
+    const rgb = palette[color] || palette.orange;
+    const inputRaster = type === 'slope' ? { rasterFunction: 'Slope Map' } : type === 'aspect' ? { rasterFunction: 'Aspect Map' } : '$';
+    const remap = { rasterFunction: 'Remap', rasterFunctionArguments: { InputRanges: [min, max], OutputValues: [1], AllowUnmatched: false, Raster: inputRaster }, outputPixelType: 'U8' };
+    const rule = { rasterFunction: 'Colormap', rasterFunctionArguments: { Colormap: [[1, rgb[0], rgb[1], rgb[2]]], Raster: remap }, outputPixelType: 'U8' };
+    return 'https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image&renderingRule=' + encodeURIComponent(JSON.stringify(rule));
+  }
+  function applyCustomTerrainRule(root) {
+    const type = root.querySelector('[data-terrain-rule-type]').value;
+    const minInput = root.querySelector('[data-terrain-rule-min]');
+    const maxInput = root.querySelector('[data-terrain-rule-max]');
+    const min = Number(minInput.value), max = Number(maxInput.value);
+    const color = root.querySelector('[data-terrain-rule-color]').value;
+    const status = root.querySelector('.terrain-rule-status');
+    const limits = type === 'slope' ? [0,90] : type === 'aspect' ? [0,360] : [-500,9000];
+    if (!Number.isFinite(min) || !Number.isFinite(max) || min < limits[0] || max > limits[1] || min >= max) {
+      status.textContent = 'Enter a valid range: ' + limits[0] + ' to ' + limits[1] + ', with MIN below MAX.';
+      return;
+    }
+    if (!mapReady || !map) { status.textContent = 'Map is still loading. Try again in a moment.'; return; }
+    const sourceId = 'usgs-custom-terrain';
+    const layerId = terrainLayerIds.custom;
+    try {
+      if (map.getLayer(layerId)) map.removeLayer(layerId);
+      if (map.getSource(sourceId)) map.removeSource(sourceId);
+      map.addSource(sourceId, { type:'raster', tiles:[buildCustomTerrainRuleUrl(type,min,max,color)], tileSize:256, maxzoom:16, attribution:'Custom terrain classification © USGS 3DEP' });
+      map.addLayer({ id:layerId, type:'raster', source:sourceId, layout:{visibility:'visible'}, paint:{'raster-opacity':terrainLayerOpacity.custom,'raster-fade-duration':150} }, map.getLayer('roads-layer') ? 'roads-layer' : undefined);
+      terrainLayerEnabled.custom = true;
+      activeTerrainOverlay = 'custom';
+      status.textContent = 'Applied: ' + type + ' from ' + min + ' to ' + max + (type === 'elevation' ? ' m.' : '°.');
+      applyTerrainLayerStack();
+      renderRows();
+      selectLayer('custom');
+    } catch (error) {
+      status.textContent = 'Could not apply this rule. The elevation service may be busy.';
+      noteErr('Custom terrain rule failed');
+    }
+  }
+
   function terrainAnalysisActive() { return terrainLayerOrder.some((key) => terrainLayerEnabled[key]); }
   function applyTerrainLabelVisibility() {
     if (!mapReady || !map) return;
@@ -5596,6 +5647,7 @@
       'usgs-slope': { type: 'raster', tiles: [usgsRasterTile('Slope Map')], tileSize: 256, maxzoom: 16, attribution: 'Slope analysis © USGS 3DEP' },
       'usgs-aspect': { type: 'raster', tiles: [usgsRasterTile('Aspect Map')], tileSize: 256, maxzoom: 16, attribution: 'Aspect analysis © USGS 3DEP' },
       'usgs-contours': { type: 'raster', tiles: [usgsRasterTile('Contour 25')], tileSize: 256, maxzoom: 16, attribution: 'Contours © USGS 3DEP' },
+      'usgs-custom-terrain': { type: 'raster', tiles: [buildCustomTerrainRuleUrl('slope', 25, 60, 'orange')], tileSize: 256, maxzoom: 16, attribution: 'Custom terrain classification © USGS 3DEP' },
       'osm': { type: 'raster', tiles: [OSM_URL], tileSize: 256, maxzoom: 19, attribution: '© OpenStreetMap' },
       'esri-places': { type: 'raster', tiles: ['https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 16 },
       'esri-roads': { type: 'raster', tiles: ['https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19 },
@@ -5608,12 +5660,13 @@
       { id: 'usgs-topo-layer', type: 'raster', source: 'usgs-topo', layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 200 } },
       { id: 'sat-layer', type: 'raster', source: 'esri-sat', paint: { 'raster-fade-duration': 200 } },
       { id: 'usgs-shaded-relief-layer', type: 'raster', source: 'usgs-shaded-relief', paint: { 'raster-opacity': 0, 'raster-contrast': 0.24, 'raster-brightness-min': 0.025, 'raster-brightness-max': 0.88, 'raster-fade-duration': 220 } },
-      { id: 'usgs-enhanced-relief-layer', type: 'raster', source: 'usgs-enhanced-relief', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.42, 'raster-contrast': 0.28, 'raster-brightness-min': 0.02, 'raster-brightness-max': 0.76, 'raster-fade-duration': 220 } },
+      { id: 'usgs-enhanced-relief-layer', type: 'raster', source: 'usgs-enhanced-relief', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.62, 'raster-contrast': 0.34, 'raster-brightness-min': 0.015, 'raster-brightness-max': 0.82, 'raster-layer-blend': 'multiply', 'raster-fade-duration': 220 } },
       { id: 'usgs-terrain-shading-layer', type: 'raster', source: 'usgs-terrain-shading', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.46, 'raster-contrast': 0.18, 'raster-brightness-min': 0.06, 'raster-brightness-max': 0.90, 'raster-fade-duration': 220 } },
       { id: 'usgs-lidar-coverage-layer', type: 'raster', source: 'usgs-lidar-coverage', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.72, 'raster-fade-duration': 180 } },
       { id: 'usgs-slope-layer', type: 'raster', source: 'usgs-slope', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.72, 'raster-fade-duration': 180 } },
       { id: 'usgs-aspect-layer', type: 'raster', source: 'usgs-aspect', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.72, 'raster-fade-duration': 180 } },
       { id: 'usgs-contours-layer', type: 'raster', source: 'usgs-contours', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.82, 'raster-fade-duration': 180 } },
+      { id: 'usgs-custom-terrain-layer', type: 'raster', source: 'usgs-custom-terrain', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.82, 'raster-fade-duration': 150 } },
       { id: 'nexrad-layer', type: 'raster', source: 'nexrad', paint: { 'raster-opacity': 0, 'raster-fade-duration': 250 } },
       { id: 'roads-layer', type: 'raster', source: 'esri-roads', paint: { 'raster-opacity': 0.72 } },
       { id: 'places-layer', type: 'raster', source: 'esri-places', paint: { 'raster-opacity': 0.9 } }
@@ -5715,6 +5768,7 @@
         <div class="terrain-stack-selected"><span class="terrain-stack-selected-name">Normal relief</span><span class="terrain-stack-selected-value">48%</span></div>
         <input type="range" min="0" max="100" step="1" value="48" aria-label="Selected terrain layer opacity">
         <div class="relief-range-labels"><span>TRANSPARENT</span><span>OPAQUE</span></div>
+        <details class="terrain-rule-editor"><summary>Custom terrain rule</summary><div class="terrain-rule-fields"><label>Analyze <select data-terrain-rule-type><option value="slope">Slope angle</option><option value="elevation">Elevation (meters)</option><option value="aspect">Slope direction (degrees)</option></select></label><div class="terrain-rule-range"><label>MIN <input data-terrain-rule-min type="number" value="25" min="0" max="90" step="1"></label><label>MAX <input data-terrain-rule-max type="number" value="60" min="1" max="90" step="1"></label></div><label>Highlight color <select data-terrain-rule-color><option value="orange">Safety orange</option><option value="cyan">Ice cyan</option><option value="magenta">Magenta</option><option value="lime">Lime</option></select></label><div class="terrain-rule-actions"><button type="button" data-terrain-rule-apply>Apply rule</button><button type="button" data-terrain-rule-clear>Clear</button></div><div class="terrain-rule-status" aria-live="polite">Highlights only values inside your selected range.</div></div></details>
         <div class="terrain-stack-foot">USGS 3DEP · LiDAR project footprints · DEM resolution varies</div>
       </div>`;
     const trigger = root.querySelector('.lidar-relief-trigger');
@@ -5777,6 +5831,20 @@
     slider.value = String(Math.round(terrainLayerOpacity[activeTerrainOverlay] * 100));
     value.textContent = slider.value + '%';
     selectedValue.textContent = slider.value + '%';
+    const ruleType = root.querySelector('[data-terrain-rule-type]');
+    const ruleMin = root.querySelector('[data-terrain-rule-min]');
+    const ruleMax = root.querySelector('[data-terrain-rule-max]');
+    ruleType.addEventListener('change', () => {
+      const bounds = ruleType.value === 'slope' ? [0,90,25,60] : ruleType.value === 'aspect' ? [0,360,45,135] : [-500,9000,500,1500];
+      ruleMin.min = String(bounds[0]); ruleMin.max = String(bounds[1]); ruleMin.value = String(bounds[2]);
+      ruleMax.min = String(bounds[0]); ruleMax.max = String(bounds[1]); ruleMax.value = String(bounds[3]);
+    });
+    root.querySelector('[data-terrain-rule-apply]').addEventListener('click', () => applyCustomTerrainRule(root));
+    root.querySelector('[data-terrain-rule-clear]').addEventListener('click', () => {
+      terrainLayerEnabled.custom = false;
+      applyTerrainLayerStack(); renderRows();
+      root.querySelector('.terrain-rule-status').textContent = 'Custom highlight cleared.';
+    });
     slider.addEventListener('input', () => {
       const opacity = Number(slider.value) / 100;
       terrainLayerOpacity[activeTerrainOverlay] = opacity;
@@ -7148,8 +7216,8 @@
     loadUcsdCameras();
 
     const [mlOk] = await Promise.all([
-      loadCss(['https://cdn.jsdelivr.net/npm/maplibre-gl@5.0.1/dist/maplibre-gl.css', 'https://unpkg.com/maplibre-gl@5.0.1/dist/maplibre-gl.css'])
-        .then(() => loadScript(['https://cdn.jsdelivr.net/npm/maplibre-gl@5.0.1/dist/maplibre-gl.js', 'https://unpkg.com/maplibre-gl@5.0.1/dist/maplibre-gl.js'], () => !!window.maplibregl)),
+      loadCss(['https://cdn.jsdelivr.net/npm/maplibre-gl@6.20.0/dist/maplibre-gl.css', 'https://unpkg.com/maplibre-gl@6.20.0/dist/maplibre-gl.css'])
+        .then(() => loadScript(['https://cdn.jsdelivr.net/npm/maplibre-gl@6.20.0/dist/maplibre-gl.js', 'https://unpkg.com/maplibre-gl@6.20.0/dist/maplibre-gl.js'], () => !!window.maplibregl)),
       loadScript(['https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js', 'https://unpkg.com/three@0.160.0/build/three.min.js'], () => !!window.THREE)
     ]);
 
