@@ -2671,7 +2671,7 @@
         if (target && panes[target]) {
           button.dataset.window = target;
           button.title = label + ' • Opens ' + TOOL_WINDOW_TITLES[target];
-          button.addEventListener('click', () => { recordDockUse(toolId); showDockToolInfo(label,category,target); openToolWindow(target); });
+          button.addEventListener('click', () => { recordDockUse(toolId); showDockToolInfo(label,category,target); const existing=toolWindows[target]; if(existing&&existing.classList.contains('open')) closeToolWindow(target); else openToolWindow(target); });
         } else {
           button.classList.add('coming-soon'); button.title = label + ' • Coming Soon';
           button.setAttribute('aria-label', label + ', Coming Soon');
