@@ -5626,8 +5626,8 @@
     try {
       if (map.getLayer(layerId)) map.removeLayer(layerId);
       if (map.getSource(sourceId)) map.removeSource(sourceId);
-      map.addSource(sourceId, { type:'raster', tiles:[buildCustomTerrainRuleUrl(type,min,max,color)], tileSize:256, minzoom:7, maxzoom:16, attribution:'Custom terrain classification © USGS 3DEP' });
-      map.addLayer({ id:layerId, type:'raster', source:sourceId, minzoom:7, layout:{visibility:'visible'}, paint:{'raster-opacity':terrainLayerOpacity.custom,'raster-fade-duration':150} }, map.getLayer('roads-layer') ? 'roads-layer' : undefined);
+      map.addSource(sourceId, { type:'raster', tiles:[buildCustomTerrainRuleUrl(type,min,max,color)], tileSize:256, minzoom:9, maxzoom:16, attribution:'Custom terrain classification © USGS 3DEP' });
+      map.addLayer({ id:layerId, type:'raster', source:sourceId, minzoom:9, layout:{visibility:'visible'}, paint:{'raster-opacity':terrainLayerOpacity.custom,'raster-fade-duration':150} }, map.getLayer('roads-layer') ? 'roads-layer' : undefined);
       terrainLayerEnabled.custom = true;
       activeTerrainOverlay = 'custom';
       status.textContent = 'Applied: ' + type + ' from ' + min + ' to ' + max + (type === 'elevation' ? ' m.' : '°.');
@@ -5652,15 +5652,15 @@
     sources: {
       'esri-sat': { type: 'raster', tiles: ESRI_SAT_URLS, tileSize: 256, maxzoom: 19, attribution: 'Imagery © Esri, Maxar' },
       'usgs-topo': { type: 'raster', tiles: ['https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 16, attribution: 'USGS The National Map' },
-      'usgs-shaded-relief-low': { type: 'raster', tiles: ['https://basemap.nationalmap.gov/arcgis/rest/services/USGSShadedReliefOnly/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 7, attribution: 'USGS Shaded Relief fallback' },
-      'usgs-shaded-relief': { type: 'raster', tiles: [usgsRasterTile('Hillshade Multidirectional')], tileSize: 256, minzoom: 7, maxzoom: 16, attribution: 'Multi-directional shaded relief © USGS 3DEP' },
-      'usgs-enhanced-relief': { type: 'raster', tiles: [usgsRasterTile('Hillshade Gray-Stretch')], tileSize: 256, minzoom: 7, maxzoom: 16, attribution: 'Enhanced hillshade © USGS 3DEP' },
-      'usgs-terrain-shading': { type: 'raster', tiles: [usgsRasterTile('Hillshade Gray')], tileSize: 256, minzoom: 7, maxzoom: 16, attribution: 'Terrain shading © USGS 3DEP' },
+      'usgs-shaded-relief-low': { type: 'raster', tiles: ['https://basemap.nationalmap.gov/arcgis/rest/services/USGSShadedReliefOnly/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 9, attribution: 'USGS Shaded Relief fallback' },
+      'usgs-shaded-relief': { type: 'raster', tiles: [usgsRasterTile('Hillshade Multidirectional')], tileSize: 256, minzoom: 9, maxzoom: 16, attribution: 'Multi-directional shaded relief © USGS 3DEP' },
+      'usgs-enhanced-relief': { type: 'raster', tiles: [usgsRasterTile('Hillshade Gray-Stretch')], tileSize: 256, minzoom: 9, maxzoom: 16, attribution: 'Enhanced hillshade © USGS 3DEP' },
+      'usgs-terrain-shading': { type: 'raster', tiles: [usgsRasterTile('Hillshade Gray')], tileSize: 256, minzoom: 9, maxzoom: 16, attribution: 'Terrain shading © USGS 3DEP' },
       'usgs-lidar-coverage': { type: 'raster', tiles: [usgsLidarCoverageTile], tileSize: 256, maxzoom: 16, attribution: '3DEP LiDAR project coverage © USGS The National Map' },
-      'usgs-slope': { type: 'raster', tiles: [buildSlopeShadingUrl()], tileSize: 256, minzoom: 7, maxzoom: 16, attribution: 'Slope analysis © USGS 3DEP' },
-      'usgs-aspect': { type: 'raster', tiles: [buildAspectShadingUrl()], tileSize: 256, minzoom: 7, maxzoom: 16, attribution: 'Aspect analysis © USGS 3DEP' },
-      'usgs-contours': { type: 'raster', tiles: [usgsRasterTile('Contour 25')], tileSize: 256, minzoom: 7, maxzoom: 16, attribution: 'Contours © USGS 3DEP' },
-      'usgs-custom-terrain': { type: 'raster', tiles: [buildCustomTerrainRuleUrl('slope', 25, 60, 'orange')], tileSize: 256, minzoom: 7, maxzoom: 16, attribution: 'Custom terrain classification © USGS 3DEP' },
+      'usgs-slope': { type: 'raster', tiles: [buildSlopeShadingUrl()], tileSize: 256, minzoom: 9, maxzoom: 16, attribution: 'Slope analysis © USGS 3DEP' },
+      'usgs-aspect': { type: 'raster', tiles: [buildAspectShadingUrl()], tileSize: 256, minzoom: 9, maxzoom: 16, attribution: 'Aspect analysis © USGS 3DEP' },
+      'usgs-contours': { type: 'raster', tiles: [usgsRasterTile('Contour 25')], tileSize: 256, minzoom: 9, maxzoom: 16, attribution: 'Contours © USGS 3DEP' },
+      'usgs-custom-terrain': { type: 'raster', tiles: [buildCustomTerrainRuleUrl('slope', 25, 60, 'orange')], tileSize: 256, minzoom: 9, maxzoom: 16, attribution: 'Custom terrain classification © USGS 3DEP' },
       'osm': { type: 'raster', tiles: [OSM_URL], tileSize: 256, maxzoom: 19, attribution: '© OpenStreetMap' },
       'esri-places': { type: 'raster', tiles: ['https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 16 },
       'esri-roads': { type: 'raster', tiles: ['https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19 },
@@ -5672,10 +5672,10 @@
       { id: 'osm-layer', type: 'raster', source: 'osm', layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 200 } },
       { id: 'usgs-topo-layer', type: 'raster', source: 'usgs-topo', layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 200 } },
       { id: 'sat-layer', type: 'raster', source: 'esri-sat', paint: { 'raster-fade-duration': 200 } },
-      { id: 'usgs-shaded-relief-low-layer', type: 'raster', source: 'usgs-shaded-relief-low', maxzoom: 7, layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.48, 'raster-layer-blend': 'multiply', 'raster-fade-duration': 150 } },
-      { id: 'usgs-shaded-relief-layer', type: 'raster', source: 'usgs-shaded-relief', minzoom: 7, paint: { 'raster-opacity': 0, 'raster-contrast': 0.24, 'raster-brightness-min': 0.025, 'raster-brightness-max': 0.88, 'raster-layer-blend': 'multiply', 'raster-fade-duration': 220 } },
+      { id: 'usgs-shaded-relief-low-layer', type: 'raster', source: 'usgs-shaded-relief-low', maxzoom: 9, layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.48, 'raster-layer-blend': 'multiply', 'raster-fade-duration': 150 } },
+      { id: 'usgs-shaded-relief-layer', type: 'raster', source: 'usgs-shaded-relief', minzoom: 9, paint: { 'raster-opacity': 0, 'raster-contrast': 0.24, 'raster-brightness-min': 0.025, 'raster-brightness-max': 0.88, 'raster-layer-blend': 'multiply', 'raster-fade-duration': 220 } },
       { id: 'usgs-enhanced-relief-low-layer', type: 'raster', source: 'usgs-shaded-relief-low', maxzoom: 7, layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.62, 'raster-layer-blend': 'multiply', 'raster-fade-duration': 150 } },
-      { id: 'usgs-enhanced-relief-layer', type: 'raster', source: 'usgs-enhanced-relief', minzoom: 7, layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.62, 'raster-contrast': 0.34, 'raster-brightness-min': 0.015, 'raster-brightness-max': 0.82, 'raster-layer-blend': 'multiply', 'raster-fade-duration': 220 } },
+      { id: 'usgs-enhanced-relief-layer', type: 'raster', source: 'usgs-enhanced-relief', minzoom: 9, layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.62, 'raster-contrast': 0.34, 'raster-brightness-min': 0.015, 'raster-brightness-max': 0.82, 'raster-layer-blend': 'multiply', 'raster-fade-duration': 220 } },
       { id: 'usgs-terrain-shading-layer', type: 'raster', source: 'usgs-terrain-shading', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.46, 'raster-contrast': 0.18, 'raster-brightness-min': 0.06, 'raster-brightness-max': 0.90, 'raster-fade-duration': 220 } },
       { id: 'usgs-lidar-coverage-layer', type: 'raster', source: 'usgs-lidar-coverage', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.72, 'raster-fade-duration': 180 } },
       { id: 'usgs-slope-layer', type: 'raster', source: 'usgs-slope', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.72, 'raster-fade-duration': 180 } },
@@ -5727,10 +5727,10 @@
   function applyTerrainLayerStack() {
     if (!mapReady || !map) return;
     const highDetailActive = ['terrain', 'slope', 'aspect', 'contours', 'custom'].some((key) => terrainLayerEnabled[key]);
-    if (highDetailActive && map.getZoom() < 7 && !terrainZoomPending) {
+    if (highDetailActive && map.getZoom() < 9 && !terrainZoomPending) {
       terrainZoomPending = true;
       map.once('zoomend', () => { terrainZoomPending = false; });
-      map.easeTo({ zoom: 7, duration: 500 });
+      map.easeTo({ zoom: 9, duration: 500 });
     }
     terrainLayerOrder.forEach((key) => {
       const ids = [terrainLayerIds[key]];
