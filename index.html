@@ -6717,9 +6717,9 @@
   }
   let lastGlobeRender = 0, lastSatelliteGlobeRefresh = 0;
   function animateGlobe(now = 0) {
-    if (state.view !== 'globe' || globeFallback || !gRenderer) { globeRaf = null; return; }
+    if (state.view !== 'globe' || globeFallback || !gRenderer || document.hidden) { globeRaf = null; return; }
     globeRaf = requestAnimationFrame(animateGlobe);
-    if (document.hidden || now - lastGlobeRender < 33) return;
+    if (now - lastGlobeRender < 33) return;
     lastGlobeRender = now;
     const wallNow = Date.now();
     if (wallNow - lastSatelliteGlobeRefresh > 10000) { lastSatelliteGlobeRefresh = wallNow; updateSatelliteGlobe(); }
@@ -6734,6 +6734,17 @@
     updateGlobePatchFades(performance.now());
     gRenderer.render(gScene, gCamera);
   }
+  // Fully stop the Three.js globe loop in background tabs and resume on return.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (globeRaf) { cancelAnimationFrame(globeRaf); globeRaf = null; }
+      return;
+    }
+    if (state.view === 'globe' && !globeFallback && gRenderer && !globeRaf) {
+      lastGlobeRender = 0;
+      globeRaf = requestAnimationFrame(animateGlobe);
+    }
+  });
   let atmosCesiumFrame = null, atmosCesiumReady = false, atmosCesiumFallbackTimer = null;
   function showLegacyGlobeFallback() {
     if (atmosCesiumFallbackTimer) { clearTimeout(atmosCesiumFallbackTimer); atmosCesiumFallbackTimer = null; }
