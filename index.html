@@ -1992,7 +1992,7 @@
             <button class="pill-btn" id="btn-windy-cam-load" type="button">Load Cameras in View</button>
             <a class="pill-btn" href="https://api.windy.com/keys" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Get API Key ↗</a>
           </div>
-          <div class="wx-source-note" style="margin-top:6px;">Worldwide cameras load for the visible map area as you explore. Your key is stored only in this browser, but remains visible to this browser and its users. Never enter a shared/private server key here. Windy images link to their official camera pages and include provider credit.</div>
+          <div class="wx-source-note" style="margin-top:6px;">Worldwide cameras load for the visible map area as you explore. Saving the key does not test it. Your key is stored only in this browser, but remains visible to this browser and its users. Never enter a shared/private server key here. Windy images link to their official camera pages and include provider credit.</div>
         </div>
 
         <div class="section">
@@ -4501,11 +4501,11 @@
     }finally{firmsLoading=false;if($('firms-refresh'))$('firms-refresh').disabled=false;}
   }
   function setupFirmsTool() {
-    try{const key=localStorage.getItem(FIRMS_KEY_STORAGE)||'';if(key){$('firms-key').value=key;firmsStatus('KEY SAVED · READY');}}catch(e){}
+    try{const key=localStorage.getItem(FIRMS_KEY_STORAGE)||'';if(key){$('firms-key').value=key;firmsStatus('KEY SAVED · NOT TESTED');}}catch(e){}
     $('firms-save-key')?.addEventListener('click',()=>{
       const key=$('firms-key').value.trim();
       if(!key)return firmsStatus('PASTE MAP KEY FIRST','error');
-      try{localStorage.setItem(FIRMS_KEY_STORAGE,key);firmsStatus('KEY SAVED · READY','live');showToast('NASA FIRMS key saved in this browser only.');}
+      try{localStorage.setItem(FIRMS_KEY_STORAGE,key);firmsStatus('KEY SAVED · NOT TESTED','live');showToast('NASA FIRMS key saved in this browser only.');}
       catch(e){firmsStatus('BROWSER STORAGE BLOCKED','error');}
     });
     $('firms-clear-key')?.addEventListener('click',()=>{
@@ -4937,7 +4937,7 @@
     const status = $('windy-cam-status');
     const saved = getWindyCamKey();
     if (input && saved) input.value = saved;
-    if (status) status.textContent = saved ? 'KEY SAVED · READY' : 'NOT CONNECTED';
+    if (status) status.textContent = saved ? 'KEY SAVED · NOT TESTED' : 'NOT CONNECTED';
     const save = $('btn-windy-cam-save');
     if (save && !save.dataset.bound) {
       save.dataset.bound = '1';
@@ -4946,7 +4946,7 @@
         try {
           if (value) localStorage.setItem(WINDY_CAM_KEY_STORAGE, value);
           else localStorage.removeItem(WINDY_CAM_KEY_STORAGE);
-          if (status) status.textContent = value ? 'KEY SAVED · READY' : 'API KEY NEEDED';
+          if (status) status.textContent = value ? 'KEY SAVED · NOT TESTED' : 'API KEY NEEDED';
           showToast(value ? 'Windy key saved in this browser.' : 'Windy key cleared from this browser.');
         } catch (e) { showToast('Could not save the key in browser storage.'); }
       });
