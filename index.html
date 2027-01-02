@@ -5661,7 +5661,7 @@
   const terrainLayerOpacity = { relief: 0.48, enhanced: 0.48, terrain: 0.46, slope: 0.72, aspect: 0.72, contours: 0.82, lidar: 0.72, custom: 0.82 };
   let activeTerrainOverlay = 'relief';
   const usgsRasterTile = (functionName) => 'https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image&renderingRule=' + encodeURIComponent(JSON.stringify({ rasterFunction: functionName }));
-  const usgsLidarCoverageTile = 'https://index.nationalmap.gov/arcgis/rest/services/3DEPElevationIndex/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image&layers=show:8';
+  const usgsLidarCoverageTile = 'https://index.nationalmap.gov/arcgis/rest/services/3DEPElevationIndex/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image&layers=show:7';
   function buildClassifiedTerrainUrl(type, inputRanges, outputValues, colormap) {
     const rasterFunction = type === 'slope' ? 'Slope Degrees' : 'Aspect Degrees';
     const remap = { rasterFunction: 'Remap', rasterFunctionArguments: { InputRanges: inputRanges, OutputValues: outputValues, AllowUnmatched: false, Raster: { rasterFunction } }, outputPixelType: 'U8' };
