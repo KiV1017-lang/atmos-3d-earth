@@ -1244,7 +1244,7 @@
     border-radius:14px!important;background:rgba(6,16,30,.96)!important;box-shadow:0 12px 34px rgba(0,0,0,.42)!important;
     backdrop-filter:blur(18px)!important;transition:none!important;
   }
-  #atmos-tool-dock.panel-open{width:348px!important;max-width:calc(100vw - 24px)!important;}
+  #atmos-tool-dock.panel-open{width:340px!important;max-width:calc(100vw - 24px)!important;}
   #atmos-tool-dock .dock-heading{display:none!important;}
   #atmos-tool-dock #dock-toggle{display:none!important;}
   #atmos-tool-dock .dock-rail{
@@ -1302,7 +1302,7 @@
   #atmos-tool-categories .dock-tool-label{display:-webkit-box!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:normal!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;min-height:2.2em!important;font-size:9px!important;line-height:1.1!important;}
   @media(max-width:600px){
     #atmos-tool-dock{left:7px!important;top:108px!important;right:auto!important;bottom:auto!important;width:52px!important;height:min(62vh,500px)!important;max-height:calc(100vh - 120px)!important;padding:5px!important;gap:5px!important;}
-    #atmos-tool-dock.panel-open{width:min(340px,calc(100vw - 14px))!important;max-width:calc(100vw - 14px)!important;}
+    #atmos-tool-dock.panel-open{width:min(320px,calc(100vw - 14px))!important;max-width:calc(100vw - 14px)!important;}
     #atmos-tool-dock .dock-rail{flex-basis:38px!important;width:38px!important;min-width:38px!important;gap:4px!important;}
     #atmos-tool-dock .dock-rail-btn{width:36px!important;height:37px!important;min-height:37px!important;flex-basis:37px!important;}
     #atmos-tool-dock .dock-rail-btn svg{width:16px!important;height:16px!important;flex-basis:16px!important;}
@@ -2471,15 +2471,20 @@
       button.innerHTML=(railIcons[name]||'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2 2.2 3 4.8 3 8s-1 5.8-3 8c-2-2.2-3-4.8-3-8s1-5.8 3-8Z"/></svg>')+'<span class="dock-rail-label"></span>';
       button.querySelector('.dock-rail-label').textContent=name;
       button.dataset.category=name;button.title=name;button.setAttribute('aria-label',name);button.setAttribute('aria-pressed','false');
-      button.addEventListener('click',()=>selectDockCategory(name,section));
+      button.addEventListener('click',()=>{
+        const dock=document.querySelector('#atmos-tool-dock');
+        if(activeDockCategory===name&&!flyout.hidden){
+          flyout.hidden=true;dock.classList.remove('panel-open');
+          button.classList.remove('active');button.setAttribute('aria-pressed','false');
+          railToggle.setAttribute('aria-expanded','false');
+        }else selectDockCategory(name,section);
+      });
       rail.appendChild(button);
     });
-    flyout.hidden=false;
+    flyout.hidden=true;
+    document.querySelector('#atmos-tool-dock').classList.remove('panel-open');
     if(flyoutClose)flyoutClose.hidden=true;
     railToggle.hidden=true;
-    if(categories.length)selectDockCategory(
-      (categories[0].querySelector('.dock-category-title')?.textContent||'CAMERAS').trim(),categories[0]
-    );
     const closeFlyout=()=>{};
     flyoutClose?.addEventListener('click',closeFlyout);
     railToggle?.addEventListener('click',()=>{});
