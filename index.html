@@ -2428,17 +2428,6 @@
         button.querySelector('.dock-tool-label').textContent = label;button.title=label;button.setAttribute('aria-label',label);
         const toolId=category+'::'+label;button.dataset.toolId=toolId;button.dataset.toolLabel=label.toLowerCase();button.dataset.toolCategory=category.toLowerCase();
         wrap.appendChild(button);
-        const layerKey=DOCK_TOOL_LAYER_KEYS[label];
-        const layerConfig=layerKey&&window.atmosToolLayerWindows&&window.atmosToolLayerWindows[layerKey];
-        if(layerConfig){
-          const eye=document.createElement('button');eye.type='button';eye.className='dock-layer-toggle';eye.dataset.winLayer=layerKey;
-          eye.setAttribute('role','switch');eye.setAttribute('aria-checked',String(layerConfig.get()));
-          eye.setAttribute('aria-label',(layerConfig.get()?'Hide ':'Show ')+label+' map layer');
-          eye.title=(layerConfig.get()?'Hide ':'Show ')+label+' map layer';
-          eye.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span class="layer-state">'+(layerConfig.get()?'ON':'OFF')+'</span>';
-          eye.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();layerConfig.set(!layerConfig.get());syncToolLayerSwitches();});
-          wrap.appendChild(eye);
-        }
         if (target && panes[target]) {
           button.dataset.window = target;
           button.title = label + ' • Opens ' + TOOL_WINDOW_TITLES[target];
@@ -2631,7 +2620,33 @@
     syncWorkspacePicker();
     document.querySelectorAll('[data-dock-filter]').forEach(b=>{if(!b.dataset.bound){b.dataset.bound='1';b.addEventListener('click',()=>{dockFilter=b.dataset.dockFilter;updateDockInventory();});}});const infoToggle=document.querySelector('[data-tool-info-toggle]');if(infoToggle&&!infoToggle.dataset.bound){infoToggle.dataset.bound='1';infoToggle.addEventListener('click',()=>{const panel=$('tool-info-panel');if(panel.hidden){if(selectedDockTool)showDockToolInfo(selectedDockTool.label,selectedDockTool.category,selectedDockTool.target);else showDockToolInfo('Tool information','ATMOS',null);}else closeDockToolInfo();});}updateDockInventory();
   }
-  function syncToolLayerSwitches(){updateMapLayerHealth();document.querySelectorAll('[data-win-layer]').forEach(button=>{const config=window.atmosToolLayerWindows&&window.atmosToolLayerWindows[button.dataset.winLayer];if(!config)return;const on=config.get();button.setAttribute('aria-checked',String(on));const state=button.querySelector('.layer-state');if(state)state.textContent=on?'ON':'OFF';if(button.classList.contains('dock-layer-toggle')){const label=(button.closest('.dock-tool-wrap')?.querySelector('.dock-tool-label')?.textContent||config.label).trim();button.setAttribute('aria-label',(on?'Hide ':'Show ')+label+' map layer');button.title=(on?'Hide ':'Show ')+label+' map layer';button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(on?'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>':'<path d="m3 3 18 18M10.6 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.1 3.8M6.2 6.3C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>')+'</svg><span class="layer-state">'+(on?'ON':'OFF')+'</span>';}});}
+  function syncToolLayerSwitches(){
+    updateMapLayerHealth();
+    document.querySelectorAll('.dock-tool').forEach(tool=>{
+      const label=(tool.querySelector('.dock-tool-label')?.textContent||'').trim();
+      const layerKey=DOCK_TOOL_LAYER_KEYS[label],config=layerKey&&window.atmosToolLayerWindows&&window.atmosToolLayerWindows[layerKey];
+      if(!config)return;
+      const wrap=tool.closest('.dock-tool-wrap');if(!wrap)return;
+      let eye=wrap.querySelector('.dock-layer-toggle');
+      if(!eye){
+        eye=document.createElement('button');eye.type='button';eye.className='dock-layer-toggle';eye.dataset.winLayer=layerKey;
+        eye.setAttribute('role','switch');
+        eye.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();const current=window.atmosToolLayerWindows&&window.atmosToolLayerWindows[eye.dataset.winLayer];if(!current)return;current.set(!current.get());syncToolLayerSwitches();});
+        wrap.appendChild(eye);
+      }
+      eye.dataset.winLayer=layerKey;
+    });
+    document.querySelectorAll('[data-win-layer]').forEach(button=>{
+      const config=window.atmosToolLayerWindows&&window.atmosToolLayerWindows[button.dataset.winLayer];if(!config)return;
+      const on=config.get();button.setAttribute('aria-checked',String(on));
+      const state=button.querySelector('.layer-state');if(state)state.textContent=on?'ON':'OFF';
+      if(button.classList.contains('dock-layer-toggle')){
+        const label=(button.closest('.dock-tool-wrap')?.querySelector('.dock-tool-label')?.textContent||config.label).trim();
+        button.setAttribute('aria-label',(on?'Hide ':'Show ')+label+' map layer');button.title=(on?'Hide ':'Show ')+label+' map layer';
+        button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(on?'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>':'<path d="m3 3 18 18M10.6 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.1 3.8M6.2 6.3C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>')+'</svg><span class="layer-state">'+(on?'ON':'OFF')+'</span>';
+      }
+    });
+  }
   function syncDockWindowStates() {
     syncToolLayerSwitches();
     document.querySelectorAll('.dock-tool[data-window]').forEach((button) => {
