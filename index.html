@@ -2559,11 +2559,15 @@
     const cameraViewer = $('cam-viewer');
     if (cameraViewer) document.body.appendChild(cameraViewer);
     if (drawer) drawer.classList.remove('open');
+    // Startup safety: never restore or expose a previously opened/maximized panel.
+    Object.values(toolWindows).forEach(win=>{if(win)win.classList.remove('open','maximized');});
+    const dockFlyout=$('dock-flyout');if(dockFlyout)dockFlyout.hidden=true;
+    const dockToggle=$('dock-toggle');if(dockToggle)dockToggle.setAttribute('aria-expanded','false');
     syncDockWindowStates();
     updateMaximizedPanelOffset();
     const toolDock=$('atmos-tool-dock');
     if(toolDock){
-      toolDock.classList.remove('collapsed');
+      toolDock.classList.add('collapsed');
       updateMaximizedPanelOffset();
       let lastWorkspaceDevice=getWorkspaceDevice();
       window.addEventListener('resize',()=>{
