@@ -230,6 +230,7 @@
   .cam-coloc.show { display: flex; }
   .cam-coloc .pill-btn { padding: 3px 8px; font-size: 10px; }
 
+  #cam-v-image-link { display: contents; }
   .cam-img-wrap {
     position: relative; width: 100%; aspect-ratio: 16 / 9;
     background: #02050b; border-radius: 10px; overflow: hidden;
@@ -1810,7 +1811,7 @@
     <div class="cam-coloc" id="cam-coloc-row"></div>
 
     <div class="cam-img-wrap" id="cam-img-wrap">
-      <img id="cam-v-img" alt="Live camera feed" referrerpolicy="no-referrer" />
+      <a id="cam-v-image-link" href="https://www.windy.com/webcams" target="_blank" rel="noopener noreferrer" aria-label="Open this camera on Windy.com"><img id="cam-v-img" alt="Camera preview" referrerpolicy="no-referrer" /></a>
       <div class="cam-empty" id="cam-v-empty">
         <span id="cam-v-empty-msg">Live feed image unavailable directly here.</span>
         <a class="pill-btn active" id="cam-v-open-fallback" href="https://cameras.alertcalifornia.org/" target="_blank" rel="noopener noreferrer">Open Official Feed &#8599;</a>
@@ -5100,9 +5101,9 @@
     }
     grid.innerHTML = rows.map((cam) => {
       const status = cam.offline ? 'OFFLINE' : (cam.network === 'hpwren' ? 'HPWREN' : 'LIVE NETWORK');
-      const image = cam.imgUrl
+      const image = cam.imgUrl && cam.network !== 'windy'
         ? '<img loading="lazy" src="' + escHtml(cam.imgUrl) + '" alt="' + escHtml(cam.name) + ' camera snapshot">'
-        : '<span class="camera-grid-no-image">Snapshot unavailable</span>';
+        : '<span class="camera-grid-no-image">' + (cam.network === 'windy' ? 'Open camera preview' : 'Snapshot unavailable') + '</span>';
       return '<button type="button" class="camera-grid-card" data-camera-grid-id="' + escHtml(cam.id) + '" aria-label="Open ' + escHtml(cam.name) + '">' +
         '<span class="camera-grid-image">' + image + '<span class="camera-grid-status ' + (cam.offline ? 'offline' : '') + '">' + status + '</span></span>' +
         '<span class="camera-grid-caption"><strong>' + escHtml(cam.name) + '</strong><small>' + escHtml(cam.county || cam.sponsor || 'Camera network') + '</small></span>' +
@@ -5797,6 +5798,13 @@
     $('cam-v-meta').textContent = azTxt + (ts ? ` • ${ts}` : '');
     $('cam-v-credit').textContent = cam.network === 'windy' ? 'Webcams provided by Windy.com' : (cam.network === 'hpwren' ? 'HPWREN | UC San Diego' : 'ALERTCalifornia | UC San Diego');
     $('cam-v-official').href = cam.officialUrl;
+    const windyImageLink = $('cam-v-image-link');
+    if (windyImageLink) windyImageLink.href = cam.network === 'windy' ? cam.officialUrl : cam.officialUrl;
+    const fallbackLink = $('cam-v-open-fallback');
+    if (fallbackLink) {
+      fallbackLink.href = cam.network === 'windy' && cam.windyPlayer && (cam.windyPlayer.day || cam.windyPlayer.live) ? (cam.windyPlayer.day || cam.windyPlayer.live) : cam.officialUrl;
+      fallbackLink.textContent = cam.network === 'windy' ? 'Open Windy Camera / Time-lapse ↗' : 'Open Official Feed ↗';
+    }
 
     syncCamStarButton();
     renderActiveCamInfo();
